@@ -48,7 +48,11 @@ function rod(parent, a, b, radius, mat, sides = 7, endRadius = radius) {
 
 function lightViewmodel(camera, root) {
   camera.layers.enable(1);
-  root.traverse(object => { if (object.isMesh) object.layers.enable(1); });
+  root.traverse(object => {
+    if (!object.isMesh) return;
+    object.layers.enable(1);
+    object.castShadow=false;
+  });
   const light = new THREE.PointLight(0xd3ddd9, .67, 3.1, 2);
   light.position.set(.12, .34, -1.05);
   light.layers.set(1);

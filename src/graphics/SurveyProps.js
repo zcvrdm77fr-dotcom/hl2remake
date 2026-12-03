@@ -34,6 +34,7 @@ export async function placeProp(parent, name, x, y, z, dimensions, yaw = 0, repl
     holder.scale.set(dimensions[0]/size.x, dimensions[1]/size.y, dimensions[2]/size.z);
     holder.add(scene.clone(true));
     parent.add(holder);
+    parent.userData.artRevision = (parent.userData.artRevision || 0) + 1;
     if (replaces) replaces.visible = false;
   } catch (error) {
     console.warn('Failed to load scenery', name, error);

@@ -1,5 +1,5 @@
 import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
-import { placeProp } from './graphics/SurveyProps.js';
+import { placeProp } from './graphics/SurveyProps.js?v=survey-3';
 import * as THREE from 'three';
 import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=night-2';
 

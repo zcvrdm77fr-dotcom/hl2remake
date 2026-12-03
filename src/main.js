@@ -1,14 +1,14 @@
-import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=survey-2';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=survey-3';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js?v=survey-2';
+import { dressAnnex } from './annex-art.js?v=survey-3';
 import { buildPulse } from './resonance.js';
 import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=campaign-6';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=survey-2';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=survey-2';
-import { makeEchoStalker, makeResonanceCrawler, makeCrowbar, makePistol } from './entities.js?v=survey-2';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=survey-3';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=survey-3';
+import { makeEchoStalker, makeResonanceCrawler, makeCrowbar, makePistol } from './entities.js?v=survey-3';
 import { STORY, OBJECTIVES } from './story.js?v=night-1';
 import { RetroAudio } from './audio/RetroAudio.js?v=art-2';
 
@@ -31,9 +31,12 @@ function renderScale() {
   const touch=touchScreen.matches, limit=touch?1040:1900;
   return Math.min(devicePixelRatio || 1,touch?1.25:1.5,limit/Math.max(innerWidth,innerHeight));
 }
+let resolutionScale=1, averageFrame=.022, budgetWindow=0, samples=0;
 renderer.setPixelRatio(renderScale());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -664,16 +667,51 @@ function update(dt) {
 
 function footstepSound(speed){ ensureAudio(); audio.play('footstep',Math.min(1.55,.65+speed/12)); }
 
+let previousArtRevision=-1, shadowClock=0, shadowWasMoving=false;
+function adjustRendering(frameTime) {
+  // The lobby is sealed until the card opens the bulkhead. Rooms behind that
+  // solid door never need to reach the GPU, even when viewed down its axis.
+  const z=physics.feet.z;
+  const far=z>=-1.7 && !world.doors[0].opening
+    ? Math.ceil(Math.hypot(Math.max(34-z,z+2),31)+4) : 126;
+  if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
+
+  // The directional shadow volume surrounds the arrival hall. Redraw for
+  // incoming geometry, moving doors and nearby characters inside that volume.
+  shadowClock-=frameTime;
+  const revision=world.worldGroup.userData.artRevision || 0;
+  const moving=world.doors.some(door=>door.opening && !door.open) ||
+    enemies.some(actor=>actor.alive && actor.root.position.z>-38) ||
+    (z>-38 && world.physicsProps.some(prop=>prop.velocity.lengthSq()>.01));
+  if(revision!==previousArtRevision || (moving && shadowClock<=0) || (shadowWasMoving && !moving)){
+    renderer.shadowMap.needsUpdate=true;previousArtRevision=revision;shadowClock=.16;
+  }
+
+  shadowWasMoving=moving;
+  if(frameTime<=0)return;
+  const sample=Math.min(.15,frameTime);
+  averageFrame+=.14*(sample-averageFrame);
+  budgetWindow+=sample;samples++;
+  if(budgetWindow<1 || samples<8)return;
+  const previous=resolutionScale;
+  if(averageFrame>.034)resolutionScale=Math.max(.60,resolutionScale-.12);
+  else if(averageFrame<.019 && budgetWindow>=3)resolutionScale=Math.min(1,resolutionScale+.06);
+  if(previous!==resolutionScale)renderer.setPixelRatio(renderScale()*resolutionScale);
+  if(previous!==resolutionScale || budgetWindow>=3){budgetWindow=0;samples=0}
+}
+
 function startLoop() {
   function frame(time) {
     requestAnimationFrame(frame);
-    const elapsedFrame=Math.min(.12,Math.max(0,(time-previousTime)/1000));
+    const frameTime=Math.max(0,(time-previousTime)/1000);
+    const elapsedFrame=Math.min(.12,frameTime);
     previousTime=time;
     if(running){
       // Physics caps its step at 1/30 s. Subdivide slow frames so walking,
       // attack warnings and the player's pulse stay on the same clock.
       const steps=Math.max(1,Math.ceil(elapsedFrame*30));
       for(let i=0;i<steps&&running;i++)update(elapsedFrame/steps);
+      adjustRendering(frameTime);
       renderer.render(scene,camera);
     }
   }
@@ -727,7 +765,7 @@ $('pauseQuitButton').addEventListener('click',pauseToMenu);
 function resize() {
   camera.aspect=window.innerWidth/Math.max(1,window.innerHeight);
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(renderScale());
+  renderer.setPixelRatio(renderScale()*resolutionScale);
   renderer.setSize(window.innerWidth,window.innerHeight);
 }
 window.addEventListener('resize',resize);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { metreUV } from './IndustrialSurfaces.js';
-import { placeProp } from './SurveyProps.js';
+import { placeProp } from './SurveyProps.js?v=survey-3';
 
 const steel = new THREE.MeshStandardMaterial({color:0x697479,metalness:.58,roughness:.49});
 const enamel = new THREE.MeshStandardMaterial({color:0x39494b,metalness:.38,roughness:.64});

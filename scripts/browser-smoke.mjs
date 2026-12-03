@@ -19,7 +19,7 @@ try {
 
   browser = await chromium.launch({
     headless: true,
-    args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
+    args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
   });
   const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
   page.on('pageerror', error => errors.push('PAGE: ' + error.stack));
@@ -44,6 +44,8 @@ try {
       };
       window.captureAnnex = ([x,y,z,tx,ty,tz]) => {
         running = false;
+        camera.far=126;camera.updateProjectionMatrix();
+        renderer.setPixelRatio(1);
         ui.pause.classList.add('hidden');
         camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);
         lightFixtures(1,camera.position);scene.updateMatrixWorld(true);
@@ -76,7 +78,6 @@ try {
   console.log('GAME:', JSON.stringify(game));
 
   await mkdir('artifacts', { recursive: true });
-  await page.screenshot({ path: 'artifacts/browser-smoke.png', fullPage: true });
   if (!game.hudActive || !game.startHidden || game.canvasCount !== 1) {
     throw new Error('Start-game transition did not activate the game HUD');
   }
@@ -89,6 +90,8 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#pauseScreen').waitFor({ state: 'hidden' });
 
+  await page.keyboard.press('Escape');
+  await page.locator('#resumeButton').waitFor({state:'visible'});
   const mobile = await browser.newPage({ viewport: { width: 760, height: 430 }, hasTouch: true, isMobile: true });
   mobile.on('pageerror', error => errors.push('TOUCH: ' + error.stack));
   await mobile.goto('http://127.0.0.1:4173/');
@@ -112,6 +115,7 @@ try {
   for (const [name,view] of Object.entries(views)) {
     await page.evaluate(coords => window.captureAnnex(coords), view);
     await page.screenshot({path:'artifacts/'+name+'.jpg',type:'jpeg',quality:85});
+    if(name==='reception')await page.screenshot({path:'artifacts/browser-smoke.png'});
   }
   console.log('Verified five material sets and eight prop models. Captured four in-game camera positions.');
   if (errors.length || badResponses.length) {

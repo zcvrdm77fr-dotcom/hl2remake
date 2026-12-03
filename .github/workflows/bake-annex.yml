@@ -1,0 +1,36 @@
+name: Rebuild annex art
+on:
+  push:
+    branches: [feature/my-change]
+    paths: ['scripts/art/bake.mjs', '.github/workflows/bake-annex.yml']
+  workflow_dispatch:
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare art tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/annex-tools"
+          cp scripts/art/bake.mjs "$RUNNER_TEMP/annex-tools/bake.mjs"
+          npm install --prefix "$RUNNER_TEMP/annex-tools" --no-audit --no-fund sharp@0.33.5 three@0.187.0 @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 @gltf-transform/functions@4.2.1 meshoptimizer@0.22.0
+      - name: Bake local game assets
+        run: node "$RUNNER_TEMP/annex-tools/bake.mjs" "$GITHUB_WORKSPACE"
+      - name: Save derived art to the feature branch
+        if: github.ref == 'refs/heads/feature/my-change'
+        run: |
+          git add assets/surfaces assets/props vendor/three/addons/loaders vendor/three/addons/utils
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bake industrial surfaces and scanned props for the annex'
+            git push origin HEAD:refs/heads/feature/my-change
+          fi
+          echo "Art commit $(git rev-parse HEAD)"

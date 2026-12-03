@@ -7,7 +7,7 @@
   <meta name="description" content="HALF-LIFE² — A first-person industrial horror campaign inspired by late-90s PC shooters.">
   <title>HALF-LIFE²</title>
   <link rel="icon" href="assets/lambda.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=art-2">
+  <link rel="stylesheet" href="style.css?v=campaigns-1">
   <script type="importmap">
     {
       "imports": {
@@ -19,13 +19,24 @@
 </head>
 <body>
   <main id="gameRoot">
-    <section id="startScreen" class="screen start-screen" style="position:absolute;inset:0;z-index:20;display:block;overflow:hidden;background:#21142a">
-      <img class="menu-backdrop" src="assets/xen-menu.webp" alt="" aria-hidden="true" draggable="false" onload="if(this.getAttribute('src').endsWith('.webp')){const b=document.getElementById('startButton');b.classList.add('image-hit-area');b.style.left='39.5%';b.style.top='71.2%';b.style.transform='none';b.style.width='21%';b.style.height='8.8%';b.style.padding='0';b.style.border='0';b.style.background='transparent';b.style.boxShadow='none';b.style.color='transparent';b.style.opacity='0'}" onerror="this.onerror=null;this.src='assets/xen-menu.svg'" style="position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none">
-      <div class="menu-brand">
-        <img class="lambda-logo" src="assets/lambda.svg" alt="Lambda">
-        <h1 class="menu-title">HALF-LIFE<sup>2</sup></h1>
+    <section id="startScreen" class="screen start-screen" aria-labelledby="campaignTitle">
+      <div class="title-landscape" aria-hidden="true">
+        <img src="assets/xen-menu.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/xen-menu.svg'">
       </div>
-      <button id="startButton" class="menu-start-button" type="button" aria-label="Start game" onclick="if(window.__startGame){window.__startGame()}else{window.__showBootError(this)}" style="position:absolute;z-index:3;left:50%;top:74.5%;transform:translate(-50%,-50%);width:min(410px,82vw);height:64px;left:50%;top:74.5%;transform:translate(-50%,-50%);padding:0;border:2px solid #b97832;background:rgba(16,10,21,.94);box-shadow:0 7px 28px rgba(0,0,0,.42);color:#ff982e;opacity:1;cursor:pointer;pointer-events:auto;touch-action:manipulation">START GAME</button>
+      <div class="title-menu">
+        <div class="title-copy">
+          <p>Kallio Research Annex</p>
+          <h1 id="campaignTitle">Helix Protocol</h1>
+          <span>A maintenance call. A voice on the radio dated tomorrow.</span>
+        </div>
+        <div class="title-actions">
+          <button id="startButton" class="menu-start-button" type="button" disabled>Loading sector…</button>
+          <small class="desktop-guide">WASD to move · Mouse to look · E to use</small>
+          <small class="touch-guide">Left pad to move · Swipe to look</small>
+          <a class="campaign-link" href="aikakatkos/" hreflang="fi" lang="fi">Aikakatkos · Kaikukuilun aikakoe <span aria-hidden="true">→</span></a>
+          <small id="bootMessage" role="status"></small>
+        </div>
+      </div>
     </section>
 
     <section id="hud" class="hud">
@@ -33,6 +44,14 @@
         <h2 id="objectiveTitle">Find the security keycard</h2>
         <p id="objectiveDetail">Take it from the guard station.</p>
         <div class="progress-track"><span id="progressFill"></span></div>
+      </div>
+      <div id="touchControls" aria-label="Touch controls">
+        <button id="touchPause" aria-label="Pause game">Ⅱ</button>
+        <div id="movePad" aria-label="Movement pad"><span></span></div>
+        <div class="touch-actions">
+          <button id="touchSwitch" hidden>Swap</button><button id="touchJump">Jump</button>
+          <button id="touchUse">Use</button><button id="touchAttack">Strike</button>
+        </div>
       </div>
       <div id="crosshair" class="crosshair"><i></i><i></i><i></i><i></i></div>
       <div id="interactionPrompt" class="interaction-prompt"><kbd>E</kbd><span id="promptLabel"></span></div>
@@ -60,7 +79,8 @@
         <h2>PAUSED</h2>
         <button id="resumeButton" class="primary-button">RESUME</button>
         <button id="pauseQuitButton" class="secondary-button">RESTART</button>
-        <div class="modal-foot">ESC — RESUME</div>
+        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · 1 / 2 switch · Esc resume</div>
+        <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint.</div>
       </div>
     </section>
 
@@ -80,6 +100,7 @@
         const detail = reason && (reason.stack || reason.message || String(reason));
         window.__bootError = String(detail || 'Unknown startup error').slice(0, 700);
         console.error('Game startup error:', window.__bootError);
+        if (!window.__startGame) window.__showBootError?.();
       };
       window.addEventListener('error', (event) => {
         if (event.target && event.target.tagName === 'SCRIPT') {
@@ -87,18 +108,12 @@
         } else saveError(event.error || event.message);
       }, true);
       window.addEventListener('unhandledrejection', (event) => saveError(event.reason));
-      window.__showBootError = (button) => {
-        const message = window.__bootError || 'The game module did not load. Refresh with Ctrl+Shift+R.';
-        button.textContent = 'LOAD ERROR';
-        button.style.opacity = '1';
-        button.style.color = '#ff982e';
-        button.style.background = 'rgba(16,10,21,.94)';
-        button.style.border = '2px solid #b97832';
-        button.title = message;
-        console.error('Game failed to load:', message);
+      window.__showBootError = () => {
+        document.getElementById('startButton').textContent = 'Unable to start';
+        document.getElementById('bootMessage').textContent = 'Check that WebGL is enabled, then reload the page.';
       };
     })();
   </script>
-  <script type="module" src="src/main.js?v=art-2" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load';"></script>
+  <script type="module" src="src/main.js?v=controls-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
 </body>
 </html>

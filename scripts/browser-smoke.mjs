@@ -42,7 +42,7 @@ try {
   }));
   console.log('BOOT:', JSON.stringify(boot));
 
-  await page.evaluate(() => window.__startGame());
+  await page.getByRole('button', { name: 'Start campaign' }).click();
   await page.waitForTimeout(1200);
   const game = await page.evaluate(() => ({
     hudActive: document.getElementById('hud')?.classList.contains('active'),
@@ -58,6 +58,22 @@ try {
   if (!game.hudActive || !game.startHidden || game.canvasCount !== 1) {
     throw new Error('Start-game transition did not activate the game HUD');
   }
+  await page.keyboard.press('Escape');
+  await page.locator('#resumeButton').waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.locator('#pauseScreen').waitFor({ state: 'hidden' });
+
+  const mobile = await browser.newPage({ viewport: { width: 760, height: 430 }, hasTouch: true, isMobile: true });
+  mobile.on('pageerror', error => errors.push('TOUCH: ' + error.stack));
+  await mobile.goto('http://127.0.0.1:4173/');
+  await mobile.getByRole('button', { name: 'Start campaign' }).tap();
+  await mobile.locator('#movePad').waitFor({ state: 'visible' });
+  await mobile.locator('#touchUse').tap();
+  await mobile.waitForFunction(() => document.querySelector('#toast').textContent === 'Nothing to use here.');
+  await mobile.locator('#touchPause').tap();
+  await mobile.locator('#resumeButton').tap();
+  await mobile.locator('#pauseScreen').waitFor({ state: 'hidden' });
+  await mobile.close();
   if (errors.length || badResponses.length) {
     throw new Error('Browser reported errors or failed resources');
   }

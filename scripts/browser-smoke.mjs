@@ -31,6 +31,28 @@ try {
     if (response.status() >= 400) badResponses.push(response.status() + ' ' + response.url());
   });
 
+  // Test-side access keeps inspection and camera fixtures out of the shipping game.
+  await page.route('**/src/main.js*', async route => {
+    const module = await route.fetch();
+    await route.fulfill({ response: module, body: (await module.text()) + `
+      window.annexArtReady = () => {
+        const names = new Set(world.worldGroup.children.map(child => child.name));
+        const models = ['desk','bench','radio','pendant','compressor','trolley','case','rack'];
+        const surfaces = ['concrete','tile','steel','dado','masonry'];
+        return models.every(name => names.has(name)) && scene.environment?.image?.width &&
+          surfaces.every(name => ['map','normalMap','roughnessMap'].every(channel => world.mats[name][channel]?.image?.width));
+      };
+      window.captureAnnex = ([x,y,z,tx,ty,tz]) => {
+        running = false;
+        ui.pause.classList.add('hidden');
+        camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);
+        lightFixtures(1,camera.position);scene.updateMatrixWorld(true);
+        ui.subtitles.classList.remove('visible');ui.toast.classList.remove('visible');
+        renderer.render(scene,camera);
+      };
+    ` });
+  });
+
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
   if (!response || !response.ok()) throw new Error('Index did not load successfully');
   await page.waitForFunction(() => typeof window.__startGame === 'function', null, { timeout: 15000 });
@@ -80,6 +102,18 @@ try {
   await mobile.locator('#resumeButton').tap();
   await mobile.locator('#pauseScreen').waitFor({ state: 'hidden' });
   await mobile.close();
+  await page.waitForFunction(() => window.annexArtReady(), null, { timeout: 45000 });
+  const views = {
+    reception: [0,1.66,24,0,1.88,-1],
+    security: [6,1.66,18,11,1.3,14],
+    laboratory: [4,1.66,-44,0,2,-58],
+    freight: [-2,1.66,-158,1,1.7,-178]
+  };
+  for (const [name,view] of Object.entries(views)) {
+    await page.evaluate(coords => window.captureAnnex(coords), view);
+    await page.screenshot({path:'artifacts/'+name+'.jpg',type:'jpeg',quality:85});
+  }
+  console.log('Verified five material sets and eight prop models. Captured four in-game camera positions.');
   if (errors.length || badResponses.length) {
     throw new Error('Browser reported errors or failed resources');
   }

@@ -1,3 +1,5 @@
+import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
+import { placeProp } from './graphics/SurveyProps.js';
 import * as THREE from 'three';
 import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=night-2';
 
@@ -39,7 +41,7 @@ function addCeilingLamp(parent,scene,x,z,mats,lights,phase=0) {
   box(parent,x,4.48,z,2.3,0.12,0.48,mats.dark,false);
   const diffuser=box(parent,x,4.4,z,1.92,0.035,0.31,mats.lightGlow,false,false);
   diffuser.material.emissiveIntensity=1.8;
-  lights.push({light:addPoint(scene,0xffdca9,11.5,10.8,x,4.13,z),base:11.5,phase});
+  lights.push({light:addPoint(scene,z < -34 && z > -80 ? 0x9ac5da : 0xffdca9,11.5,10.8,x,4.13,z),base:11.5,phase});
 }
 function addPipe(parent,x,y,z,length,radius,mat,horizontal=true) {
   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,7),mat);
@@ -144,18 +146,15 @@ function addWallVent(parent,x,y,z,w,h,rotationY,mats) {
 }
 
 export function buildSector(scene) {
-  scene.background=new THREE.Color(0x435762);
-  scene.fog=new THREE.Fog(0x435762,38,182);
+  scene.background=new THREE.Color(0x384950);
+  scene.fog=new THREE.FogExp2(0x4a5961,.014);
   const tex={
-    concrete:pixelTexture('concrete',3,3),tile:pixelTexture('tile',8,9),
     steel:pixelTexture('steel',2,2),brick:pixelTexture('brick',3,3),
     hazard:pixelTexture('hazard',3,1),rubber:pixelTexture('rubber',5,6),
     wood:pixelTexture('wood',2,2),bone:pixelTexture('bone',1,1),cloth:pixelTexture('cloth',2,2)
   };
   const mats={
-    concrete:new THREE.MeshLambertMaterial({map:tex.concrete,color:0xd9e1dd,emissiveMap:tex.concrete,emissive:0x727d7b,emissiveIntensity:.42}),
-    tile:new THREE.MeshLambertMaterial({map:tex.tile,color:0xbdcdcc}),
-    steel:new THREE.MeshLambertMaterial({map:tex.steel,color:0xb5b9a8}),
+    ...industrialSurfaces(),
     brick:new THREE.MeshLambertMaterial({map:tex.brick,color:0xb79b7d}),
     dark:new THREE.MeshLambertMaterial({map:tex.rubber,color:0x8a8e7c}),
     wood:new THREE.MeshLambertMaterial({map:tex.wood,color:0xb49a75}),
@@ -169,27 +168,26 @@ export function buildSector(scene) {
     cyanGlow:new THREE.MeshLambertMaterial({color:0x8af3d0,emissive:0x248c72,emissiveIntensity:1.3}),
     lightGlow:new THREE.MeshLambertMaterial({color:0xffefc9,emissive:0xa97843,emissiveIntensity:1.8}),
     lightSteel:new THREE.MeshLambertMaterial({map:tex.steel,color:0xb7b7a4}),
-    ceiling:new THREE.MeshLambertMaterial({map:tex.concrete,color:0xb5b29f,emissive:0x36392f,emissiveMap:tex.concrete,emissiveIntensity:0.48,side:THREE.DoubleSide}),
     hazard:new THREE.MeshLambertMaterial({map:tex.hazard})
   };
   const worldGroup=new THREE.Group(); scene.add(worldGroup);
   const colliders=[],interactables=[],lights=[],doors=[];
-  scene.add(new THREE.HemisphereLight(0xc5dbe6,0x75615b,1.64));
+  scene.add(new THREE.HemisphereLight(0xc5dbe6,0x5e6265,1.15));
   const keyLight=new THREE.DirectionalLight(0xe4d5b2,1.32);
-  keyLight.position.set(-12,28,18); keyLight.castShadow=true;
+  keyLight.position.set(-9,10,1); keyLight.castShadow=true;
   keyLight.shadow.mapSize.set(2048,2048); keyLight.shadow.camera.left=-28; keyLight.shadow.camera.right=28;
-  keyLight.shadow.camera.top=36; keyLight.shadow.camera.bottom=-335; keyLight.shadow.bias=-0.00025;
+  keyLight.shadow.camera.top=29; keyLight.shadow.camera.bottom=-29; keyLight.shadow.bias=-0.00025;
   keyLight.shadow.camera.updateProjectionMatrix();
-  scene.add(keyLight);
-  const coolFill=new THREE.DirectionalLight(0x819c89,0.46); coolFill.position.set(18,12,-58); scene.add(coolFill);
+  keyLight.target.position.set(1,0,18);scene.add(keyLight,keyLight.target);
+  const coolFill=new THREE.DirectionalLight(0x97b8d2,.40); coolFill.position.set(18,12,-58); scene.add(coolFill);
 
   function wall(x,z,w,d,height=4.8,mat=mats.concrete){
-    box(worldGroup,x,height/2,z,w,height,d,mat);
+    metreUV(box(worldGroup,x,height/2,z,w,height,d,mat),3.7);
     colliders.push(collider(x,z,w,d,0,height));
   }
   function shell(x,z,w,d){
-    plane(worldGroup,x,-0.08,z,w,d,mats.tile,true);
-    plane(worldGroup,x,4.72,z,w,d,mats.ceiling,false);
+    metreUV(plane(worldGroup,x,-0.08,z,w,d,mats.tile,true),5.5);
+    metreUV(plane(worldGroup,x,4.72,z,w,d,mats.ceiling,false),3.8);
   }
   function trim(x,y,z,w,d,mat=mats.dark){box(worldGroup,x,y,z,w,0.12,d,mat,false,true);}
 
@@ -207,22 +205,24 @@ export function buildSector(scene) {
     box(worldGroup,-10,4.45,z,.16,.18,30,mats.dark,false);
     box(worldGroup,10,4.45,z,.16,.18,30,mats.dark,false);
   }
-  addDesk(worldGroup,10.8,14.5,mats);
+  const desk=addDesk(worldGroup,10.8,14.5,mats);
+  placeProp(worldGroup,'desk',10.8,-.07,14.5,[3.2,1.08,1.46],0,desk);
   colliders.push(collider(10.8,14.5,3.2,1.45,0,1.1));
   // Waiting seats sit beside the observation window, clear of the desk route.
   for(const z of [8.8,15.2]){
-    box(worldGroup,-7.2,.82,z,5.25,.16,.84,mats.wood);
-    box(worldGroup,-7.2,1.22,z-.38,5.25,.65,.13,mats.wood);
-    for(const x of [-9.1,-5.3])box(worldGroup,x,.4,z,.15,.68,.78,mats.lightSteel);
+    const seats=new THREE.Group();worldGroup.add(seats);
+    box(seats,-7.2,.82,z,5.25,.16,.84,mats.wood);
+    box(seats,-7.2,1.22,z-.38,5.25,.65,.13,mats.wood);
+    for(const x of [-9.1,-5.3])box(seats,x,.4,z,.15,.68,.78,mats.lightSteel);
+    placeProp(worldGroup,'bench',-8.55,-.075,z,[2.52,1.1,.9],.015,seats);
+    placeProp(worldGroup,'bench',-5.85,-.075,z,[2.52,1.1,.9],-.015);
     colliders.push(collider(-7.2,z,5.25,.9,0,1.54));
   }
   wallSign(worldGroup,7.8,3.55,14.4,3.2,.9,0,"KEYCARDS","SECURITY DESK   >","#d3ae6e");
   for(const x of [6.8,8.8]) cylinder(worldGroup,x,4.3,14.4,.024,.024,.9,mats.lightSteel,6);
   addPoint(scene,0x88bfdf,36,19,-9.6,2.7,.45);
   addPoint(scene,0xffcf90,30,15,10.1,3.25,14.7);
-  const securityMonitor=box(worldGroup,10.8,1.74,14.1,0.86,0.72,0.12,mats.screen,false);
-  securityMonitor.rotation.x=-0.18;
-  box(worldGroup,9.35,1.25,12.8,0.45,0.42,0.36,mats.dark);
+  placeProp(worldGroup,'radio',11.77,1.01,14.4,[.70,.47,.42],-.14);
   const chair=new THREE.Group(); chair.position.set(12.8,0,13.2); worldGroup.add(chair);
   box(chair,0,0.58,0,0.8,0.12,0.75,mats.dark);
   box(chair,0,1.08,0.28,0.8,0.94,0.12,mats.dark);
@@ -258,7 +258,7 @@ export function buildSector(scene) {
     cylinder(reactor,x,3.51,z,0.22,0.22,0.16,mats.amber,7);
   }
   const reactorCore=cylinder(reactor,0,2.35,0,0.72,0.72,2.1,mats.cyan,9);
-  const reactorLight=addPoint(reactor,0x5bd9de,8,13,0,2.3,0);
+  const reactorLight=addPoint(reactor,0x52e7ed,62,18,0,2.3,0);
   colliders.push(collider(0,-57.3,5.8,5.8,0,4.1));
 
   box(worldGroup,-8,0.62,-60.2,2.6,1.24,2.0,mats.dark);
@@ -367,7 +367,7 @@ export function animateSector(world,dt,elapsed) {
     world.liftDoorCollider.maxY=4.5+world.liftDoorProgress*4.5;
   }
   world.reactorCore.rotation.y=elapsed*0.62;
-  world.reactorLight.intensity=(world.powerOn?16:7.5)+Math.sin(elapsed*2.4)*1.4;
+  world.reactorLight.intensity=(world.powerOn?92:62)+Math.sin(elapsed*2.4)*4.8;
   for(let i=0;i<world.lights.length;i++){
     const item=world.lights[i];
     item.light.intensity=item.base+Math.sin(elapsed*1.7+item.phase)*0.5+Math.sin(elapsed*8.1+i)*0.12;

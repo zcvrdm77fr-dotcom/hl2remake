@@ -13,8 +13,8 @@ const darkWet = new THREE.MeshLambertMaterial({ color: 0x171916, flatShading: tr
 const steel = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('steel', 1, 1, 5), color: 0xa1a294 });
 const wornSteel = new THREE.MeshLambertMaterial({ color: 0x868a7f });
 const redPaint = new THREE.MeshLambertMaterial({ color: 0x763c2d });
-const glove = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('leather', 1, 1, 4), color: 0xa69b7e });
-const sleeve = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('cloth', 1, 1, 8), color: 0xb18a54 });
+const glove = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('leather', 1, 1, 4), color: 0xc7b9a3 });
+const sleeve = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('cloth', 1, 1, 8), color: 0xc79862 });
 const gunmetal = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('steel', 1, 1, 13), color: 0x515b59 });
 const blackMetal = new THREE.MeshLambertMaterial({ color: 0x202723 });
 const pistolGrip = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('rubber', 1, 1, 3), color: 0x555346 });
@@ -49,7 +49,7 @@ function rod(parent, a, b, radius, mat, sides = 7, endRadius = radius) {
 function lightViewmodel(camera, root) {
   camera.layers.enable(1);
   root.traverse(object => { if (object.isMesh) object.layers.enable(1); });
-  const light = new THREE.PointLight(0xd8d2b8, 1.65, 3.1, 2);
+  const light = new THREE.PointLight(0xd3ddd9, .67, 3.1, 2);
   light.position.set(.12, .34, -1.05);
   light.layers.set(1);
   camera.add(light);
@@ -76,57 +76,60 @@ function makeClawedHand(parent, x, y, z, direction = -1) {
 
 export function makeCrowbar(camera) {
   const root = new THREE.Group();
-  root.position.set(.34, -.34, -.61);
+  root.position.set(.305, -.29, -.62);
+  root.scale.setScalar(.85);
   root.rotation.set(-.10, -.18, -.13);
   camera.add(root);
 
-  // First-person HEV crowbar: one continuous, thick steel shaft with a hooked,
-  // split claw. The red enamel is chipped back to dark steel at the edges.
-  const shaftMat = new THREE.MeshStandardMaterial({
-    color: 0x8b3026, roughness: .78, metalness: .48,
-    map: makeGoldSrcTexture('steel', 1, 1, 11)
-  });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x77766b, roughness: .68, metalness: .72 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x292b28, roughness: .9, metalness: .35 });
-  const shaftCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(.105,-.30,.17),
-    new THREE.Vector3(.075,-.16,.07),
-    new THREE.Vector3(.025,.015,-.055),
-    new THREE.Vector3(-.045,.17,-.20),
-    new THREE.Vector3(-.115,.285,-.29)
-  ]);
-  const shaft = new THREE.Mesh(new THREE.TubeGeometry(shaftCurve, 24, .037, 9, false), shaftMat);
-  shaft.castShadow = true; shaft.receiveShadow = true; root.add(shaft);
-
-  // Forged hook at the business end; its flattened fork is deliberately
-  // asymmetric so the silhouette reads as a real pry bar, not a red stick.
-  const hookCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-.115,.285,-.29),
-    new THREE.Vector3(-.18,.365,-.31),
-    new THREE.Vector3(-.295,.385,-.315),
-    new THREE.Vector3(-.385,.335,-.31),
-    new THREE.Vector3(-.405,.265,-.30),
-    new THREE.Vector3(-.355,.225,-.29)
-  ]);
-  const hook = new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 22, .035, 9, false), edgeMat);
-  hook.castShadow = true; hook.receiveShadow = true; root.add(hook);
-  // Flattened chisel/fork tips and the dark split between the claws.
-  const tipA = new THREE.Mesh(new THREE.BoxGeometry(.115,.035,.075), edgeMat);
-  tipA.position.set(-.355,.225,-.29); tipA.rotation.z=-.38; root.add(tipA);
-  const tipB = new THREE.Mesh(new THREE.BoxGeometry(.095,.026,.052), darkMat);
-  tipB.position.set(-.295,.235,-.292); tipB.rotation.z=-.34; root.add(tipB);
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.046,.046,.055,10), edgeMat);
-  collar.position.set(.068,-.235,.11); collar.rotation.set(.48,0,.22); root.add(collar);
+  const enamel=new THREE.TextureLoader().load('assets/surfaces/enamel-color.webp');
+  enamel.colorSpace=THREE.SRGBColorSpace;
+  const shaftMat=new THREE.MeshStandardMaterial({map:enamel,color:0xb76f5e,roughness:.56,metalness:.43});
+  const forged=new THREE.MeshStandardMaterial({color:0x646869,roughness:.36,metalness:.87});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x343b3c,roughness:.78,metalness:.23});
+  const spine=new THREE.CatmullRomCurve3([
+    [.12,-.33,.18],[.073,-.16,.07],[.015,.035,-.08],[-.052,.23,-.215],
+    [-.096,.349,-.273],[-.142,.374,-.297],[-.19,.347,-.309],[-.216,.284,-.310]
+  ].map(p=>new THREE.Vector3(...p)));
+  const steps=48,section=8,positions=[],uvs=[],indices=[];
+  const cross=new THREE.Vector3(),widthAxis=new THREE.Vector3();
+  for(let i=0;i<=steps;i++){
+    const t=i/steps,point=spine.getPointAt(t),tangent=spine.getTangentAt(t);
+    cross.set(-tangent.y,tangent.x,0).normalize();widthAxis.crossVectors(tangent,cross).normalize();
+    const bend=THREE.MathUtils.smoothstep(t,.70,1);
+    for(let j=0;j<=section;j++){
+      const angle=Math.PI*2*j/section+Math.PI/8;
+      const p=point.clone().addScaledVector(cross,Math.cos(angle)*(.021-.014*bend))
+        .addScaledVector(widthAxis,Math.sin(angle)*(.021+.019*bend));
+      positions.push(p.x,p.y,p.z);uvs.push(j/section,t);
+      if(i<steps && j<section){
+        const a=i*(section+1)+j,b=a+section+1;
+        indices.push(a,a+1,b,b,a+1,b+1);
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const paintEnd=34*section*6;
+  geometry.addGroup(0,paintEnd,0);geometry.addGroup(paintEnd,indices.length-paintEnd,1);
+  root.add(new THREE.Mesh(geometry,[shaftMat,forged]));
+  for(const side of [-1,1]){
+    const outline=new THREE.Shape();
+    outline.moveTo(-.020,0);outline.lineTo(.013,0);outline.lineTo(.009,.056);outline.lineTo(-.007,.052);outline.closePath();
+    const tip=new THREE.Mesh(new THREE.ExtrudeGeometry(outline,{depth:.006,bevelEnabled:true,bevelThickness:.001,bevelSize:.001,bevelSegments:1}),forged);
+    tip.position.set(-.218,.286,-.309+side*.019);tip.rotation.set(0,Math.PI/2,Math.PI-.17);root.add(tip);
+  }
 
   // Worn black grip bands below the hand.
   for (let i=0;i<3;i++) {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(.040,.008,5,10), darkMat);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.023,.003,6,16), darkMat);
     band.position.set(.075-i*.012,-.19+i*.035,.105-i*.032);
     band.rotation.set(.48,0,.22); root.add(band);
   }
 
   // Sleeve, cuff and a closed work glove visibly wrapped around the shaft.
-  const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(.105,.34,4,9), sleeve);
+  const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(.096,.34,6,16), sleeve);
   forearm.position.set(.12,-.17,.39);
   forearm.rotation.set(-.30,-.12,-.12);
   forearm.castShadow=true; root.add(forearm);
@@ -140,7 +143,7 @@ export function makeCrowbar(camera) {
     finger.position.set(x,-.065,.005+Math.abs(i-1.5)*.012);
     finger.rotation.set(-.45,0,(i-1.5)*.10);
     finger.castShadow=true; root.add(finger);
-    const knuckle = new THREE.Mesh(new THREE.SphereGeometry(.027,7,5), wornSteel);
+    const knuckle = new THREE.Mesh(new THREE.SphereGeometry(.027,10,7), glove);
     knuckle.position.set(x,-.025,-.018); knuckle.scale.set(1,.72,.65); root.add(knuckle);
   }
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(.035,.105,3,7), glove);

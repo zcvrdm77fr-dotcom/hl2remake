@@ -1,13 +1,14 @@
+import { detailAnnex } from './graphics/AnnexArchitecture.js';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js';
+import { dressAnnex } from './annex-art.js?v=survey-1';
 import { buildPulse } from './resonance.js';
 import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=campaign-6';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=night-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=night-1';
-import { makeEchoStalker, makeResonanceCrawler, makeCrowbar, makePistol } from './entities.js?v=art-2';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=survey-1';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=survey-1';
+import { makeEchoStalker, makeResonanceCrawler, makeCrowbar, makePistol } from './entities.js?v=survey-1';
 import { STORY, OBJECTIVES } from './story.js?v=night-1';
 import { RetroAudio } from './audio/RetroAudio.js?v=art-2';
 
@@ -25,8 +26,12 @@ const ui = {
   subtitleText: $('subtitleText'), toast: $('toast'), hit: $('hitFlash'), weaponLabel: $('weaponLabel')
 };
 
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(touchScreen.matches ? Math.min(1, 960 / Math.max(innerWidth, innerHeight)) : 1);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+function renderScale() {
+  const touch=touchScreen.matches, limit=touch?1040:1900;
+  return Math.min(devicePixelRatio || 1,touch?1.25:1.5,limit/Math.max(innerWidth,innerHeight));
+}
+renderer.setPixelRatio(renderScale());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -39,10 +44,17 @@ $('gameRoot').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const world = buildSector(scene);
 world.lower = buildChapterTwo(world, scene);
+detailAnnex(world,scene);
+new THREE.TextureLoader().load('assets/surfaces/workshop-light.webp',texture=>{
+  texture.mapping=THREE.EquirectangularReflectionMapping;
+  texture.colorSpace=THREE.SRGBColorSpace;
+  scene.environment=texture;
+});
+scene.environmentIntensity=.58;
 const animateAnnex=dressAnnex(world);
 const pulse=buildPulse(scene,world);
 const lightFixtures=poolFixtures(scene);
-const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 220);
+const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 126);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 const suitLamp=new THREE.SpotLight(0xffe6c6,42,27,.56,.78,1.35);
@@ -263,7 +275,7 @@ function interact() {
     if(!hasCoil||stage<3){toast('COOLANT COIL REQUIRED.');return}
     if(world.powerOn){toast('Backup power is already online.');return}
     world.powerOn=true;stage=4;openDoor(world,'lift');audio.play('door');
-    world.reactorCore.material.emissiveIntensity=2.1;world.reactorLight.intensity=16;
+    world.reactorCore.material.emissiveIntensity=2.1;world.reactorLight.intensity=92;
     setObjective();toast('Power restored · Checkpoint saved');say(STORY.power,8.5);saveCheckpoint();return;
   }
   if(kind==='lift') {
@@ -714,6 +726,7 @@ $('pauseQuitButton').addEventListener('click',pauseToMenu);
 function resize() {
   camera.aspect=window.innerWidth/Math.max(1,window.innerHeight);
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(renderScale());
   renderer.setSize(window.innerWidth,window.innerHeight);
 }
 window.addEventListener('resize',resize);

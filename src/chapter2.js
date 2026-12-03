@@ -1,3 +1,4 @@
+import { metreUV } from './graphics/IndustrialSurfaces.js';
 import * as THREE from 'three';
 
 function box(parent,x,y,z,w,h,d,material,cast=true,receive=true){
@@ -25,15 +26,16 @@ function boundsCollider(x,z,w,d,minY=0,maxY=4.8){
   return {minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY,maxY};
 }
 function wall(world,x,z,w,d,h=4.8,material=world.mats.concrete){
-  box(world.worldGroup,x,h/2,z,w,h,d,material);
+  const finish=z<=-152 && z>=-196 ? world.mats.masonry : material;
+  metreUV(box(world.worldGroup,x,h/2,z,w,h,d,finish),finish===world.mats.masonry?3.2:3.7);
   world.colliders.push(boundsCollider(x,z,w,d,0,h));
 }
 function room(world,scene,x,z,w,d){
   const group=world.worldGroup,m=world.mats;
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m.tile);
-  floor.rotation.x=-Math.PI/2;floor.position.set(x,-.075,z);floor.receiveShadow=true;group.add(floor);
-  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m.concrete);
-  ceiling.rotation.x=Math.PI/2;ceiling.position.set(x,4.75,z);ceiling.receiveShadow=true;group.add(ceiling);
+  floor.rotation.x=-Math.PI/2;floor.position.set(x,-.075,z);floor.receiveShadow=true;group.add(floor);metreUV(floor,5.5);
+  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m.ceiling);
+  ceiling.rotation.x=Math.PI/2;ceiling.position.set(x,4.75,z);ceiling.receiveShadow=true;group.add(ceiling);metreUV(ceiling,3.8);
 }
 function sign(parent,x,y,z,w,h,rotationY,title,subtitle,accent="#d9a257"){
   const c=document.createElement("canvas");c.width=256;c.height=96;
@@ -158,7 +160,7 @@ function workerCorpse(world,x,z){
   rod(root,[.18,.3,.3],[.42,.12,.86],.13,dark,6);
   box(root,0,.51,.12,.35,.13,.4,m.amber,false,false);
   const stain=new THREE.Mesh(new THREE.CircleGeometry(.92,12),new THREE.MeshBasicMaterial({color:0x381a18,transparent:true,opacity:.48,depthWrite:false}));
-  stain.rotation.x=-Math.PI/2;stain.position.set(0,.014,.08);g.add(stain);
+  stain.rotation.x=-Math.PI/2;stain.position.set(0,.014,.08);root.add(stain);
   return root;
 }
 function steamCloud(world,x,z,phase){
@@ -249,15 +251,19 @@ export function buildChapterTwo(world,scene){
   staticCrate(world,-13,-185,1.5,1.45);
   movableDrum(world,-4.7,-184);
   movableDrum(world,5.6,-167);
-  // Spill puddles use flat transparent meshes and are deliberately shallow.
-  const puddleMat=new THREE.MeshLambertMaterial({color:0x54726b,transparent:true,opacity:.34,side:THREE.DoubleSide});
+  // A broken, glossy edge reads as water as the player walks past.
+  const puddleMat=new THREE.MeshStandardMaterial({color:0x425652,roughness:.13,metalness:.42,transparent:true,opacity:.72,depthWrite:false});
   for(const [x,z,w,d] of [[-1,-184,8,5],[8,-177,3.5,2.4],[-8,-165,2.8,1.8]]){
-    const puddle=new THREE.Mesh(new THREE.PlaneGeometry(w,d),puddleMat);
-    puddle.rotation.x=-Math.PI/2;puddle.position.set(x,.012,z);g.add(puddle);
-    for(let i=0;i<3;i++){
-      const ripple=new THREE.Mesh(new THREE.TorusGeometry(.25+i*.22,.012,4,18),m.lightSteel);
-      ripple.rotation.x=Math.PI/2;ripple.position.set(x+(i-1)*.65,.022,z);g.add(ripple);
+    const outline=new THREE.Shape();
+    for(let i=0;i<80;i++){
+      const angle=i*Math.PI/40;
+      const edge=.79+.12*Math.sin(angle*3+x)+.09*Math.cos(angle*7+z);
+      const px=.5*w*Math.cos(angle)*edge,py=.5*d*Math.sin(angle)*edge;
+      if(i===0)outline.moveTo(px,py);else outline.lineTo(px,py);
     }
+    outline.closePath();
+    const water=new THREE.Mesh(new THREE.ShapeGeometry(outline),puddleMat);
+    water.rotation.x=-Math.PI/2;water.position.set(x,-.055,z);g.add(water);
   }
   for(const z of [-158,-173,-189])lamp(world,scene,0,z,0xe0bc7d);
   workerCorpse(world,-7.4,-163.2);

@@ -1,6 +1,6 @@
 # HELIX PROTOCOL — Kallio Research Annex
 
-An original browser FPS fan campaign inspired by late-1990s PC shooters, with GoldSrc-style low-resolution geometry and Source-inspired movement. The project is a real Three.js/WebGL first-person game.
+An original browser FPS fan campaign inspired by late-1990s PC shooters, set inside a Finnish research annex, with Source-inspired movement. The project is a real Three.js/WebGL first-person game.
 
 ## Campaign
 
@@ -12,12 +12,21 @@ The campaign now contains four additional connected environments: the lift trans
 
 ## Visual direction
 
-- Real-time Three.js WebGL rendering; not a 2.5D raycaster.
-- Original late-90s industrial art direction: low-poly brushwork, hand-authored 128×128 nearest-filtered concrete, ceramic tile, painted steel, hazard paint, timber, cloth and organic textures, baked-looking contrast and distance fog.
+- Concrete, flaking paint, enamel and freight-hall brick use photographed colour, normal and roughness maps. World-space UVs preserve their scale at doorways and across large floors.
+- The reception desk, transceiver, benches, pendant lights, wheeled carts, compressors, tool cases and storage racks are textured 3D models. Instance-rendered steel trusses, service pipes and roller shutters frame the rooms. The security CRT shows Olli’s last exit time.
 - Detailed industrial dressing: freight gantry and bracing, marked cargo crates, riveted steel plates, coolant spills, pressure tanks, pipe joints, cable runs, steam vents, a manual valve and a battered service tram.
 - Custom first-person crowbar and 9 mm pistol viewmodels with visible HEV sleeves and gloves.
 - Two original, articulated creature models with textured organic surfaces, exposed anatomy, layered carapace, recessed eyes and animated limbs.
 - Restrained Tahoma HUD and English subtitles, with no floating dashboard cards or glassmorphism.
+
+### Environment art credits
+
+Poly Haven supplies the source photography and models under [CC0](https://polyhaven.com/license). The game serves optimized copies with the rest of the project.
+
+- Surfaces use [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01), [Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006), [Painted Concrete](https://polyhaven.com/a/painted_concrete), [Rusty Painted Metal](https://polyhaven.com/a/rusty_painted_metal) and [Factory Brick](https://polyhaven.com/a/factory_brick).
+- Reception uses [Metal Office Desk](https://polyhaven.com/a/metal_office_desk), [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench), [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) and [Hanging Industrial Lamp](https://polyhaven.com/a/hanging_industrial_lamp).
+- Service equipment uses [Old Military Compressor](https://polyhaven.com/a/old_military_compressor), [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart), [Old Military Crate](https://polyhaven.com/a/old_military_crate) and [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01).
+- The indoor reflections use [Abandoned Workshop](https://polyhaven.com/a/abandoned_workshop). The observation window looks into [Misty Pines](https://polyhaven.com/a/misty_pines).
 
 ## Sound
 

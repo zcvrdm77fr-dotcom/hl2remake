@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { paintRidge } from './ridge-view.js';
 
 function panel(parent,position,size,paint){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;
@@ -60,7 +59,10 @@ export function dressAnnex(world){
   const group=world.worldGroup;
   const animateSignalman=signalman(group);
   // Enamel route boards with physical sector numbers, legible from the room entrance.
-  const lookout=panel(group,[-9.8,2.57,-1.62],[9.6,3.45],g=>paintRidge(g,768,256));
+  const landscape=new THREE.TextureLoader().load('assets/surfaces/ridge-window.webp');
+  landscape.colorSpace=THREE.SRGBColorSpace;
+  const lookout=new THREE.Mesh(new THREE.PlaneGeometry(9.6,3.45),new THREE.MeshBasicMaterial({map:landscape,color:0xe9f3ff}));
+  lookout.position.set(-9.8,2.57,-1.62);group.add(lookout);
   for (const x of [-4.84,-1.62,1.62,4.84]){
     const mullion=new THREE.Mesh(new THREE.BoxGeometry(.12,3.6,.19),world.mats.dark);
     mullion.position.set(x,0,.085);lookout.add(mullion);

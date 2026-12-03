@@ -7,7 +7,7 @@
   <meta name="description" content="HALF-LIFE² — A first-person industrial horror campaign inspired by late-90s PC shooters.">
   <title>HALF-LIFE²</title>
   <link rel="icon" href="assets/lambda.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=campaigns-1">
+  <link rel="stylesheet" href="style.css?v=night-2">
   <script type="importmap">
     {
       "imports": {
@@ -21,17 +21,18 @@
   <main id="gameRoot">
     <section id="startScreen" class="screen start-screen" aria-labelledby="campaignTitle">
       <div class="title-landscape" aria-hidden="true">
-        <img src="assets/xen-menu.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/xen-menu.svg'">
+        <img src="assets/kallio-ridge.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/xen-menu.svg'">
       </div>
       <div class="title-menu">
         <div class="title-copy">
           <p>Kallio Research Annex</p>
           <h1 id="campaignTitle">Helix Protocol</h1>
-          <span>A maintenance call. A voice on the radio dated tomorrow.</span>
+          <span>Olli clocked out at 04:17. It’s only 03:40. His keycard is still on the desk.</span>
         </div>
         <div class="title-actions">
           <button id="startButton" class="menu-start-button" type="button" disabled>Loading sector…</button>
-          <small class="desktop-guide">WASD to move · Mouse to look · E to use</small>
+          <button id="newCampaign" class="secondary-button" type="button" hidden>Start a new campaign</button>
+          <small class="desktop-guide">WASD move · E use · Q resonance pulse</small>
           <small class="touch-guide">Left pad to move · Swipe to look</small>
           <a class="campaign-link" href="aikakatkos/" hreflang="fi" lang="fi">Aikakatkos · Kaikukuilun aikakoe <span aria-hidden="true">→</span></a>
           <small id="bootMessage" role="status"></small>
@@ -43,12 +44,14 @@
       <div class="mission-readout">
         <h2 id="objectiveTitle">Find the security keycard</h2>
         <p id="objectiveDetail">Take it from the guard station.</p>
+        <div class="signal-line"><span class="pulse-key">Q</span><span id="pulseState">Pulse ready</span></div>
         <div class="progress-track"><span id="progressFill"></span></div>
       </div>
       <div id="touchControls" aria-label="Touch controls">
         <button id="touchPause" aria-label="Pause game">Ⅱ</button>
         <div id="movePad" aria-label="Movement pad"><span></span></div>
         <div class="touch-actions">
+          <button id="touchPulse">Pulse</button>
           <button id="touchSwitch" hidden>Swap</button><button id="touchJump">Jump</button>
           <button id="touchUse">Use</button><button id="touchAttack">Strike</button>
         </div>
@@ -77,10 +80,11 @@
       <div class="modal-panel">
         <div class="menu-cap">KALLIO RESEARCH ANNEX</div>
         <h2>PAUSED</h2>
+        <details id="journal"><summary>Radio log <span id="logCount">0 / 2 tapes</span></summary><div id="radioLog"></div></details>
         <button id="resumeButton" class="primary-button">RESUME</button>
         <button id="pauseQuitButton" class="secondary-button">RESTART</button>
-        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · 1 / 2 switch · Esc resume</div>
-        <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint.</div>
+        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · Q pulse · 1 / 2 switch · Esc resume</div>
+        <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint. Pulse marks your objective and stuns nearby creatures.</div>
       </div>
     </section>
 
@@ -114,6 +118,6 @@
       };
     })();
   </script>
-  <script type="module" src="src/main.js?v=controls-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
+  <script type="module" src="src/main.js?v=night-2" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 const PALETTES = {
-  concrete: [[76,81,73],[105,108,95],[57,63,57],[132,126,107]],
-  tile: [[82,88,78],[112,111,94],[53,61,55],[139,132,111]],
-  steel: [[43,52,50],[69,78,72],[27,34,32],[104,91,72]],
+  concrete: [[112,125,124],[129,140,135],[72,80,81],[150,147,138]],
+  tile: [[97,111,112],[113,124,122],[67,78,79],[148,149,137]],
+  steel: [[71,85,91],[87,102,105],[41,52,55],[117,107,91]],
   brick: [[94,65,48],[119,83,61],[57,42,35],[145,102,68]],
   hazard: [[184,132,45],[29,35,31],[213,165,70],[18,24,23]],
   rubber: [[26,33,31],[45,52,46],[18,23,22],[72,68,55]],
@@ -166,9 +166,9 @@ function makeCanvas(kind, seed = 1, size = 128) {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestMipmapNearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
-  texture.anisotropy = 1;
+  texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
 }

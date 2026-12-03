@@ -58,7 +58,11 @@ try {
   if (!game.hudActive || !game.startHidden || game.canvasCount !== 1) {
     throw new Error('Start-game transition did not activate the game HUD');
   }
+  await page.keyboard.press('KeyQ');
+  await page.waitForFunction(() => /[0-9]+ m/.test(document.getElementById('pulseState').textContent));
   await page.keyboard.press('Escape');
+  await page.locator('#journal summary').click();
+  await page.waitForFunction(() => document.getElementById('radioLog').textContent.includes('Olli'));
   await page.locator('#resumeButton').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.locator('#pauseScreen').waitFor({ state: 'hidden' });
@@ -68,6 +72,8 @@ try {
   await mobile.goto('http://127.0.0.1:4173/');
   await mobile.getByRole('button', { name: 'Start campaign' }).tap();
   await mobile.locator('#movePad').waitFor({ state: 'visible' });
+  await mobile.locator('#touchPulse').tap();
+  await mobile.waitForFunction(() => document.getElementById('touchPulse').disabled);
   await mobile.locator('#touchUse').tap();
   await mobile.waitForFunction(() => document.querySelector('#toast').textContent === 'Nothing to use here.');
   await mobile.locator('#touchPause').tap();

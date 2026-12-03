@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=art-2';
+import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=night-2';
 
 function pixelTexture(kind, repeatX, repeatY) {
   return makeGoldSrcTexture(kind, repeatX, repeatY, 31);
@@ -144,8 +144,8 @@ function addWallVent(parent,x,y,z,w,h,rotationY,mats) {
 }
 
 export function buildSector(scene) {
-  scene.background=new THREE.Color(0x41453c);
-  scene.fog=new THREE.Fog(0x41453c,38,182);
+  scene.background=new THREE.Color(0x435762);
+  scene.fog=new THREE.Fog(0x435762,38,182);
   const tex={
     concrete:pixelTexture('concrete',3,3),tile:pixelTexture('tile',8,9),
     steel:pixelTexture('steel',2,2),brick:pixelTexture('brick',3,3),
@@ -153,8 +153,8 @@ export function buildSector(scene) {
     wood:pixelTexture('wood',2,2),bone:pixelTexture('bone',1,1),cloth:pixelTexture('cloth',2,2)
   };
   const mats={
-    concrete:new THREE.MeshLambertMaterial({map:tex.concrete,color:0xc6c4ad}),
-    tile:new THREE.MeshLambertMaterial({map:tex.tile,color:0xc4bea5}),
+    concrete:new THREE.MeshLambertMaterial({map:tex.concrete,color:0xd9e1dd,emissiveMap:tex.concrete,emissive:0x727d7b,emissiveIntensity:.42}),
+    tile:new THREE.MeshLambertMaterial({map:tex.tile,color:0xbdcdcc}),
     steel:new THREE.MeshLambertMaterial({map:tex.steel,color:0xb5b9a8}),
     brick:new THREE.MeshLambertMaterial({map:tex.brick,color:0xb79b7d}),
     dark:new THREE.MeshLambertMaterial({map:tex.rubber,color:0x8a8e7c}),
@@ -174,7 +174,7 @@ export function buildSector(scene) {
   };
   const worldGroup=new THREE.Group(); scene.add(worldGroup);
   const colliders=[],interactables=[],lights=[],doors=[];
-  scene.add(new THREE.HemisphereLight(0xcbd0bc,0x454031,1.28));
+  scene.add(new THREE.HemisphereLight(0xc5dbe6,0x75615b,1.64));
   const keyLight=new THREE.DirectionalLight(0xe4d5b2,1.32);
   keyLight.position.set(-12,28,18); keyLight.castShadow=true;
   keyLight.shadow.mapSize.set(2048,2048); keyLight.shadow.camera.left=-28; keyLight.shadow.camera.right=28;
@@ -209,6 +209,17 @@ export function buildSector(scene) {
   }
   addDesk(worldGroup,10.8,14.5,mats);
   colliders.push(collider(10.8,14.5,3.2,1.45,0,1.1));
+  // Waiting seats sit beside the observation window, clear of the desk route.
+  for(const z of [8.8,15.2]){
+    box(worldGroup,-7.2,.82,z,5.25,.16,.84,mats.wood);
+    box(worldGroup,-7.2,1.22,z-.38,5.25,.65,.13,mats.wood);
+    for(const x of [-9.1,-5.3])box(worldGroup,x,.4,z,.15,.68,.78,mats.lightSteel);
+    colliders.push(collider(-7.2,z,5.25,.9,0,1.54));
+  }
+  wallSign(worldGroup,7.8,3.55,14.4,3.2,.9,0,"KEYCARDS","SECURITY DESK   >","#d3ae6e");
+  for(const x of [6.8,8.8]) cylinder(worldGroup,x,4.3,14.4,.024,.024,.9,mats.lightSteel,6);
+  addPoint(scene,0x88bfdf,36,19,-9.6,2.7,.45);
+  addPoint(scene,0xffcf90,30,15,10.1,3.25,14.7);
   const securityMonitor=box(worldGroup,10.8,1.74,14.1,0.86,0.72,0.12,mats.screen,false);
   securityMonitor.rotation.x=-0.18;
   box(worldGroup,9.35,1.25,12.8,0.45,0.42,0.36,mats.dark);
@@ -239,7 +250,7 @@ export function buildSector(scene) {
   for(const z of [-56.5,-49.5]) box(worldGroup,-16.08,2.5,z,0.18,2.8,0.18,mats.lightSteel,false);
   const reactor=new THREE.Group(); reactor.position.set(0,0,-57.3); worldGroup.add(reactor);
   cylinder(reactor,0,0.42,0,2.8,3.2,0.84,mats.dark,12);
-  cylinder(reactor,0,2.25,0,1.9,2.25,2.9,mats.steel,10);
+  cylinder(reactor,0,2.25,0,1.9,2.25,2.9,new THREE.MeshLambertMaterial({color:0x97e2dd,transparent:true,opacity:.16,depthWrite:false}),16);
   cylinder(reactor,0,3.86,0,1.58,1.9,0.42,mats.dark,10);
   for(let i=0;i<8;i++){
     const angle=i*Math.PI/4,x=Math.cos(angle)*2.1,z=Math.sin(angle)*2.1;
@@ -356,13 +367,13 @@ export function animateSector(world,dt,elapsed) {
     world.liftDoorCollider.maxY=4.5+world.liftDoorProgress*4.5;
   }
   world.reactorCore.rotation.y=elapsed*0.62;
-  world.reactorLight.intensity=7.5+Math.sin(elapsed*2.4)*1.4;
+  world.reactorLight.intensity=(world.powerOn?16:7.5)+Math.sin(elapsed*2.4)*1.4;
   for(let i=0;i<world.lights.length;i++){
     const item=world.lights[i];
     item.light.intensity=item.base+Math.sin(elapsed*1.7+item.phase)*0.5+Math.sin(elapsed*8.1+i)*0.12;
   }
   if(world.redAlarm.visible){
-    world.redAlarm.intensity=1.2+(Math.sin(elapsed*9)>0?5.5:0.3);
-    world.sideAlarm.intensity=1.0+(Math.sin(elapsed*9+1.4)>0?4.6:0.2);
+    world.redAlarm.intensity=1.2+(2.3+2.0*Math.sin(elapsed*3));
+    world.sideAlarm.intensity=1.0+(2+1.8*Math.sin(elapsed*3+1.4));
   }
 }

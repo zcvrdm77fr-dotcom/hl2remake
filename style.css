@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Crop the artwork above its painted button so the game's controls work at every aspect ratio. */
 .start-screen{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:auto;background:#121518}
 .title-landscape{overflow:hidden;position:relative;min-height:0}
-.title-landscape img{display:block;width:100%;height:151%;object-fit:cover;object-position:center top}
+.title-landscape img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 55%}
 .title-landscape::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#121518,transparent 35%)}
 .title-menu{display:flex;align-items:end;justify-content:space-between;gap:24px;padding:8px 7vw clamp(28px,7vh,80px)}
 .title-copy p{margin:0 0 7px;color:#edab6c;letter-spacing:.18em;text-transform:uppercase;font:600 12px monospace}
@@ -202,3 +202,27 @@ button{font:inherit;color:inherit;cursor:pointer}
   text-decoration:none;font-size:14px;
 }
 .campaign-link:hover,.campaign-link:focus-visible{background:#332c26;color:#ffcc98}
+
+[hidden]{display:none!important}
+.mission-readout{padding:10px 12px;border-left:2px solid #d5ab70;background:linear-gradient(90deg,#112127dc,#132027b3 70%,transparent)}
+.signal-line{display:flex;align-items:center;gap:7px;margin:7px 0 0;color:#aff2d9;font:600 11px/1.3 monospace}
+.pulse-key{border:1px solid #81b9a2;padding:1px 3px}
+#crosshair.confirmed i{background:#ffcb83;box-shadow:0 0 3px #ffd59b}
+#crosshair.confirmed{transform:translate(-50%,-50%) rotate(45deg) scale(1.6)}
+#journal{width:min(440px,85vw);margin:12px auto;text-align:left;background:#0a151be0;color:#eee8d8;border-block:1px solid #6c7d73}
+#journal summary{cursor:pointer;padding:9px 12px;color:#c1e0cf;font-size:14px}
+#logCount{float:right;font:12px monospace}
+#radioLog{max-height:min(35vh,250px);overflow:auto;padding:2px 12px 8px}
+#radioLog p{font-size:13px;line-height:1.45}#radioLog strong{display:block;color:#dbb985;font:600 10px/1.6 monospace;letter-spacing:.08em}
+#newCampaign{margin:0 auto 2px;padding:5px 12px}
+@media(pointer:coarse){
+  .pulse-key{display:none}
+  #touchPulse{grid-column:1;grid-row:1;color:#a6f1d8}
+  #touchJump{grid-column:2;grid-row:1}#touchUse{grid-column:1;grid-row:2}#touchAttack{grid-column:2;grid-row:2}
+  #touchSwitch{grid-column:1/-1;grid-row:3}
+  #touchPulse:disabled{opacity:.55}
+  .hud .subtitles{bottom:188px}
+}
+@media(pointer:coarse) and (max-height:520px){
+  .hud .subtitles{bottom:23px;width:calc(100% - 280px)}
+}

@@ -1,11 +1,14 @@
+import { poolFixtures } from './fixture-lights.js';
+import { dressAnnex } from './annex-art.js';
+import { buildPulse } from './resonance.js';
 import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=campaign-6';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=art-2';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo } from './chapter2.js?v=art-2';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=night-1';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=night-1';
 import { makeEchoStalker, makeResonanceCrawler, makeCrowbar, makePistol } from './entities.js?v=art-2';
-import { STORY, OBJECTIVES } from './story.js?v=art-2';
+import { STORY, OBJECTIVES } from './story.js?v=night-1';
 import { RetroAudio } from './audio/RetroAudio.js?v=art-2';
 
 const audio = new RetroAudio();
@@ -36,9 +39,15 @@ $('gameRoot').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const world = buildSector(scene);
 world.lower = buildChapterTwo(world, scene);
+const animateAnnex=dressAnnex(world);
+const pulse=buildPulse(scene,world);
+const lightFixtures=poolFixtures(scene);
 const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 220);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
+const suitLamp=new THREE.SpotLight(0xffe6c6,42,27,.56,.78,1.35);
+suitLamp.position.set(.18,-.07,-1.08);suitLamp.target.position.set(0,-.08,-7);
+camera.add(suitLamp,suitLamp.target);
 const controls = new PointerLockControls(camera, renderer.domElement);
 controls.pointerSpeed = 0.82;
 const physics = new SourceMovement(camera, world.colliders);
@@ -60,6 +69,61 @@ let health = 100, elapsed = 0, previousTime = performance.now();
 let attackCooldown = 0, invulnerability = 0, hitFlash = 0, footstepClock = 0;
 let subtitleClock = 0, subtitleFullText = '', subtitleIndex = 0, toastClock = 0;
 let muted = false;
+let transmitted=false, coilMessageDelay=0;
+const journal=new Set();
+const saveKey='helix.checkpoint.v1';
+const checkpointNames={4:'Lift bay',5:'Freight lift',9:'Tram platform'};
+function readCheckpoint(){
+  try{
+    const c=JSON.parse(localStorage.getItem(saveKey));
+    if(c && [4,5,9].includes(c.stage) && Number.isFinite(c.elapsed) && c.elapsed>=0 &&
+       Number.isInteger(c.ammo) && c.ammo>=0 && c.ammo<=60 && Array.isArray(c.journal) &&
+       c.journal.every(id=>Object.hasOwn(STORY,id)))return c;
+  }catch{}
+  return null;
+}
+let checkpoint=readCheckpoint();
+
+function saveCheckpoint(){
+  checkpoint={stage,elapsed,ammo:pistolAmmo,pistol:hasPistol,weapon:activeWeapon,journal:[...journal]};
+  try{localStorage.setItem(saveKey,JSON.stringify(checkpoint))}catch{}
+}
+function clearCheckpoint(){
+  checkpoint=null;
+  try{localStorage.removeItem(saveKey)}catch{}
+}
+function restoreCheckpoint(c){
+  stage=c.stage;elapsed=c.elapsed;hasBadge=true;hasCoil=true;
+  world.badge.visible=false;world.coil.visible=false;world.powerOn=true;
+  world.reactorCore.material.emissiveIntensity=2.1;
+  for(const name of ['security','lift'])openDoor(world,name);
+  world.redAlarm.visible=true;world.sideAlarm.visible=true;
+  for(const id of c.journal)journal.add(id);
+  lowerChapterStarted=stage>=5;hasFuse=stage>=9;
+  hasPistol=c.pistol===true;pistolAmmo=c.ammo;
+  world.lower.pistolPickup.visible=!hasPistol;
+  world.lower.recorder.visible=!journal.has('freightLog');world.lower.shaftRecorder.visible=!journal.has('shaftLog');
+  if(lowerChapterStarted)openLiftCar(world);
+  if(hasFuse){world.lower.fuse.visible=false;activatePumps(world.lower,world);closePressureValve(world.lower,world)}
+  animateSector(world,2,elapsed);
+  const spawn={4:[0,0,-85],5:[0,0,-119],9:[0,0,-247]}[stage];
+  physics.reset(new THREE.Vector3(...spawn));camera.rotation.set(0,0,0);
+  setWeapon(hasPistol&&c.weapon==='pistol'?'pistol':'crowbar');setObjective();
+}
+function usePulse(){
+  if(!running||tramRide||!pulse.fire(physics.feet,enemies))return;
+  audio.tone(195,.52,'sine',.10,660);audio.tone(830,.7,'sine',.045,-420);
+}
+function refreshLog(){
+  const list=$('radioLog');list.replaceChildren();
+  for(const id of [...journal].reverse()){
+    const entry=document.createElement('p'),label=document.createElement('strong');
+    label.textContent=STORY[id].speaker;entry.append(label,document.createTextNode(STORY[id].line));list.append(entry);
+  }
+  $('journal').open=false;
+  $('logCount').textContent=Number(journal.has('shaftLog'))+Number(journal.has('freightLog'))+' / 2 tapes';
+}
+
 let liftEndingClock = 0, tramEndingClock = 0, steamDamageClock = 0, outroSpoken = false;
 
 function turn(yaw,pitch){
@@ -82,6 +146,8 @@ function toast(message, seconds = 2.4) {
   ui.toast.textContent = message; ui.toast.classList.add('visible'); toastClock = seconds;
 }
 function say(message, seconds = 6.5) {
+  const id=Object.keys(STORY).find(key=>STORY[key]===message);
+  if(id)journal.add(id);
   ui.subtitleName.textContent = message.speaker;
   subtitleFullText = message.line; subtitleIndex = 0; ui.subtitleText.textContent = '';
   ui.subtitles.classList.add('visible'); subtitleClock = seconds;
@@ -91,16 +157,20 @@ function ensureAudio() { if (!muted) audio.unlock(); }
 function radioBlip() { audio.play('radio'); }
 function impactSound() { audio.play('impact'); }
 
+// A valve can be used through the gaps between its spokes. Give similarly
+// small pickups a little tolerance while keeping the same reach and aim ray.
+const useBounds=new Map(), useHit=new THREE.Vector3();
 function getLookedAtInteractable() {
   raycaster.setFromCamera(screenCenter,camera);
-  const hits=raycaster.intersectObjects(world.interactables.filter(item=>item.visible),true);
-  for(const hit of hits) {
-    if(hit.distance>3.35) break;
-    let node=hit.object;
-    while(node && !node.userData.kind) node=node.parent;
-    if(node && node.userData.kind) return {node,distance:hit.distance};
+  let nearest=null, range=3.35;
+  for(const node of world.interactables){
+    if(!node.visible||Math.abs(node.position.z-camera.position.z)>5||Math.abs(node.position.x-camera.position.x)>5)continue;
+    if(!useBounds.has(node))useBounds.set(node,new THREE.Box3().setFromObject(node).expandByScalar(.09));
+    if(!raycaster.ray.intersectBox(useBounds.get(node),useHit))continue;
+    const distance=camera.position.distanceTo(useHit);
+    if(distance<=range){range=distance;nearest=node}
   }
-  return null;
+  return nearest?{node:nearest,distance:range}:null;
 }
 
 function updatePrompt() {
@@ -120,11 +190,16 @@ function updatePrompt() {
   if(target.node.userData.kind==='valve') label=world.lower.pumpOn?'CLOSE PRESSURE VALVE':'START THE PUMPS FIRST';
   if(target.node.userData.kind==='tram') label=world.lower.valveClosed?'START SERVICE TRAM':'PRESSURE VALVE IS OPEN';
   if(target.node.userData.kind==='shaftRecording') label='LISTEN TO SHAFT LOG';
+  if(target.node.userData.kind==='uplink'){
+    const tapes=Number(journal.has('shaftLog'))+Number(journal.has('freightLog'));
+    label=transmitted?'WARNING SENT':stage<9?'PLATFORM OFFLINE':tapes<2?'RIDGE UPLINK · '+tapes+'/2 TAPES':'BROADCAST OLLI’S WARNING';
+  }
   ui.promptLabel.textContent=label; ui.prompt.classList.add('visible');
 }
 
 function spawnEnemy(factory,x,z) {
   const created=factory(scene,x,z);
+  created.restColor=created.halo.color.clone();created.windup=0;created.stun=0;
   enemies.push(created);enemyMeshes.push(created.root);
   if(!enemy)enemy=created;
   return created;
@@ -150,8 +225,8 @@ function enterLowerChapter(){
   window.setTimeout(()=>{
     movementKeys.clear();camera.rotation.set(0,0,0);
     physics.reset(new THREE.Vector3(0,0,-119));
-    stage=5;setObjective();
-    toast('The freight lift has stopped.',3.5);
+    stage=5;setObjective();saveCheckpoint();
+    toast('Freight lift · Checkpoint saved',3.5);
     running=true;previousTime=performance.now();
     if(document.hidden||!document.hasFocus())openPause();
     window.setTimeout(()=>ui.fade.classList.remove('active'),90);
@@ -159,7 +234,7 @@ function enterLowerChapter(){
 }
 
 function interact() {
-  if(!running) return;
+  if(!running||tramRide) return;
   const target=getLookedAtInteractable();
   if(!target){toast('Nothing to use here.');return}
   const node=target.node,kind=node.userData.kind;
@@ -182,23 +257,24 @@ function interact() {
     world.redAlarm.visible=true;world.sideAlarm.visible=true;
     enemy=spawnEnemy(makeEchoStalker,world.enemySpawn.x,world.enemySpawn.z);
     toast('COOLANT COIL ACQUIRED');say(STORY.breach,8.0);
-    window.setTimeout(()=>{if(running&&enemies.some(item=>item.alive))say(STORY.coil,8.0)},4300);return;
+    coilMessageDelay=6;return;
   }
   if(kind==='power') {
     if(!hasCoil||stage<3){toast('COOLANT COIL REQUIRED.');return}
     if(world.powerOn){toast('Backup power is already online.');return}
     world.powerOn=true;stage=4;openDoor(world,'lift');audio.play('door');
     world.reactorCore.material.emissiveIntensity=2.1;world.reactorLight.intensity=16;
-    setObjective();toast('BACKUP POWER RESTORED');say(STORY.power,8.5);return;
+    setObjective();toast('Power restored · Checkpoint saved');say(STORY.power,8.5);saveCheckpoint();return;
   }
   if(kind==='lift') {
+    if(stage>=5)return;
     if(!world.powerOn||stage<4){toast('LIFT HAS NO POWER.');return}
     stage=5;setObjective();openLiftCar(world);audio.play('door');say(STORY.liftStart,8.0);
     toast('The maintenance lift is moving.');liftEndingClock=4.0;return;
   }
   if(kind==='fuse') {
     if(stage<6){toast('Search the freight hall first.');return}
-    if(hasFuse){toast('Varasulake on jo mukana.');return}
+    if(hasFuse){toast('You already have the spare fuse.');return}
     hasFuse=true;world.lower.fuse.visible=false;stage=7;setObjective();audio.play('pickup');
     toast('SPARE FUSE ACQUIRED');say(STORY.fuseFound,7.8);return;
   }
@@ -210,7 +286,7 @@ function interact() {
   if(kind==='ammo') {
     if(!hasPistol){toast('Find the pistol first.');return}
     node.visible=false;pistolAmmo=Math.min(60,pistolAmmo+12);updateAmmo();audio.play('pickup');
-    toast('+12 patruunaa');return;
+    toast('+12 rounds');return;
   }
   if(kind==='medkit') {
     if(health>=100){toast('Save the medkit until you need it.');return}
@@ -233,14 +309,25 @@ function interact() {
     if(!world.lower.pumpOn||stage<8){toast('Start the pumps before closing the valve.');return}
     if(world.lower.valveClosed){toast('The pressure valve is already closed.');return}
     closePressureValve(world.lower,world);stage=9;setObjective();audio.play('door');
-    toast('Paine tasaantuu.');say(STORY.valveClosed,8.0);return;
+    toast('Pressure normal · Checkpoint saved');say(STORY.valveClosed,8.0);saveCheckpoint();return;
+  }
+  if(kind==='uplink'){
+    if(transmitted){toast('Ridge Control has both tapes. Board at dispatch.');return}
+    if(stage!==9){toast('The platform needs power.');return}
+    if(!journal.has('shaftLog')||!journal.has('freightLog')){
+      toast(!journal.has('shaftLog')?'Missing tape · Transfer shaft recorder':'Missing tape · Freight hall west wall',4);return;
+    }
+    transmitted=true;node.userData.statusLight.material=world.mats.cyanGlow;
+    say(STORY.broadcast,8);toast('Warning received · Board the service tram');
+    ui.detail.textContent='Ridge Control received the warning. Board at dispatch.';return;
   }
   if(kind==='tram') {
+    if(tramRide)return;
     if(!world.lower.valveClosed||stage<9){toast('The service tram has no power yet.');return}
     stage=10;setObjective();startTram(world.lower,world);audio.play('tram');
     tramRide=true;tramLastZ=world.lower.tram.position.z;movementKeys.clear();
     camera.rotation.set(0,0,0);physics.reset(new THREE.Vector3(0,0,-273));
-    toast('THE SERVICE TRAM IS STARTING');say(STORY.tramStarted,8.0);tramEndingClock=8.5;outroSpoken=false;
+    toast('THE SERVICE TRAM IS STARTING');say(transmitted?STORY.boarding:STORY.tramStarted,5.2);tramEndingClock=12.0;outroSpoken=false;
   }
 }
 
@@ -261,7 +348,8 @@ function damageEnemy(target,damage){
   if(target.health<=0){
     target.alive=false;target.root.visible=false;
     toast('CREATURE DOWN',2.0);
-  }else toast('WOUNDS: '+target.health,0.75);
+  }
+  $('crosshair').classList.add('confirmed');
 }
 function hitPhysicsProp(range,force){
   if(!world.physicsProps.length)return false;
@@ -307,7 +395,7 @@ function attack() {
   const hit=hits.find(h=>h.distance<=2.75&&h.object.userData.enemy?.alive);
   if(hit){damageEnemy(hit.object.userData.enemy,1);return}
   if(hitPhysicsProp(2.8,4.6))return;
-  toast('MISS',.65);
+
 }
 
 function blockedEnemy(x,z) {
@@ -329,13 +417,31 @@ function updateEnemies(dt){
     creature.halo.intensity=1.35+Math.sin(elapsed*6.5+creature.phase)*.55;
     const pos=creature.root.position;
     const dx=physics.feet.x-pos.x,dz=physics.feet.z-pos.z,distance=Math.hypot(dx,dz);
+    if(creature.stun>0){
+      creature.stun-=dt;creature.halo.color.setHex(0x71ffe4);creature.halo.intensity=3;continue;
+    }
+    creature.halo.color.copy(creature.restColor);
     creature.animate?.(elapsed);
     creature.growlClock=(creature.growlClock??4)-dt;
     if(distance<13&&creature.growlClock<=0){audio.play('monster',Math.max(.25,1-distance/22));creature.growlClock=5+Math.random()*5}
     // Distant chapter-one creatures stay behind instead of teleporting through
     // a sealed bulkhead to the new level.
     if(distance>64)continue;
-    if(distance>1.42){
+    if(creature.windup>0){
+      creature.windup=Math.max(0,creature.windup-dt);
+      creature.halo.color.setHex(0xff954f);creature.halo.intensity=5;
+      creature.root.rotation.y=Math.atan2(-dx,-dz);
+      if(!creature.windup){
+        creature.attackCooldown=1.12;
+        if(distance<1.95&&invulnerability<=0){
+          invulnerability=.7;setHealth(health-(creature.damage||16));hitFlash=.22;
+          physics.velocity.x+=dx/Math.max(distance,.1)*2.8;
+          physics.velocity.z+=dz/Math.max(distance,.1)*2.8;impactSound();
+        }
+      }
+      continue;
+    }
+    if(distance>1.55){
       const step=Math.min(creature.speed*dt,distance-1.35);
       const nx=pos.x+dx/Math.max(.001,distance)*step,nz=pos.z+dz/Math.max(.001,distance)*step;
       if(!blockedEnemy(nx,pos.z))pos.x=nx;
@@ -345,11 +451,8 @@ function updateEnemies(dt){
       creature.root.position.y=Math.abs(Math.sin(elapsed*8+creature.phase))*.045;
       creature.root.scale.set(1,1+Math.sin(elapsed*8+creature.phase)*.025,1);
     }else if(creature.attackCooldown<=0&&invulnerability<=0){
-      creature.attackCooldown=1.12;invulnerability=.7;
-      setHealth(health-(creature.damage||16));hitFlash=.22;
-      const shove=new THREE.Vector3(-dx,0,-dz).normalize();
-      physics.velocity.addScaledVector(shove,creature.kind==='crawler'?2.2:3.0);
-      impactSound();toast('The creature hit you. HEV suit integrity is falling.',1.1);
+      creature.windup=creature.kind==='crawler'?.45:.68;
+      audio.play('monster',.6);
     }
   }
 }
@@ -376,13 +479,15 @@ function finishGame(won) {
   ui.end.classList.remove('hidden');
   $('endTitle').textContent=won?'ESCAPED THE KALLIO ANNEX':'HEV SUIT FAILURE';
   $('endDescription').textContent=won
-    ? 'The service tram disappears into the tunnel. Aino remains on the radio: "This was not the last test."'
-    : 'You are trapped on the lower service levels. Find cover and follow the radio.';
+    ? (transmitted?'The shift bus turns back. The two halves of Olli’s last call are now on the public ridge channel.':'Your tram clears the barrier. A second departure appears on the board, under Aino’s name.')
+    : (checkpoint?'Checkpoint available at '+checkpointNames[checkpoint.stage]+'.':'Your suit lost the signal in Sector 09.');
+  if(won){$('endTitle').textContent=transmitted?'THE WARNING GOT OUT':'LAST TRAM OUT';clearCheckpoint()}
+  $('retryButton').textContent=won?'Play again':'Back to menu';
   $('endTime').textContent='TIME '+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
 }
 function openPause() {
   if(!running) return;
-  running=false;releaseInputs();ui.pause.classList.remove('hidden');ui.resume.focus();
+  running=false;releaseInputs();refreshLog();ui.pause.classList.remove('hidden');ui.resume.focus();
 }
 function resumeGame() {
   if(!started || finished || health<=0) return;
@@ -434,7 +539,7 @@ function enterFreightHall(){
   say(STORY.freightArrival,8.5);
   spawnEnemy(makeEchoStalker,-3.5,-188.2);
 }
-function startGame() {
+function startGame(useSave=true) {
   if (started) return;
 
   // The level starts even if the browser rejects pointer lock.
@@ -450,16 +555,28 @@ function startGame() {
   previousTime = performance.now();
 
   ensureAudio();
-  say(STORY.intro, 6.3);
+  if(useSave&&checkpoint){
+    restoreCheckpoint(checkpoint);
+    say(stage===4?STORY.power:stage===5?STORY.liftStart:STORY.valveClosed);
+    toast('Resumed at '+checkpointNames[stage]);
+  }else{clearCheckpoint();say(STORY.intro,8)}
   requestLook();
 }
 
 window.__startGame = startGame;
 ui.startButton.disabled=false;
-ui.startButton.textContent='Start campaign';
+ui.startButton.textContent=checkpoint?'Continue · '+checkpointNames[checkpoint.stage]:'Start campaign';
+$('newCampaign').hidden=!checkpoint;
+$('newCampaign').onclick=()=>startGame(false);
+$('touchPulse').onclick=usePulse;
 
 function update(dt) {
   elapsed+=dt;
+  animateAnnex(elapsed,stage,physics.feet,journal,transmitted);
+  pulse.update(dt,stage,camera,$('pulseState'),$('touchPulse'));
+  if(coilMessageDelay>0){
+    coilMessageDelay-=dt;if(coilMessageDelay<=0&&stage===3)say(STORY.coil,7);
+  }
   moveDynamicProps(dt);
   attackCooldown=Math.max(0,attackCooldown-dt);
   invulnerability=Math.max(0,invulnerability-dt);
@@ -512,18 +629,20 @@ function update(dt) {
     const z=world.lower.tram.position.z;
     physics.feet.z+=z-tramLastZ;tramLastZ=z;physics.syncCamera();
   }
-  if(world.lower.pumpOn){
+  if(world.lower.pumpOn&&!world.lower.valveClosed){
     steamDamageClock=Math.max(0,steamDamageClock-dt);
-    const hot=world.lower.steamZones.some(zone=>Math.hypot(physics.feet.x-zone.x,physics.feet.z-zone.z)<zone.radius);
+    const hot=world.lower.steamZones.some((zone,i)=>ventHeat(elapsed,world.lower.steamClouds[i].phase)>.40&&Math.hypot(physics.feet.x-zone.x,physics.feet.z-zone.z)<zone.radius);
     if(hot&&steamDamageClock<=0){steamDamageClock=1.45;setHealth(health-5);hitFlash=.12;audio.play('steam');toast('HOT STEAM!',.8)}
   }
   if(liftEndingClock>0){liftEndingClock-=dt;if(liftEndingClock<=0&&running)enterLowerChapter()}
   if(tramEndingClock>0){
     tramEndingClock-=dt;
-    if(tramEndingClock<5.6&&!outroSpoken){outroSpoken=true;say(STORY.ending,5.8)}
+    if(tramEndingClock<5.6&&!outroSpoken){outroSpoken=true;say(transmitted?STORY.ridgeEnding:STORY.ending,5.8)}
     if(tramEndingClock<=0&&running)finishGame(true);
   }
 
+  lightFixtures(dt,camera.position);
+  if(attackCooldown<.12)$('crosshair').classList.remove('confirmed');
   ui.hit.classList.toggle('visible',hitFlash>0);
   ui.hud.classList.toggle('lowHealth',health<=35);
 }
@@ -535,9 +654,15 @@ function footstepSound(speed){ ensureAudio(); audio.play('footstep',Math.min(1.5
 function startLoop() {
   function frame(time) {
     requestAnimationFrame(frame);
-    const dt=Math.min(0.04,Math.max(0,(time-previousTime)/1000));
+    const elapsedFrame=Math.min(.12,Math.max(0,(time-previousTime)/1000));
     previousTime=time;
-    if(running){update(dt);renderer.render(scene,camera)}
+    if(running){
+      // Physics caps its step at 1/30 s. Subdivide slow frames so walking,
+      // attack warnings and the player's pulse stay on the same clock.
+      const steps=Math.max(1,Math.ceil(elapsedFrame*30));
+      for(let i=0;i<steps&&running;i++)update(elapsedFrame/steps);
+      renderer.render(scene,camera);
+    }
   }
   requestAnimationFrame(frame);
 }
@@ -552,6 +677,7 @@ function onKeyDown(event) {
   if(!running)return;
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Space','ShiftLeft','ShiftRight','KeyE','KeyF','Digit1','Digit2'].includes(event.code))event.preventDefault();
   movementKeys.add(event.code);
+  if(event.code==='KeyQ'&&!event.repeat)usePulse();
   if(event.code==='KeyE'&&!event.repeat)interact();
   if(event.code==='KeyF'&&!event.repeat)attack();
   if(event.code==='Digit1'&&!event.repeat)setWeapon('crowbar');

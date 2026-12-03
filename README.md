@@ -73,3 +73,9 @@ Three.js r187 is vendored in `vendor/three/` under its MIT license. No npm insta
 ## GitHub Pages
 
 The `feature/my-change` branch deploys automatically to GitHub Pages whenever a commit is pushed. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions** if it is not already selected. The workflow publishes the static project from the repository root; no npm build is needed.
+
+## The 04:17 transmission
+
+Press **Q** or tap **Pulse** to locate the current objective for four seconds. Creatures within seven metres are briefly stunned. The pulse recharges in eight seconds. An amber glow and a growl signal an incoming creature attack. Steam vents release pressure in visible bursts and shut down when the manual valve closes.
+
+The campaign saves at backup power, the freight lift and the tram platform. Continue from the title screen, or select **Start a new campaign**. Open the radio log from the pause menu to read past transmissions. Two optional recordings and a separate uplink on the tram platform let you decide whether the ridge receives Olli’s warning.

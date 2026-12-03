@@ -52,8 +52,8 @@ function lamp(world,scene,x,z,color=0xe4b978){
   const group=world.worldGroup,m=world.mats;
   box(group,x,4.45,z,1.7,.13,.48,m.dark,false);
   box(group,x,4.36,z,1.35,.045,.27,m.lightGlow,false,false);
-  const light=new THREE.PointLight(color,1.25,10,2);light.position.set(x,4.05,z);scene.add(light);
-  world.lights.push({light,base:1.1,phase:x*.6+z*.11});return light;
+  const light=new THREE.PointLight(color,9,13,2);light.position.set(x,4.05,z);scene.add(light);
+  world.lights.push({light,base:9,phase:x*.6+z*.11});return light;
 }
 function terminal(world,x,z,kind,title){
   const root=new THREE.Group();root.position.set(x,0,z);world.worldGroup.add(root);
@@ -174,7 +174,12 @@ function steamCloud(world,x,z,phase){
 }
 function buildTram(world){
   const m=world.mats,g=world.worldGroup,root=new THREE.Group();root.position.set(0,0,-273);g.add(root);
-  box(root,0,1.65,0,8.8,3.25,15,m.dark);
+  // Open driver's cabin: the tunnel and its lamps pass through the windscreen.
+  for(const x of [-4.25,4.25])box(root,x,.63,0,.26,.95,14.8,m.dark);
+  box(root,0,.62,-6.45,8.65,.91,.26,m.steel);
+  box(root,0,1.04,-3.0,2.4,.15,.78,m.dark);
+  box(root,.36,1.14,-3.0,.76,.045,.36,m.screen,false);
+  for(const x of [-3.95,0,3.95])box(root,x,2.05,-6.45,.12,2.02,.16,m.lightSteel);
   box(root,0,3.27,0,8.6,.12,14.8,m.lightSteel);
   box(root,0,.18,0,8.45,.25,14.7,m.steel);
   for(const x of [-3.15,3.15]){
@@ -185,7 +190,7 @@ function buildTram(world){
     box(root,x,3.0,0,1.8,.12,13,m.amber,false);
   }
   for(const z of [-6.3,6.3]){
-    box(root,0,1.7,z,8.9,3.0,.22,m.lightSteel);
+    if(z>0)box(root,0,1.7,z,8.9,3.0,.22,m.lightSteel);
     for(const x of [-2.4,0,2.4])box(root,x,2.95,z-.14,.7,.18,.08,m.lightGlow,false,false);
   }
   for(const x of [-2,2]){
@@ -329,13 +334,17 @@ export function buildChapterTwo(world,scene){
     box(g,0,4.55,z,28.8,.16,.35,m.lightSteel,false);
   }
   const tramConsole=terminal(world,0,-255,"tram","START SERVICE TRAM");
+  const uplink=terminal(world,5.4,-255,"uplink","TRANSMIT THE TAPES");
+  sign(g,5.4,2.8,-255.2,2.25,.78,0,"RIDGE UPLINK","TWO TAPE INPUTS","#efb563");
+  uplink.userData.statusLight.material=m.amber;
+  sign(g,0,2.8,-255.2,2.25,.78,0,"DISPATCH","BOARD SERVICE TRAM","#78d5bf");
   const exitGate=box(g,0,2.25,-290,29.6,4.5,.35,m.steel);
   const exitCollider=boundsCollider(0,-290,29.7,.6,0,4.7);world.colliders.push(exitCollider);
   for(let x=-5;x<=5;x+=1.25)box(g,x,4.45,-289.7,.05,4.0,.05,m.amber,false);
   // Side emergency beacon and a dim maintenance sign.
   const red=new THREE.PointLight(0xff4937,0,13);red.position.set(0,3.8,-258);scene.add(red);
   const green=new THREE.PointLight(0x80c6a2,.2,8);green.position.set(0,2.6,-276);scene.add(green);
-  const lower={fuse,pistolPickup,ammoPickups,medkit,recorder,shaftRecorder,steamClouds,steamZones,pumpConsole,valve,tramConsole,tram,tramCollider,sluice,sluiceCollider,exitGate,exitCollider,
+  const lower={uplink,fuse,pistolPickup,ammoPickups,medkit,recorder,shaftRecorder,steamClouds,steamZones,pumpConsole,valve,tramConsole,tram,tramCollider,sluice,sluiceCollider,exitGate,exitCollider,
     pumpOn:false,valveClosed:false,tramRunning:false,red,green,elapsed:0};
   return lower;
 }
@@ -370,7 +379,7 @@ export function animateChapterTwo(lower,dt,elapsed){
       const t=(elapsed*.72+cloud.phase+i*.19)%2.8;
       puff.position.y=.45+t;
       puff.position.x=Math.sin(elapsed*1.4+cloud.phase+i)*.34;
-      puff.material.opacity=lower.pumpOn?Math.max(0,.18*(1-t/2.8)):0;
+      puff.material.opacity=lower.pumpOn&&!lower.valveClosed ? (.05+.36*ventHeat(elapsed,cloud.phase))*(1-t/2.8) : 0;
       puff.scale.setScalar(.85+t*.42);
     });
   }
@@ -380,4 +389,9 @@ export function animateChapterTwo(lower,dt,elapsed){
     const c=lower.tramCollider,z=lower.tram.position.z;
     c.minZ=z-7.6;c.maxZ=z+7.6;
   }
+}
+
+// The visible plume and damage window use the same pressure cycle.
+export function ventHeat(time,phase){
+  return Math.max(0,Math.sin(time*1.35+phase*2.7));
 }

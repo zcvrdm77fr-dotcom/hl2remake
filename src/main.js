@@ -1,3 +1,4 @@
+import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=campaign-6';
@@ -8,6 +9,7 @@ import { STORY, OBJECTIVES } from './story.js?v=art-2';
 import { RetroAudio } from './audio/RetroAudio.js?v=art-2';
 
 const audio = new RetroAudio();
+const touchScreen = matchMedia('(pointer:coarse)');
 
 const $ = (id) => document.getElementById(id);
 const ui = {
@@ -21,7 +23,7 @@ const ui = {
 };
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(1);
+renderer.setPixelRatio(touchScreen.matches ? Math.min(1, 960 / Math.max(innerWidth, innerHeight)) : 1);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -60,6 +62,16 @@ let subtitleClock = 0, subtitleFullText = '', subtitleIndex = 0, toastClock = 0;
 let muted = false;
 let liftEndingClock = 0, tramEndingClock = 0, steamDamageClock = 0, outroSpoken = false;
 
+function turn(yaw,pitch){
+  camera.rotation.y+=yaw;
+  camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x+pitch,-1.48,1.48);
+}
+const touch=bindTouchControls({
+  canvas:renderer.domElement,isRunning:()=>running,
+  look:(dx,dy)=>turn(-dx*.005,-dy*.005),
+  attack,interact,pause:openPause,swap:()=>setWeapon(activeWeapon==='crowbar'?'pistol':'crowbar')
+});
+
 function setObjective() {
   const item = OBJECTIVES[Math.max(0, Math.min(OBJECTIVES.length - 1, stage))];
   ui.objective.textContent = item[0];
@@ -97,7 +109,7 @@ function updatePrompt() {
   if(!target){ui.prompt.classList.remove('visible');return}
   let label=target.node.userData.label||'USE';
   if(target.node.userData.kind==='badge') label=hasBadge?'KEYCARD ACQUIRED':'TAKE KEYCARD';
-  if(target.node.userData.kind==='scanner') label=hasBadge?'USE korttia lukijaan':'CARD REQUIRED';
+  if(target.node.userData.kind==='scanner') label=hasBadge?'SCAN KEYCARD':'CARD REQUIRED';
   if(target.node.userData.kind==='coil') label='TAKE COOLANT COIL';
   if(target.node.userData.kind==='power') label=hasCoil?'RESTORE BACKUP POWER':'COOLANT COIL REQUIRED';
   if(target.node.userData.kind==='lift') label=world.powerOn?'CALL MAINTENANCE LIFT':'LIFT HAS NO POWER';
@@ -123,6 +135,8 @@ function setWeapon(type) {
   activeWeapon=type;
   weapon.root.visible=type==='crowbar';
   pistol.root.visible=type==='pistol';
+  $('touchAttack').textContent=type==='pistol'?'Fire':'Strike';
+  $('touchSwitch').hidden=!hasPistol;
   ui.weaponName.textContent=type==='pistol'?'9mm Pistol':'Crowbar';
   ui.ammoReadout.classList.toggle('hidden',type!=='pistol');
   updateAmmo();
@@ -131,7 +145,7 @@ function updateAmmo(){
   ui.ammo.textContent=String(pistolAmmo);
 }
 function enterLowerChapter(){
-  liftEndingClock=0;lowerChapterStarted=true;running=false;
+  liftEndingClock=0;lowerChapterStarted=true;running=false;touch.clear();
   ui.fade.classList.add('active');
   window.setTimeout(()=>{
     movementKeys.clear();camera.rotation.set(0,0,0);
@@ -139,6 +153,7 @@ function enterLowerChapter(){
     stage=5;setObjective();
     toast('The freight lift has stopped.',3.5);
     running=true;previousTime=performance.now();
+    if(document.hidden||!document.hasFocus())openPause();
     window.setTimeout(()=>ui.fade.classList.remove('active'),90);
   },270);
 }
@@ -155,7 +170,7 @@ function interact() {
     toast('KEYCARD: MAINTENANCE TECHNICIAN 17');say(STORY.warning,8.5);return;
   }
   if(kind==='scanner') {
-    if(!hasBadge){toast('Lukija vaatii kulkukortin.');return}
+    if(!hasBadge){toast('The reader needs a security keycard.');return}
     if(stage>1){toast('The service door is already open.');return}
     stage=2;openDoor(world,'security');setObjective();audio.play('door');
     toast('ACCESS GRANTED.');say(STORY.card,8.2);return;
@@ -345,8 +360,18 @@ function setHealth(value) {
   if(health<=0 && running) finishGame(false);
 }
 
+function releaseInputs(){
+  movementKeys.clear();touch.clear();
+  if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();
+}
+function requestLook(){
+  if(touchScreen.matches||!renderer.domElement.requestPointerLock||navigator.userActivation?.isActive===false)return;
+  try{
+    renderer.domElement.requestPointerLock()?.catch(()=>{});
+  }catch{ /* Keyboard look stays available in restricted embeds. */ }
+}
 function finishGame(won) {
-  running=false;finished=true;tramRide=false;controls.unlock();
+  running=false;finished=true;tramRide=false;releaseInputs();
   ui.hud.classList.remove('active'); ui.weaponLabel.classList.remove('active');
   ui.end.classList.remove('hidden');
   $('endTitle').textContent=won?'ESCAPED THE KALLIO ANNEX':'HEV SUIT FAILURE';
@@ -357,11 +382,11 @@ function finishGame(won) {
 }
 function openPause() {
   if(!running) return;
-  running=false; controls.unlock(); movementKeys.clear(); ui.pause.classList.remove('hidden');
+  running=false;releaseInputs();ui.pause.classList.remove('hidden');ui.resume.focus();
 }
 function resumeGame() {
   if(!started || finished || health<=0) return;
-  ui.pause.classList.add('hidden');running=true;previousTime=performance.now();controls.lock();
+  ui.pause.classList.add('hidden');running=true;previousTime=performance.now();requestLook();
 }
 function moveDynamicProps(dt){
   for(const prop of world.physicsProps){
@@ -426,21 +451,12 @@ function startGame() {
 
   ensureAudio();
   say(STORY.intro, 6.3);
-  try {
-    const lockRequest = controls.lock();
-    if (lockRequest && typeof lockRequest.catch === 'function') {
-      lockRequest.catch(error => {
-        console.warn('Pointer lock unavailable; game continues without mouse capture.', error);
-        toast('Mouse capture failed. Click the game to retry.', 4);
-      });
-    }
-  } catch (error) {
-    console.warn('Pointer lock unavailable; game continues without mouse capture.', error);
-    toast('Mouse capture failed. Click the game to retry.', 4);
-  }
+  requestLook();
 }
 
 window.__startGame = startGame;
+ui.startButton.disabled=false;
+ui.startButton.textContent='Start campaign';
 
 function update(dt) {
   elapsed+=dt;
@@ -457,14 +473,16 @@ function update(dt) {
     ui.subtitleText.textContent=subtitleFullText.slice(0,Math.floor(subtitleIndex));
   }
 
+  turn((Number(movementKeys.has('ArrowLeft'))-Number(movementKeys.has('ArrowRight')))*dt*1.8,
+    (Number(movementKeys.has('PageUp'))-Number(movementKeys.has('PageDown')))*dt*1.2);
   const input={
-    forward:Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown')),
-    right:Number(movementKeys.has('KeyD'))-Number(movementKeys.has('KeyA'))
+    forward:Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'))+touch.input.forward,
+    right:Number(movementKeys.has('KeyD'))-Number(movementKeys.has('KeyA'))+touch.input.right
   };
   const direction=camera.getWorldDirection(viewDirection);
   const result=tramRide
     ? {speed:0,grounded:true,verticalSpeed:0,jumpHeight:physics.feet.y}
-    : physics.update(dt,direction,input,movementKeys.has('Space'),movementKeys.has('ShiftLeft')||movementKeys.has('ShiftRight'));
+    : physics.update(dt,direction,input,touch.input.jump||movementKeys.has('Space'),touch.input.sprint||movementKeys.has('ShiftLeft')||movementKeys.has('ShiftRight'));
   if(tramRide){movementKeys.clear();physics.velocity.set(0,0,0)}
   pushPropsFromPlayer(dt);
   if(result.grounded&&result.speed>1.3){
@@ -519,17 +537,20 @@ function startLoop() {
     requestAnimationFrame(frame);
     const dt=Math.min(0.04,Math.max(0,(time-previousTime)/1000));
     previousTime=time;
-    if(running) update(dt);
-    renderer.render(scene,camera);
+    if(running){update(dt);renderer.render(scene,camera)}
   }
   requestAnimationFrame(frame);
 }
 function pauseToMenu() { window.location.reload(); }
 
 function onKeyDown(event) {
-  if(event.code==='Escape'){if(running)openPause();return}
+  if(event.code==='Escape'){
+    if(event.repeat)return;
+    if(running)openPause();else if(!ui.pause.classList.contains('hidden'))resumeGame();
+    return;
+  }
   if(!running)return;
-  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyE','KeyF','Digit1','Digit2'].includes(event.code))event.preventDefault();
+  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Space','ShiftLeft','ShiftRight','KeyE','KeyF','Digit1','Digit2'].includes(event.code))event.preventDefault();
   movementKeys.add(event.code);
   if(event.code==='KeyE'&&!event.repeat)interact();
   if(event.code==='KeyF'&&!event.repeat)attack();
@@ -540,9 +561,9 @@ document.addEventListener('keydown',onKeyDown);
 document.addEventListener('keyup',event=>movementKeys.delete(event.code));
 document.addEventListener('contextmenu',event=>event.preventDefault());
 
-renderer.domElement.addEventListener('mousedown',event=>{
-  if(!running) return;
-  if(!controls.isLocked){controls.lock();return}
+renderer.domElement.addEventListener('pointerdown',event=>{
+  if(!running || event.pointerType!=='mouse') return;
+  if(!controls.isLocked)requestLook();
   if(event.button===0) attack();
   if(event.button===2) interact();
 });
@@ -553,7 +574,7 @@ controls.addEventListener('unlock', () => {
   if (pointerLockHasWorked && running) openPause();
 });
 document.addEventListener('pointerlockerror', () => {
-  if (running) toast('Mouse capture failed. Click the game to retry.', 4);
+  if (running) toast('Arrow keys to turn · Page Up / Down to aim', 4);
 });
 
 ui.startButton.addEventListener('click', (event) => {
@@ -570,6 +591,8 @@ function resize() {
   renderer.setSize(window.innerWidth,window.innerHeight);
 }
 window.addEventListener('resize',resize);
+window.addEventListener('blur',openPause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)openPause()});
 
 setObjective();
 ui.health.textContent='100';ui.healthFill.style.width='100%';

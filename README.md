@@ -38,7 +38,7 @@ The campaign now contains four additional connected environments: the lift trans
 | Action | Control |
 |---|---|
 | Move | W / A / S / D |
-| Look | Mouse |
+| Look | Mouse, left/right arrows to turn, Page Up/Down to aim |
 | Jump / bunnyhop | Space |
 | Sprint | Shift |
 | Interact | E |
@@ -47,6 +47,8 @@ The campaign now contains four additional connected environments: the lift trans
 | Select crowbar | 1 |
 | Select pistol | 2 |
 | Pause / resume | Esc |
+
+On touchscreens, move with the left pad and swipe the scene to look. Push the pad to its edge to sprint. Use the on-screen buttons to jump, interact, attack, pause, or switch weapons after finding the pistol.
 
 ## Run locally
 

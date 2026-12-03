@@ -195,3 +195,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   .interaction-prompt kbd{display:none}
 }
 .modal-foot{line-height:1.6}
+
+.campaign-link {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:44px;padding:8px 14px;border:1px solid #8e8072;color:#f8eddc;
+  text-decoration:none;font-size:14px;
+}
+.campaign-link:hover,.campaign-link:focus-visible{background:#332c26;color:#ffcc98}

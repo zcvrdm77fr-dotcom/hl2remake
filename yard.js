@@ -51,12 +51,12 @@ class RailYard {
   get contact(){return this.enemies.reduce((best,e)=>!best||this.game.distance(e)<this.game.distance(best)?e:best,null)}
   get objective(){
     if(!this.armed)return 'Hae pulssikivääri Kajolta ja Säröltä.';
-    if(this.clear)return 'Kulje vihreästä portista terminaaliin.';
+    if(this.clear)return 'Kulje vihreästä portista Kaikukuiluun.';
     return 'Suojaa vaihdetta · Partio '+(this.wave+1)+'/3'+(this.enemies.length?' · Jäljellä '+this.enemies.length:'');
   }
   get hint(){
     if(!this.armed&&this.nearFriends)return 'Ota pulssikivääri';
-    if(this.clear&&this.nearGate)return 'Avaa terminaalin ovi';
+    if(this.clear&&this.nearGate)return 'Siirry Kaikukuiluun';
     return '';
   }
   checkpoint(){return {stage:'yard',armed:this.armed,wave:this.wave,elapsed:this.game.elapsed}}
@@ -67,7 +67,7 @@ class RailYard {
       this.armed=true;this.delay=6;g.ui.radio.say('weapon');g.ui.tone(390);
       g.tell('Pulssikivääri saatu · Hiiren 1 tai F ampuu');g.updateUI();g.ui.save();return;
     }
-    if(this.clear&&this.nearGate){g.openTerminal();return}
+    if(this.clear&&this.nearGate){g.openRelay();return}
     if(this.armed&&fire)this.fire();
   }
   reload(){

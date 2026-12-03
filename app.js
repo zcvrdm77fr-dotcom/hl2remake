@@ -43,7 +43,7 @@ function openPanel(name){
   if(!panel.open){previousFocus=document.activeElement;panel.showModal()}view=name;renderPanel();
 }
 function closePanel(){if(panel.open)panel.close();view='';parentView='';if(!inGame&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true})}
-function back(){if(view==='restartStory'){openPanel('pause');return}if(view==='pause'){resume();return}if(view==='winner'||view==='defeat'){mainMenu();return}if(view==='controls'||view==='settings'){if(parentView==='pause'){openPanel('pause');return}}closePanel()}
+function back(){if(view==='restartStory'){openPanel('pause');return}if(view==='pause'){resume();return}if(view==='winner'||view==='defeat'||view==='trialResult'){mainMenu();return}if(view==='controls'||view==='settings'){if(parentView==='pause'){openPanel('pause');return}}closePanel()}
 function row(label,keys){return '<div class="row"><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join(' ')+'</span></div>'}
 function renderPanel(){
   const name=view;let html='',heading='';
@@ -54,7 +54,8 @@ function renderPanel(){
   }else if(name==='settings'){
     heading='Asetukset';html='<div class="row"><span>Äänet</span><button id="soundToggle" class="toggle"></button></div><div class="row"><label for="volume">Äänenvoimakkuus<small id="volumeValue"></small></label><input id="volume" type="range" min="0" max="100" value="'+Number(prefs.volume)+'"></div><div class="row"><label for="sensitivity">Hiiren herkkyys<small id="sensValue"></small></label><input id="sensitivity" type="range" min="1" max="100" value="'+Number(prefs.sensitivity)+'"></div><p class="helpfooter">Asetukset tallentuvat tähän selaimeen.</p>';
   }else if(name==='pause'){
-    heading='Peli tauolla';html='<p class="fieldlabel">'+(game?.encounter?'TERMINAALI 00 · G-MAN':game?.yard?'RATAPIHA 09 · VASTARINTA':'CITY 17 · ASEMA-AUKIO')+'</p>'+choice('continue','Jatka peliä','Palaa käynnissä olevaan peliin',true)+choice('pauseControls','Ohjaimet','Liikkuminen, aseet ja vuorovaikutus',false,'keys')+choice('pauseSettings','Asetukset','Äänet ja hiiren herkkyys',false,'gear')+'<button id="toMenu" class="closealt">'+(practice?'Lopeta harjoittelu':'Tallenna ja palaa päävalikkoon')+'</button>';
+    heading='Peli tauolla';html='<p class="fieldlabel">'+(game?.relay?'KAIKUKUILU · RELE '+(game.relay.reached+1):game?.encounter?'TERMINAALI 00 · G-MAN':game?.yard?'RATAPIHA 09 · VASTARINTA':'CITY 17 · ASEMA-AUKIO')+'</p>'+choice('continue','Jatka peliä','Palaa käynnissä olevaan peliin',true)+choice('pauseControls','Ohjaimet','Liikkuminen, aseet ja vuorovaikutus',false,'keys')+choice('pauseSettings','Asetukset','Äänet ja hiiren herkkyys',false,'gear')+'<button id="toMenu" class="closealt">'+(practice?'Lopeta harjoittelu':'Tallenna ja palaa päävalikkoon')+'</button>';
+    if(game.relay?.trial)html+=choice('trialAgain','Aloita aikakoe alusta','Palaa lähtöviivalle');
     if(!practice)html+='<button id="restartStory" class="closealt">Aloita kampanja alusta</button>';
   }else if(name==='restartStory'){
     heading='Palataanko asemalle?';
@@ -68,6 +69,18 @@ function renderPanel(){
     const phase=game.encounter.phase+1;
     html='<p class="fieldlabel">G-MAN · VAIHE '+phase+'/3</p><p class="helper">Sieppaa sininen pallo läheltä ja palauta se kohti kultaista kehää. Syöksyllä pääset aikarepeämän ulottumattomiin.</p>'+choice('retry','Yritä uudelleen','Jatka vaiheesta '+phase+' täydellä kunnolla',true)+'<button id="toMenu" class="closealt">Päävalikkoon</button>';
     }
+  }else if(name==='trialResult'){
+    const run=game.relay;
+    heading=run.record?'Uusi ennätys!':'Kuilu läpäisty';
+    const comparison=run.previousBest;
+    html='<p class="fieldlabel">KAIKUKUILU · AIKAKOE</p><p class="finishTime">'+runTime(run.splits.at(-1))+'</p>';
+    html+='<ol class="splits">'+run.splits.map((time,i)=>{
+      const delta=comparison ? time-comparison[i] : 0;
+      const diff=comparison ? '<small class="'+(delta<=0?'faster':'slower')+'">'+(delta<=0?'−':'+')+Math.abs(delta).toFixed(2).replace('.',',')+' s</small>' : '';
+      return '<li><span>Rele 0'+(i+1)+'</span><b>'+runTime(time)+'</b>'+diff+'</li>';
+    }).join('')+'</ol>';
+    if(comparison)html+='<p class="helpfooter">Erot edellisen ennätyskierroksen väliaikoihin.</p>';
+    html+=choice('trialAgain','Aja uudelleen','Kello käynnistyy liikkeestä',true)+'<button id="toMenu" class="closealt">Päävalikkoon</button>';
   }else if(name==='winner'){
     heading='Aika liikkuu taas.';
     const seconds=Math.floor(game.elapsed);
@@ -75,7 +88,7 @@ function renderPanel(){
   }
   content.innerHTML='<h2 id="panelTitle" tabindex="-1">'+heading+'</h2>'+html;
   const bind=(id,fn)=>{if($(id))$(id).onclick=fn};
-  bind('soundToggle',toggleSound);bind('restartStory',()=>openPanel('restartStory'));bind('newGame',()=>begin('fresh'));bind('cancelRestart',()=>openPanel('pause'));
+  bind('trialAgain',()=>begin('trial'));bind('soundToggle',toggleSound);bind('restartStory',()=>openPanel('restartStory'));bind('newGame',()=>begin('fresh'));bind('cancelRestart',()=>openPanel('pause'));
   bind('replay',()=>begin(practice?'practice':'fresh'));bind('retry',retry);bind('continue',resume);bind('toMenu',mainMenu);
   bind('pauseControls',()=>{parentView='pause';openPanel('controls')});bind('pauseSettings',()=>{parentView='pause';openPanel('settings')});
   if(name==='settings'){
@@ -85,6 +98,18 @@ function renderPanel(){
   }
   $('panelTitle').focus({preventScroll:true});
 }
+function readBestSplits(){
+  const times=read('lambda.relayBest',null);
+  return Array.isArray(times)&&times.length===relays.length&&times.every((n,i)=>Number.isFinite(n)&&n>0&&(i===0||n>times[i-1]))?times:null;
+}
+function finishTrial(splits){
+  const best=readBestSplits();
+  const record=!best||splits.at(-1)<best.at(-1);
+  if(record)write('lambda.relayBest',splits);
+  game.relay.previousBest=best;
+  game.relay.record=record;
+  unlock();openPanel('trialResult');
+}
 function checkpoint(){if(practice||!game||game.completed)return;progress=game.serialize();write('lambda.progress',progress)}
 function getGame(){
   if(!game)game=new CityGame($('world'),{
@@ -92,7 +117,7 @@ function getGame(){
     section:$('sectionName'),bossHud:$('bossHud'),bossBar:$('bossBar'),bossStage:$('bossStage'),
     vitals:$('vitals'),health:$('health'),healthBar:$('healthBar'),bearing:$('bearing'),dash:$('dashState'),
     phaseSplash:$('phaseSplash'),warning:$('hazardWarning'),aim:$('crosshair'),arena,
-    tone,footstep,save:checkpoint,finish:win,lose:defeat
+    tone,footstep,finishTrial,save:checkpoint,finish:win,lose:defeat
   });
   return game;
 }
@@ -102,13 +127,15 @@ function lock(){
 }
 function unlock(){if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock()}
 function begin(mode='continue'){
-  practice=mode==='practice'||mode==='yardPractice';
+  practice=mode==='practice'||mode==='yardPractice'||mode==='trial';
   const g=getGame();g.reset();inGame=true;closePanel();home.hidden=true;arena.hidden=false;soundInit();
-  if(mode==='yardPractice')g.openYard();
+  if(mode==='trial')g.openRelay(0,true);
+  else if(mode==='yardPractice')g.openYard();
   else if(practice)g.openTerminal();
   else if(mode==='continue'&&progress)g.restore(progress);
   g.start();$('world').focus();
-  if(g.encounter)g.tell('Sieppaa lähestyvä pallo ja palauta se G-Maniin.');
+  if(g.relay)g.tell('Kulje kolmen releen luo. Syöksy oranssin verhon läpi tai odota aukkoa.');
+  else if(g.encounter)g.tell('Sieppaa lähestyvä pallo ja palauta se G-Maniin.');
   else if(g.yard)g.tell(g.yard.armed?'Seuraa ratapihan opastinta.':'Kajo viittoo sinua lähemmäs.');
   else g.tell(g.held>=0?'Vie kenno siniselle releelle.':g.done===2?'Kulje vihreälle portille.':'Etsi oranssit kennot ja vie ne siniselle releelle.');
   checkpoint();lock();
@@ -117,12 +144,16 @@ function retry(){
   closePanel();if(game.yard)game.openYard(game.yard.checkpoint());else game.openTerminal(game.encounter.checkpoint);game.start();$('world').focus();lock();
 }
 function defeat(){checkpoint();unlock();openPanel('defeat')}
-function updatePlayLabel(){$('playText').textContent=progress?'Jatka kampanjaa':'Aloita kampanja'}
+function updatePlayLabel(){
+  $('playText').textContent=progress?'Jatka kampanjaa':'Aloita kampanja';
+  const best=readBestSplits();
+  $('trialBest').textContent=best?'Oma ennätys  '+runTime(best.at(-1)):'Kolme relettä · Pelaa aikaa vastaan';
+}
 function pause(){if(!game?.running)return;game.stop();drag=null;releasePad();checkpoint();unlock();openPanel('pause')}
 function resume(){closePanel();game.start();$('world').focus();soundInit();lock()}
 function mainMenu(){radio.clear();if(game?.running)game.stop();if(inGame&&!game.completed)checkpoint();inGame=false;unlock();arena.hidden=true;home.hidden=false;closePanel();practice=false;updatePlayLabel();$('playBtn').focus()}
 function win(){if(!practice){progress=null;write('lambda.progress',null)}tone(540);unlock();openPanel('winner')}
-$('playBtn').onclick=()=>begin();$('yardBtn').onclick=()=>begin('yardPractice');$('practiceBtn').onclick=()=>begin('practice');$('originalBtn').onclick=()=>openPanel('original');$('settingsBtn').onclick=()=>{parentView='home';openPanel('settings')};$('controlsBtn').onclick=()=>{parentView='home';openPanel('controls')};$('soundBtn').onclick=toggleSound;$('closePanel').onclick=back;$('pauseBtn').onclick=pause;
+$('playBtn').onclick=()=>begin();$('trialBtn').onclick=()=>begin('trial');$('yardBtn').onclick=()=>begin('yardPractice');$('practiceBtn').onclick=()=>begin('practice');$('originalBtn').onclick=()=>openPanel('original');$('settingsBtn').onclick=()=>{parentView='home';openPanel('settings')};$('controlsBtn').onclick=()=>{parentView='home';openPanel('controls')};$('soundBtn').onclick=toggleSound;$('closePanel').onclick=back;$('pauseBtn').onclick=pause;
 panel.addEventListener('cancel',e=>{e.preventDefault();back()});
 panel.addEventListener('click',e=>{if(e.target!==panel)return;const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)back()});
 $('fullBtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Selain ei tue koko näytön tilaa.')}catch{toast('Koko näytön tila ei ole käytettävissä tässä näkymässä.')}};
@@ -133,7 +164,7 @@ document.addEventListener('keydown',e=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Escape','KeyE','KeyF','KeyR','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
     if(e.code==='Escape'){pause();return}if(e.code==='Space'&&!e.repeat){game.dash();return}if(e.code==='KeyR'&&!e.repeat){game.yard?.reload();return}if(e.code==='KeyF'&&!e.repeat){game.yard?.fire()}if(e.code==='KeyE'&&!e.repeat){game.action();return}game.keys.add(e.code);return;
   }
-  const nav=[...document.querySelectorAll('.navitem,#yardBtn,#practiceBtn')],i=nav.indexOf(document.activeElement);
+  const nav=[...document.querySelectorAll('.navitem,#trialBtn,#yardBtn,#practiceBtn')],i=nav.indexOf(document.activeElement);
   if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();nav[(i<0?(e.code==='ArrowDown'?0:nav.length-1):(i+(e.code==='ArrowDown'?1:-1)+nav.length)%nav.length)].focus()}
   if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();$('playBtn').click()}
 });
@@ -161,6 +192,6 @@ $('pad').onpointerdown=e=>{if(!game?.running)return;padPointer=e.pointerId;$('pa
 window.addEventListener('blur',()=>{if(game?.running)pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(game?.running)pause();if(audioCtx)audioCtx.suspend().catch(()=>{})}else if(prefs.sound&&audioCtx)soundInit()});
 window.addEventListener('pagehide',()=>{if(inGame)checkpoint()});
 setInterval(()=>{if(game?.running)checkpoint()},5000);
+drawCourseChart($('courseChart'));
 reflectSound();
-
 updatePlayLabel();

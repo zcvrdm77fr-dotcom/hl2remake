@@ -26,12 +26,12 @@ class CityGame {
     this.sprites={};for(const type of ['cell','station','exit','exitOpen'])this.sprites[type]=this.makeSprite(type);
     this.keys=new Set();this.joy={x:0,y:0};this.running=false;this.frameId=0;
     this.held=-1;this.beam=0;this.bob=0;this.messageEnd=0;this.cameraPitch=0;
-    this.pixelBudget=310000;this.frameSample=0;this.sampleFrames=0;
+    this.coarse=matchMedia("(pointer:coarse)");this.pixelBudget=310000;this.frameSample=0;this.sampleFrames=0;
     this.reset();
-    gameArt(this);railArt(this);
+    gameArt(this);railArt(this);relayArt(this);
   }
   reset() {
-    this.map=this.streetMap;this.encounter=null;this.yard=null;this.storyStarted=false;this.ui.radio.clear();this.dashTime=0;this.dashCooldown=0;
+    this.map=this.streetMap;this.relay=null;this.encounter=null;this.yard=null;this.storyStarted=false;this.ui.radio.clear();this.dashTime=0;this.dashCooldown=0;
     this.dashX=0;this.dashY=0;this.walkForward=0;this.walkSide=0;this.footstep=0;
     this.x=3.3;this.y=8.5;this.angle=-.08;this.cameraPitch=0;this.held=-1;this.done=0;this.elapsed=0;
     this.cells=[{x:6.6,y:8.1,type:'cell',inPlace:false},{x:16.8,y:10.3,type:'cell',inPlace:false}];
@@ -45,13 +45,21 @@ class CityGame {
   }
   get nearSpirit(){return this.distance(this.spirit)<3.8&&this.visible(this.spirit)&&Math.cos(Math.atan2(this.spirit.y-this.y,this.spirit.x-this.x)-this.angle)>.82}
   openYard(checkpoint={}){
-    this.ui.notice.textContent='';this.encounter=null;this.yard=new RailYard(this,checkpoint);
+    this.ui.notice.textContent='';this.relay=null;this.encounter=null;this.yard=new RailYard(this,checkpoint);
     this.beam=0;this.dashTime=0;this.dashCooldown=0;this.ui.radio.clear();
     if(this.yard.clear)this.ui.radio.say('clear','gate');
     else if(!this.yard.armed)this.ui.radio.say('greeting');
     this.updateUI();this.ui.save();
   }
+  openRelay(reached=0,trial=false){
+    this.yard=null;this.encounter=null;this.held=-1;this.beam=0;
+    this.ui.radio.clear();
+    this.relay=new RelayRun(this,reached,trial);
+    this.tell('Kulje numeroitujen releiden luo. Syöksy suljetun verhon läpi.');
+    this.updateUI();this.ui.save();
+  }
   openTerminal(checkpoint=0){
+    this.relay=null;
     this.yard=null;this.ui.radio.clear();
     this.ui.radio.say(checkpoint===4?'decoy':checkpoint===2?'fracture':'boss');
     this.encounter=new GManEncounter(this,checkpoint);this.dashTime=0;this.dashCooldown=0;
@@ -68,9 +76,13 @@ class CityGame {
   }
   serialize(){
     if(this.encounter)return {stage:'terminal',checkpoint:this.encounter.checkpoint,elapsed:this.elapsed};
+    if(this.relay)return {stage:'relay',reached:this.relay.reached,elapsed:this.elapsed};
     if(this.yard)return this.yard.checkpoint();
     return {stage:'station',x:this.x,y:this.y,angle:this.angle,held:this.held,cells:this.cells,elapsed:this.elapsed}}
   restore(s) {
+    if(s?.stage==='relay'&&[0,1,2].includes(s.reached)&&Number.isFinite(s.elapsed)&&s.elapsed>=0){
+      this.reset();this.elapsed=s.elapsed;this.openRelay(s.reached);return true;
+    }
     if(s?.stage==='yard'&&typeof s.armed==='boolean'&&Number.isInteger(s.wave)&&s.wave>=0&&s.wave<=3&&(s.armed||s.wave===0)&&Number.isFinite(s.elapsed)&&s.elapsed>=0){
       this.reset();this.elapsed=s.elapsed;this.openYard(s);return true;
     }
@@ -146,7 +158,7 @@ class CityGame {
   }
   start(){
     this.running=true;this.ui.radio.resume();
-    if(!this.encounter&&!this.yard&&!this.storyStarted){
+    if(!this.encounter&&!this.yard&&!this.relay&&!this.storyStarted){
       this.storyStarted=true;
       if(!this.done)this.ui.radio.say('arrival','station');else this.ui.radio.say(this.done===1?'firstCell':'secondCell');
     }
@@ -162,6 +174,7 @@ class CityGame {
   nearbyCell(){return this.cells.findIndex(c=>!c.inPlace&&this.distance(c)<3.4&&Math.cos(Math.atan2(c.y-this.y,c.x-this.x)-this.angle)>.88&&this.visible(c))}
   action(fire=false){
     if(!this.running)return;
+    if(this.relay)return;
     if(this.encounter){this.encounter.input();return}
     if(this.yard){this.yard.use(fire);return}
     if(this.done===2&&this.distance(this.exit)<1.8){this.openYard();return}
@@ -174,9 +187,10 @@ class CityGame {
   }
   updateUI(){
     const e=this.encounter;
-    this.ui.section.textContent=e?'TERMINAALI 00':this.yard?'RATAPIHA 09':'ASEMA-AUKIO';
+    this.ui.section.textContent=e?'TERMINAALI 00':this.relay?'KAIKUKUILU':this.yard?'RATAPIHA 09':'ASEMA-AUKIO';
     this.ui.arena.classList.toggle('yard',!!this.yard);
-    this.ui.kind.textContent=this.yard?.armed?'PULSSIKIVÄÄRI':'PAINOVOIMA-ASE';
+    this.ui.arena.classList.toggle('relay',!!this.relay);
+    this.ui.kind.textContent=this.relay?(this.relay.trial?'AIKAKOE':'SIGNAALIKETJU'):this.yard?.armed?'PULSSIKIVÄÄRI':'PAINOVOIMA-ASE';
     this.ui.act.textContent=this.yard?.armed&&!this.yard.clear?'◎':'λ';
     this.ui.act.setAttribute('aria-label',this.yard?.armed&&!this.yard.clear?'Ammu pulssikiväärillä':'Käytä tai keskustele');
     this.ui.bossHud.hidden=!e;this.ui.vitals.hidden=!e&&!this.yard?.armed;this.ui.arena.classList.toggle('terminal',!!e);
@@ -186,6 +200,9 @@ class CityGame {
       this.ui.health.textContent=e.health+' %';this.ui.healthBar.value=e.health;
       this.ui.bossBar.value=6-e.hits;
       this.ui.bossStage.textContent='VAIHE '+(e.phase+1)+'/3 · '+phaseTitles[e.phase].toLocaleUpperCase('fi');
+    }else if(this.relay){
+      this.ui.mission.textContent='Kulje releelle 0'+(this.relay.reached+1)+' · '+this.relay.reached+'/3 tahdistettu';
+      this.ui.weapon.textContent=this.relay.trial?runTime(this.relay.clock):'RELE 0'+(this.relay.reached+1);
     }else if(this.yard){
       const y=this.yard;
       this.ui.mission.textContent=y.objective;
@@ -212,7 +229,8 @@ class CityGame {
     const norm=Math.max(1,Math.hypot(f,s)),speed=(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')?3.9:2.45)*dt/norm;
     let co=Math.cos(this.angle),si=Math.sin(this.angle),dx=(co*f-si*s)*speed,dy=(si*f+co*s)*speed;
     this.walkForward=f;this.walkSide=s;this.dashCooldown=Math.max(0,this.dashCooldown-dt);
-    if(this.dashTime>0){
+    const previousX=this.x, previousY=this.y, dashing=this.dashTime>0;
+    if(dashing){
       const step=Math.min(dt,this.dashTime)*9.3;dx=this.dashX*step;dy=this.dashY*step;this.dashTime-=Math.min(dt,this.dashTime);
     }
     const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.16));
@@ -223,23 +241,26 @@ class CityGame {
     this.bob+=Math.min(1,Math.hypot(f,s))*dt*8;this.beam=Math.max(0,this.beam-dt*2.5);
     if(time>this.messageEnd&&this.ui.notice.textContent)this.ui.notice.textContent='';
     this.ui.radio.update(Math.min(.5,interval));
-    if(this.encounter)this.encounter.update(dt);else if(this.yard)this.yard.update(dt);
+    if(this.relay){
+      this.relay.update(previousX,previousY,dashing,interval);
+      if(this.relay?.trial && this.running)this.ui.weapon.textContent=runTime(this.relay.clock);
+    }else if(this.encounter)this.encounter.update(dt);else if(this.yard)this.yard.update(dt);
     if(!this.running)return;
     this.footstep-=dt;
     if(Math.hypot(f,s)>.3&&this.footstep<=0){this.ui.footstep?.();this.footstep=speed/dt>3?.29:.45}
     this.render(time);
     const dashLabel=this.dashCooldown>0?this.dashCooldown.toFixed(1)+' s':'VALMIS';
     if(this.ui.dash.textContent!==dashLabel)this.ui.dash.textContent=dashLabel;
-    this.ui.aim.classList.toggle('locked',this.encounter?!!(this.encounter.catchable()||this.encounter.holding&&this.encounter.alignment(this.encounter.target)>.971):this.yard?!!this.yard.target():this.nearbyCell()>=0);
+    this.ui.aim.classList.toggle('locked',this.encounter?!!(this.encounter.catchable()||this.encounter.holding&&this.encounter.alignment(this.encounter.target)>.971):this.yard?!!this.yard.target():!this.relay&&this.nearbyCell()>=0);
     this.ui.aim.classList.toggle('hit',!!this.yard?.hit);
     this.ui.arena.classList.toggle('hurt',(this.encounter?.impact||this.yard?.impact||0)>0);
     const trap=this.encounter?.traps.find(t=>!t.fired&&distanceBetween(t,this)<t.radius);
     this.ui.warning.hidden=!trap;
     this.ui.phaseSplash.hidden=!this.encounter||this.encounter.phaseIntro<=0;
     if(!this.ui.phaseSplash.hidden){const title=phaseTitles[this.encounter.phase];if(this.ui.phaseSplash.textContent!==title)this.ui.phaseSplash.textContent=title}
-    let keyName=matchMedia('(pointer:coarse)').matches?'λ':'E';
-    const hint=this.encounter?this.encounter.hint():this.yard?this.yard.hint:this.done===2&&this.distance(this.exit)<1.8?'Siirry ratapihalle':this.held>=0&&this.distance(this.station)<2.4?'Kytke kenno':this.held<0&&this.nearbyCell()>=0?'Tartu kennoon' :this.held<0&&this.nearSpirit?'Kuuntele kaikua':'';
-    const prompt=hint?'[ '+keyName+' ]  '+hint:'';
+    let keyName=this.coarse.matches?'λ':'E';
+    const hint=this.relay?this.relay.hint:this.encounter?this.encounter.hint():this.yard?this.yard.hint:this.done===2&&this.distance(this.exit)<1.8?'Siirry ratapihalle':this.held>=0&&this.distance(this.station)<2.4?'Kytke kenno':this.held<0&&this.nearbyCell()>=0?'Tartu kennoon' :this.held<0&&this.nearSpirit?'Kuuntele kaikua':'';
+    const prompt=this.relay?hint:hint?'[ '+keyName+' ]  '+hint:'';
     if(this.ui.interact.textContent!==prompt)this.ui.interact.textContent=prompt;
     this.frameId=requestAnimationFrame(t=>this.frame(t));
   }
@@ -253,6 +274,11 @@ class CityGame {
     g.fillStyle=this.encounter?'#13252f':'#859497';g.fillRect(0,0,W,H);
     g.drawImage(this.sky,-offset,mid-H*.71,skyW,H*.76);g.drawImage(this.sky,skyW-offset,mid-H*.71,skyW,H*.76);
     const fight=this.encounter;
+    if(this.relay){
+      const roof=g.createLinearGradient(0,0,0,Math.max(1,mid));
+      roof.addColorStop(0,'#08151e');roof.addColorStop(1,'#426166');
+      g.fillStyle=roof;g.fillRect(0,0,W,mid+1);
+    }
     if(fight){
       const grad=g.createLinearGradient(0,0,0,Math.max(1,mid));grad.addColorStop(0,'#080f1e');grad.addColorStop(.72,'#203f55');grad.addColorStop(1,'#5c8586');
       g.fillStyle=grad;g.fillRect(0,0,W,mid+1);
@@ -272,6 +298,16 @@ class CityGame {
           data[i]=(base+reflection+(stripe?117:0))*lit+55*fog;
           data[i+1]=(base+9+reflection+(stripe?68:0))*lit+83*fog;
           data[i+2]=(base+15+reflection+(stripe?25:0))*lit+91*fog;data[i+3]=255;
+          continue;
+        }
+        if(this.relay){
+          const seam=(Math.floor(wx*48)%48<2)||(Math.floor(wy*48)%48<2);
+          const edge=Math.abs(wy-(wx<8.5?5.5:10.5));
+          const stripe=edge>.84&&edge<.93&&Math.floor(wx*2)%3!==0;
+          const base=this.floor[j]*.35-(seam?11:0);
+          data[i]=(base+(stripe?32:0))*lit+58*fog;
+          data[i+1]=(base+13+(stripe?119:0))*lit+84*fog;
+          data[i+2]=(base+19+(stripe?94:0))*lit+94*fog;data[i+3]=255;
           continue;
         }
         const lane=this.yard?((wy-4.6)%3.4+3.4)%3.4:wy-8.31;
@@ -297,7 +333,7 @@ class CityGame {
     }
     if(!this.layer||this.layer.width!==W||this.layer.height!==H){this.layer=this.makeCanvas(W,H);this.layerCtx=this.layer.getContext('2d')}
     this.layerCtx.putImageData(this.buf,0,0);g.drawImage(this.layer,0,0);
-    const objs=fight?fight.sprites():this.yard?this.yard.sprites():[this.spirit,...stationProps,...(this.done===0?[{x:13.6,y:5.48,type:'gman',height:1.87,aspect:.46}]:[]),this.station,{...this.exit,type:this.done===2?'exitOpen':'exit'},...this.cells.filter((c,i)=>!c.inPlace&&i!==this.held)];
+    const objs=fight?fight.sprites():this.relay?this.relay.sprites():this.yard?this.yard.sprites():[this.spirit,...stationProps,...(this.done===0?[{x:13.6,y:5.48,type:'gman',height:1.87,aspect:.46}]:[]),this.station,{...this.exit,type:this.done===2?'exitOpen':'exit'},...this.cells.filter((c,i)=>!c.inPlace&&i!==this.held)];
     if(fight)this.drawTraps(g,fight,W,mid,focal,co,si,eye);
     objs.sort((a,b)=>this.distance(b)-this.distance(a));
     for(const o of objs){
@@ -315,7 +351,7 @@ class CityGame {
       const fog=g.createLinearGradient(0,mid-H*.2,0,mid+H*.13);
       fog.addColorStop(0,'#75a79a00');fog.addColorStop(.64,'#8eb9ac12');fog.addColorStop(1,'#93ac9e00');g.fillStyle=fog;g.fillRect(0,mid-H*.2,W,H*.33);
     }
-    if(this.yard?.armed)drawPulseRifle(this,W,H);else this.drawGun(W,H);this.mapOverlay(W,H);this.drawBearing(W,H);
+    if(this.yard?.armed)drawPulseRifle(this,W,H);else if(!this.relay)this.drawGun(W,H);this.mapOverlay(W,H);this.drawBearing(W,H);
     if(this.beam>.6&&!this.yard?.armed){
       g.save();g.globalAlpha=(this.beam-.6)*.9;g.strokeStyle=fight?.holding?'#8cfbff':'#ffd398';g.lineWidth=2;
       g.beginPath();g.moveTo(W*.76,H*.8);g.quadraticCurveTo(W*.66,H*.61,W*.5,H*.5);g.stroke();g.restore();
@@ -345,10 +381,10 @@ class CityGame {
   }
   drawBearing(W,H){
     const e=this.encounter;
-    const obj=e?e.target:this.yard?(this.yard.clear?yardGate:this.yard.contact||(!this.yard.armed?rebels[1]:yardGate)):this.held>=0?this.station:this.done===2?this.exit:this.cells.filter(c=>!c.inPlace).sort((a,b)=>this.distance(a)-this.distance(b))[0];
+    const obj=e?e.target:this.relay?this.relay.guide:this.yard?(this.yard.clear?yardGate:this.yard.contact||(!this.yard.armed?rebels[1]:yardGate)):this.held>=0?this.station:this.done===2?this.exit:this.cells.filter(c=>!c.inPlace).sort((a,b)=>this.distance(a)-this.distance(b))[0];
     if(!obj)return;
     const angle=Math.atan2(obj.y-this.y,obj.x-this.x)-this.angle,relative=Math.atan2(Math.sin(angle),Math.cos(angle));
-    const name=e?'G-MAN':this.yard?(this.yard.clear?'PORTTI':this.yard.armed?'PARTIO':'VASTARINTA'):this.held>=0?'RELE':this.done===2?'PORTTI':'KENNO';
+    const name=e?'G-MAN':this.relay?(obj===this.relay.target?'RELE 0'+(this.relay.reached+1):'VERHO'):this.yard?(this.yard.clear?'PORTTI':this.yard.armed?'PARTIO':'VASTARINTA'):this.held>=0?'RELE':this.done===2?'PORTTI':'KENNO';
     const label=(relative<-.65?'◀  ':'')+name+'  '+Math.round(this.distance(obj)*2.3)+' m'+(relative>.65?'  ▶':'');
     if(this.ui.bearing.textContent!==label)this.ui.bearing.textContent=label;
   }
@@ -375,10 +411,19 @@ class CityGame {
   }
   mapOverlay(W,H){
     const g=this.ctx,scale=Math.min(W/155,H/105,4.3),width=22*scale,height=16*scale,pad=9;
-    const left=W-width-14,top=H-height-14;g.save();g.translate(left,top);g.fillStyle='#101a1ed9';g.fillRect(-pad,-pad,width+2*pad,height+2*pad);
+    const left=W-width-14;
+    const controlsHeight=this.coarse.matches?(this.relay?105:170)*H/Math.max(1,this.canvas.clientHeight):0;
+    const top=H-height-14-controlsHeight;g.save();g.translate(left,top);g.fillStyle='#101a1ed9';g.fillRect(-pad,-pad,width+2*pad,height+2*pad);
     this.map.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='0'){g.fillStyle='#65706f';g.fillRect(x*scale,y*scale,scale+.1,scale+.1)}}));
     const dot=(o,color,r)=>{g.fillStyle=color;g.beginPath();g.arc(o.x*scale,o.y*scale,r,0,7);g.fill()};
     if(this.encounter){dot(this.encounter.target,'#ffb171',3);if(this.encounter.decoy)dot(this.encounter.decoy,'#80cddc',2.5);this.encounter.shots.forEach(s=>dot(s,s.returned?'#ffe3a5':'#89f8ff',1.8))}
+    else if(this.relay){
+      for(const gate of curtains){
+        g.fillStyle=this.relay.sealed(gate)?'#ff9863':'#83d8c6';
+        g.fillRect(gate.x*scale-1,(gate.y-1.5)*scale,2,scale*3);
+      }
+      relays.forEach((point,i)=>dot(point,i===this.relay.reached?'#adffe4':'#708b86',i===this.relay.reached?3:1.6));
+    }
     else if(this.yard){this.yard.allies.forEach(r=>dot(r,'#afe4be',2));this.yard.enemies.forEach(e=>dot(e,'#ff9469',2.5));if(this.yard.clear)dot(yardGate,'#a4ffd1',3)}
     else{dot(this.spirit,'#9dedde',2.8);this.cells.forEach((c,i)=>{if(!c.inPlace&&i!==this.held)dot(c,'#ff994e',2.4)});dot(this.station,'#92ebdf',2.8);if(this.done===2)dot(this.exit,'#98fdac',3)}
     g.translate(this.x*scale,this.y*scale);g.rotate(this.angle);g.fillStyle='#fff';g.beginPath();g.moveTo(5,0);g.lineTo(-3,-3);g.lineTo(-2,0);g.lineTo(-3,3);g.fill();g.restore();

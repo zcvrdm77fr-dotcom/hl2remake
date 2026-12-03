@@ -1,14 +1,14 @@
-import { detailAnnex } from './graphics/AnnexArchitecture.js';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=survey-2';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js?v=survey-1';
+import { dressAnnex } from './annex-art.js?v=survey-2';
 import { buildPulse } from './resonance.js';
 import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=campaign-6';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=survey-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=survey-1';
-import { makeEchoStalker, makeResonanceCrawler, makeCrowbar, makePistol } from './entities.js?v=survey-1';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=survey-2';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=survey-2';
+import { makeEchoStalker, makeResonanceCrawler, makeCrowbar, makePistol } from './entities.js?v=survey-2';
 import { STORY, OBJECTIVES } from './story.js?v=night-1';
 import { RetroAudio } from './audio/RetroAudio.js?v=art-2';
 
@@ -52,6 +52,7 @@ new THREE.TextureLoader().load('assets/surfaces/workshop-light.webp',texture=>{
 });
 scene.environmentIntensity=.58;
 const animateAnnex=dressAnnex(world);
+batchArchitecture(world);
 const pulse=buildPulse(scene,world);
 const lightFixtures=poolFixtures(scene);
 const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 126);

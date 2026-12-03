@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { metreUV } from './IndustrialSurfaces.js';
 import { placeProp } from './SurveyProps.js';
 
@@ -185,4 +186,36 @@ export function detailAnnex(world,scene) {
     const bulb=new THREE.PointLight(color,18,11,2);bulb.position.set(x,3.04,z);scene.add(bulb);
   }
   floorDressing(group);screenAndKeyboard(group,m.cyanGlow);loadingBays(group);
+}
+
+/** Static shell pieces share a draw call within each section of a room.
+ * The two sliding bulkheads stay independent so their animation and collision agree.
+ * Furniture, interactables and actors retain their own groups.
+ */
+export function batchArchitecture(world) {
+  const group=world.worldGroup, batches=new Map();
+  const moving=new Set([world.lower.sluice,world.lower.exitGate,world.liftDoor]);
+  for(const mesh of group.children) {
+    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.children.length || moving.has(mesh)) continue;
+    if (Array.isArray(mesh.material) || mesh.material.transparent || !mesh.visible) continue;
+    if (!['BoxGeometry','CylinderGeometry','PlaneGeometry'].includes(mesh.geometry.type)) continue;
+    const sector=Math.floor(mesh.position.z/18);
+    const key=[sector,mesh.material.uuid,mesh.castShadow,mesh.receiveShadow].join('/');
+    if(!batches.has(key))batches.set(key,[]);
+    batches.get(key).push(mesh);
+  }
+  for(const parts of batches.values()) {
+    if(parts.length<3)continue;
+    const geometries=parts.map(part=>{
+      part.updateMatrix();
+      return part.geometry.clone().applyMatrix4(part.matrix);
+    });
+    const geometry=mergeGeometries(geometries);
+    for(const copy of geometries)copy.dispose();
+    if(!geometry)continue;
+    geometry.computeBoundingSphere();
+    const first=parts[0],merged=new THREE.Mesh(geometry,first.material);
+    merged.castShadow=first.castShadow;merged.receiveShadow=first.receiveShadow;
+    group.remove(...parts);group.add(merged);
+  }
 }

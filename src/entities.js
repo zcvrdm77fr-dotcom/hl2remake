@@ -30,7 +30,7 @@ function addMesh(parent, geometry, mat, position, scale = null) {
 }
 
 function sphere(parent, position, scale, mat, width = 9, height = 7) {
-  return addMesh(parent, new THREE.SphereGeometry(1, width, height), mat, position, scale);
+  return addMesh(parent, new THREE.SphereGeometry(1, Math.max(12,width), Math.max(9,height)), mat, position, scale);
 }
 
 function rod(parent, a, b, radius, mat, sides = 7, endRadius = radius) {

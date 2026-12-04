@@ -180,20 +180,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 #gameRoot{height:100dvh}#gameCanvas{touch-action:none}
 #touchControls{display:none}
-@media(pointer:coarse){
-  .touch-guide{display:block}.desktop-guide{display:none}
-  .hud.active #touchControls{display:block}
-  #touchControls button,#movePad{pointer-events:auto;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
-  #touchControls button{min-width:44px;min-height:44px;border:1px solid #dfcfac77;color:#fff4db;background:#151816b8;font-size:13px;font-weight:600}
-  #touchControls button:active{background:#645037}
-  #touchPause{position:absolute;right:14px;top:12px}
-  #movePad{position:absolute;bottom:40px;left:15px;width:96px;height:96px;border-radius:50%;border:1px solid #e6dbc188;background:#14161580;display:grid;place-items:center}
-  #movePad span{width:37px;height:37px;border:1px solid #ded5c8bb;background:#e6dfc459;border-radius:50%}
-  .touch-actions{display:grid;grid-template-columns:repeat(2,52px);gap:5px;position:absolute;bottom:40px;right:14px}
-  #touchAttack{grid-column:2}#touchJump{grid-column:2}#touchUse{grid-column:1}
-  .hud .subtitles{bottom:145px;width:min(480px,88vw)}.hud .interaction-prompt{bottom:34%}
-  .interaction-prompt kbd{display:none}
-}
+.touch-input .touch-guide{display:block}
+.touch-input .desktop-guide{display:none}
+.touch-input .hud.active #touchControls{display:block}
+.touch-input #touchControls button, .touch-input #movePad{pointer-events:auto;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.touch-input #touchControls button{min-width:44px;min-height:44px;border:1px solid #dfcfac77;color:#fff4db;background:#151816b8;font-size:13px;font-weight:600}
+.touch-input #touchControls button:active{background:#645037}
+.touch-input #touchPause{position:absolute;right:14px;top:12px}
+.touch-input #movePad{position:absolute;bottom:40px;left:15px;width:96px;height:96px;border-radius:50%;border:1px solid #e6dbc188;background:#14161580;display:grid;place-items:center}
+.touch-input #movePad span{width:37px;height:37px;border:1px solid #ded5c8bb;background:#e6dfc459;border-radius:50%}
+.touch-input .touch-actions{display:grid;grid-template-columns:repeat(2,52px);gap:5px;position:absolute;bottom:40px;right:14px}
+.touch-input #touchAttack{grid-column:2}
+.touch-input #touchJump{grid-column:2}
+.touch-input #touchUse{grid-column:1}
+.touch-input .hud .subtitles{bottom:145px;width:min(480px,88vw)}
+.touch-input .hud .interaction-prompt{bottom:34%}
+.touch-input .interaction-prompt kbd{display:none}
 .modal-foot{line-height:1.6}
 
 .campaign-link {
@@ -215,14 +217,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #radioLog{max-height:min(35vh,250px);overflow:auto;padding:2px 12px 8px}
 #radioLog p{font-size:13px;line-height:1.45}#radioLog strong{display:block;color:#dbb985;font:600 10px/1.6 monospace;letter-spacing:.08em}
 #newCampaign{margin:0 auto 2px;padding:5px 12px}
-@media(pointer:coarse){
-  .pulse-key{display:none}
-  #touchPulse{grid-column:1;grid-row:1;color:#a6f1d8}
-  #touchJump{grid-column:2;grid-row:1}#touchUse{grid-column:1;grid-row:2}#touchAttack{grid-column:2;grid-row:2}
-  #touchSwitch{grid-column:1/-1;grid-row:3}
-  #touchPulse:disabled{opacity:.55}
-  .hud .subtitles{bottom:188px}
-}
-@media(pointer:coarse) and (max-height:520px){
-  .hud .subtitles{bottom:23px;width:calc(100% - 280px)}
+.touch-input .pulse-key{display:none}
+.touch-input #touchPulse{grid-column:1;grid-row:1;color:#a6f1d8}
+.touch-input #touchJump{grid-column:2;grid-row:1}
+.touch-input #touchUse{grid-column:1;grid-row:2}
+.touch-input #touchAttack{grid-column:2;grid-row:2}
+.touch-input #touchSwitch{grid-column:1/-1;grid-row:3}
+.touch-input #touchPulse:disabled{opacity:.55}
+.touch-input .hud .subtitles{bottom:188px}
+@media(max-height:520px){
+.touch-input .hud .subtitles{bottom:23px;width:calc(100% - 280px)}
 }

@@ -15,7 +15,19 @@ import { STORY, OBJECTIVES } from './story.js?v=siding-1';
 import { RetroAudio } from './audio/RetroAudio.js?v=siding-1';
 
 const audio = new RetroAudio();
-const touchScreen = matchMedia('(pointer:coarse)');
+const coarsePointer=matchMedia('(pointer:coarse)');
+let touchInput=coarsePointer.matches || (navigator.maxTouchPoints>0 && matchMedia('(hover:none)').matches);
+function setInputMode(touch){
+  touchInput=touch;
+  document.documentElement.classList.toggle('touch-input',touch);
+}
+setInputMode(touchInput);
+// A convertible can report a fine primary pointer even when the player starts by touch.
+document.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch')setInputMode(true);
+  if(event.pointerType==='mouse')setInputMode(false);
+},{capture:true,passive:true});
+coarsePointer.addEventListener('change',event=>setInputMode(event.matches));
 
 const $ = (id) => document.getElementById(id);
 const ui = {
@@ -30,7 +42,7 @@ const ui = {
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 function renderScale() {
-  const touch=touchScreen.matches, limit=touch?1040:1900;
+  const touch=touchInput, limit=touch?1040:1900;
   return Math.min(devicePixelRatio || 1,touch?1.25:1.5,limit/Math.max(innerWidth,innerHeight));
 }
 let resolutionScale=1, averageFrame=.022, budgetWindow=0, samples=0;
@@ -517,7 +529,7 @@ function releaseInputs(){
   if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();
 }
 function requestLook(){
-  if(touchScreen.matches||!renderer.domElement.requestPointerLock||navigator.userActivation?.isActive===false)return;
+  if(touchInput||!renderer.domElement.requestPointerLock||navigator.userActivation?.isActive===false)return;
   try{
     renderer.domElement.requestPointerLock()?.catch(()=>{});
   }catch{ /* Keyboard look stays available in restricted embeds. */ }

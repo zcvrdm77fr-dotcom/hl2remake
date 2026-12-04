@@ -104,8 +104,10 @@ try {
   await page.locator('#resumeButton').waitFor({state:'visible'});
   const mobile = await browser.newPage({ viewport: { width: 760, height: 430 }, hasTouch: true, isMobile: true });
   mobile.on('pageerror', error => errors.push('TOUCH: ' + error.stack));
-  await mobile.goto('http://127.0.0.1:4173/');
+  await mobile.bringToFront();
+  await mobile.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
   await mobile.getByRole('button', { name: 'Start campaign' }).tap();
+  await mobile.waitForFunction(() => document.getElementById('hud').classList.contains('active'));
   await mobile.locator('#movePad').waitFor({ state: 'visible' });
   await mobile.locator('#touchPulse').tap();
   await mobile.waitForFunction(() => document.getElementById('touchPulse').disabled);

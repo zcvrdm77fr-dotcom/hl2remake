@@ -1,3 +1,4 @@
+import { buildCanalJunction } from './graphics/CanalJunction.js';
 import { buildPumpSump, pressureDial } from './graphics/PumpSump.js';
 import { freightDrum } from './graphics/FreightProps.js';
 import { stationSign as sign } from './graphics/StationSigns.js';
@@ -33,10 +34,11 @@ function wall(world,x,z,w,d,h=4.8,material=world.mats.concrete){
   metreUV(box(world.worldGroup,x,h/2,z,w,h,d,finish),finish===world.mats.masonry?3.2:3.7);
   world.colliders.push(boundsCollider(x,z,w,d,0,h));
 }
-function room(world,scene,x,z,w,d){
+function room(world,scene,x,z,w,d,vaulted=false){
   const group=world.worldGroup,m=world.mats;
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m.tile);
   floor.rotation.x=-Math.PI/2;floor.position.set(x,-.075,z);floor.receiveShadow=true;group.add(floor);metreUV(floor,5.5);
+  if(vaulted)return;
   const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m.ceiling);
   ceiling.rotation.x=Math.PI/2;ceiling.position.set(x,4.75,z);ceiling.receiveShadow=true;group.add(ceiling);metreUV(ceiling,3.8);
 }
@@ -311,7 +313,7 @@ export function buildChapterTwo(world,scene){
   const sluiceCollider=boundsCollider(0,-241,23.7,.55,0,4.6);world.colliders.push(sluiceCollider);
 
   // Tram hall and a battered electric service car.
-  room(world,scene,0,-268,30,52);
+  room(world,scene,0,-268,30,52,true);
   wall(world,-15.25,-268,.6,52);wall(world,15.25,-268,.6,52);
   sign(g,-14.9,3.35,-254,3.0,1.05,Math.PI/2,"Canal service","Platform 1");
   sign(g,14.9,3.35,-283,3.0,1.05,-Math.PI/2,"Track access","Watch for trams","#bd7e4c");
@@ -320,8 +322,10 @@ export function buildChapterTwo(world,scene){
   for(const z of [-249,-266,-284])lamp(world,scene,0,z,0xd5c08f);
   // Tram escape tunnel: the platform continues into an unfinished rock-cut
   // service tunnel rather than ending at a flat wall.
-  room(world,scene,0,-310,30,32);
-  wall(world,-15.25,-310,.6,32);wall(world,15.25,-310,.6,32);wall(world,0,-326,30,.6);
+  room(world,scene,0,-310,30,32,true);
+  wall(world,-15.25,-310,.6,32);wall(world,15.25,-310,.6,32);
+  for(const x of [-10.15,10.15])wall(world,x,-326,10.3,.6);
+  const junction=buildCanalJunction(world);
   sign(g,-14.9,3.3,-302,3.0,1.0,Math.PI/2,"Tunnel 4","Service access");
   sign(g,14.9,3.3,-319,3.0,1.0,-Math.PI/2,"Street exit","Closed","#bd7e4c");
   for(const x of [-2.7,2.7]){
@@ -341,11 +345,11 @@ export function buildChapterTwo(world,scene){
   sign(g,0,2.8,-255.2,2.25,.78,0,"Tram control","Canal line","#78d5bf");
   const exitGate=box(g,0,2.25,-290,29.6,4.5,.35,m.steel);
   const exitCollider=boundsCollider(0,-290,29.7,.6,0,4.7);world.colliders.push(exitCollider);
-  for(let x=-5;x<=5;x+=1.25)box(g,x,4.45,-289.7,.05,4.0,.05,m.amber,false);
+  for(let x=-5;x<=5;x+=1.25)box(exitGate,x,0,.205,.05,4.0,.05,m.amber,false);
   // Side emergency beacon and a dim maintenance sign.
   const red=new THREE.PointLight(0xff4937,0,13);red.position.set(0,3.8,-258);scene.add(red);
   const green=new THREE.PointLight(0x80c6a2,.2,8);green.position.set(0,2.6,-276);scene.add(green);
-  const lower={uplink,fuse,pistolPickup,ammoPickups,medkit,recorder,shaftRecorder,steamClouds,steamZones,pumpConsole,valve,tramConsole,tram,tramCollider,sluice,sluiceCollider,exitGate,exitCollider,
+  const lower={uplink,fuse,pistolPickup,ammoPickups,medkit,recorder,shaftRecorder,steamClouds,steamZones,pumpConsole,valve,tramConsole,tram,tramCollider,junction,sluice,sluiceCollider,exitGate,exitCollider,
     sump,setPressure,drained:0,gateTravel:0,pressure:0,pumpOn:false,valveClosed:false,tramRunning:false,red,green,elapsed:0};
   return lower;
 }
@@ -372,10 +376,11 @@ export function closePressureValve(lower,world,restored=false){
     lower.sump.update(0,1,false);setSluiceTravel(lower,1);
   }
 }
-export function startTram(lower,world){
+export function startTram(lower,world,rescued=false){
+  lower.rescued=rescued;
   lower.tramRunning=true;
   lower.tramConsole.userData.statusLight.material=world.mats.cyanGlow;
-  lower.exitGate.position.y=4.8;
+  lower.exitGate.position.y=7.05;
   lower.exitCollider.minY=4.8;lower.exitCollider.maxY=9.5;
 }
 export function animateChapterTwo(lower,dt,elapsed){
@@ -401,6 +406,7 @@ export function animateChapterTwo(lower,dt,elapsed){
     });
   }
   if(lower.tramRunning){
+    lower.junction.update(dt,lower.rescued);
     lower.tram.position.z-=dt*3.8;
     lower.tram.rotation.y=Math.sin(elapsed*1.2)*.012;
     const c=lower.tramCollider,z=lower.tram.position.z;

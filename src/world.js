@@ -1,3 +1,4 @@
+import { arrivalsRoof } from './graphics/ArrivalsRoof.js';
 import { freightCrate, freightDrum } from './graphics/FreightProps.js';
 import { stationSign as wallSign } from './graphics/StationSigns.js';
 import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
@@ -147,15 +148,16 @@ export function buildSector(scene) {
     metreUV(box(worldGroup,x,height/2,z,w,height,d,mat),3.7);
     colliders.push(collider(x,z,w,d,0,height));
   }
-  function shell(x,z,w,d){
+  function shell(x,z,w,d,roofed=true){
     const floor=metreUV(plane(worldGroup,x,-0.08,z,w,d,mats.tile,true),5.5);
-    metreUV(plane(worldGroup,x,4.72,z,w,d,mats.ceiling,false),3.8);
+    if(roofed)metreUV(plane(worldGroup,x,4.72,z,w,d,mats.ceiling,false),3.8);
     return floor;
   }
   function trim(x,y,z,w,d,mat=mats.dark){box(worldGroup,x,y,z,w,0.12,d,mat,false,true);}
 
   // Area 01: arrival lobby and security office.
-  const arrivalsFloor=shell(0,16,31,36);
+  const arrivalsFloor=shell(0,16,31,36,false);
+  arrivalsRoof(worldGroup,mats);
   wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"City 17 Central","Passenger entrance");
   wallSign(worldGroup,15.34,3.28,18.2,2.9,1.12,-Math.PI/2,"Pass office","Staff entrance","#c36e48");
   addWallVent(worldGroup,-15.34,2.05,1.4,1.8,1.05,Math.PI/2,mats);
@@ -170,10 +172,6 @@ export function buildSector(scene) {
   wall(-10,-2,11.4,0.6); wall(10,-2,11.4,0.6);
   for(const z of [6,18,30]){trim(-15.35,0.42,z,0.16,10);trim(15.35,0.42,z,0.16,10);}
   for(const z of [7,18,29]) addCeilingLamp(worldGroup,scene,0,z,mats,lights,z*.2);
-  for(const z of [7,18,29]){
-    box(worldGroup,-10,4.45,z,.16,.18,30,mats.dark,false);
-    box(worldGroup,10,4.45,z,.16,.18,30,mats.dark,false);
-  }
   const desk=addDesk(worldGroup,10.8,14.5,mats);
   placeProp(worldGroup,'desk',10.8,-.07,14.5,[3.2,1.08,1.46],0,desk);
   colliders.push(collider(10.8,14.5,3.2,1.45,0,1.1));

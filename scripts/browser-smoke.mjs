@@ -115,6 +115,22 @@ try {
         closePressureValve(lower,world,true);
         if(lower.drained!==1||lower.gateTravel!==1||physics.blocked(0,-241))throw Error('Tram checkpoint restored a closed sluice');
       };
+      window.rideCanalTram=rescued=>{
+        const lower=world.lower;
+        if(rescued){stage=9;transmitted=true}
+        else if(stage!==9||transmitted)throw Error('Unsent records did not restore at the tram');
+        running=true;
+        physics.reset(new THREE.Vector3(0,0,-253));
+        camera.lookAt(0,1.35,-255);scene.updateMatrixWorld(true);
+        if(getLookedAtInteractable()?.node!==lower.tramConsole)throw Error('Dispatch console cannot be reached');
+        interact();
+        if(!tramRide||!lower.tramRunning)throw Error('Could not board the service tram');
+        for(let i=0;i<650;i++)animateChapterTwo(lower,1/60,i/60);
+        const door=lower.junction.door.position.x,wagon=lower.junction.car.position.x;
+        if(rescued?(door> -2.95||Math.abs(wagon)>.3):(door!==0||wagon<10))throw Error('Wagon six took the wrong siding outcome');
+        running=false;
+        return [0,1.66,lower.tram.position.z,0,2.1,-337];
+      };
       window.captureAnnex = ([x,y,z,tx,ty,tz],includePreview) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
@@ -176,7 +192,8 @@ try {
     siding: [-9.5,1.66,20,-20,2,14],
     laboratory: [4,1.66,-44,0,2,-58],
     freight: [-2,1.66,-158,1,1.7,-178],
-    pump: [2.4,1.83,-203.8,5.3,.74,-208]
+    pump: [2.4,1.83,-203.8,5.3,.74,-208],
+    platform: [-5,1.66,-246,0,3,-268]
   };
   for (const [name,view] of Object.entries(views)) {
     const frame=await page.evaluate(([coords,preview])=>window.captureAnnex(coords,preview),[view,name==='reception']);
@@ -188,7 +205,14 @@ try {
   await page.evaluate(() => window.checkFreightFooting());
   await page.evaluate(() => window.checkScanner());
   await page.evaluate(() => window.checkWaterworks());
-  console.log('Verified the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and six in-game camera positions.');
+  const ride=await page.evaluate(()=>window.rideCanalTram(true));
+  const ending=await page.evaluate(coords=>window.captureAnnex(coords,false),ride);
+  await writeFile('artifacts/junction.jpg',Buffer.from(ending.jpg.split(',')[1],'base64'));
+  await page.evaluate(()=>localStorage.setItem('helix.checkpoint.v1',JSON.stringify({stage:9,elapsed:110,ammo:18,journal:[],transmitted:false})));
+  await page.reload({waitUntil:'networkidle'});
+  await page.getByRole('button',{name:'Continue · Tram platform'}).click();
+  await page.evaluate(()=>window.rideCanalTram(false));
+  console.log('Verified both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and eight in-game camera positions.');
   // The headless GPU gets one game at a time, just as on a player's device.
   await browser.close();
   browser=await chromium.launch(launchOptions);

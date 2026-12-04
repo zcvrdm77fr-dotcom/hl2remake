@@ -42,6 +42,12 @@ export function buildRailYard(world,scene){
   const skyMap=loader.load('assets/yard-horizon.webp');skyMap.colorSpace=THREE.SRGBColorSpace;
   const sky=new THREE.Mesh(new THREE.SphereGeometry(98,40,20),
     new THREE.MeshBasicMaterial({map:skyMap,color:0xbbc5c6,side:THREE.BackSide,fog:false,depthWrite:false}));
+  // Keep the horizon at the far plane even as the renderer trims the lobby's viewing distance.
+  sky.material.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\ngl_Position.z=gl_Position.w;');
+  };
+  sky.frustumCulled=false;
   sky.position.set(-5,.1,14);sky.rotation.y=-1.95;sky.renderOrder=-5;yard.add(sky);
   const cube=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(.5,.5,1,32);
   const steel=new THREE.MeshStandardMaterial({color:0x506671,roughness:.5,metalness:.55});

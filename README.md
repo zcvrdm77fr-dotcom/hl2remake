@@ -10,7 +10,7 @@ At City 17 station, find the transit pass on the ticket desk underneath the cloc
 
 The orange phone by the west windows connects to Barney. Answering links the confiscation lab speaker to your suit and gives you a way to draw the zombie away while you restart the freight lift.
 
-Downstairs, recover the fuse, restart the canal pumps and reach the service tram. Watch the settling tank empty through the grating. Closing the hand valve takes the pressure off the main and raises the sluice. You can leave as soon as the track opens. To intercept the prisoner transport, find the transfer order at the lift shaft and the wagon list at the west freight desk. Send both from the dispatch terminal before boarding.
+Downstairs, recover the fuse, restart the canal pumps and reach the service tram. Watch the settling tank empty through the grating. Closing the hand valve takes the pressure off the main and raises the sluice. You can leave as soon as the track opens. To intercept the prisoner transport, find the transfer order at the lift shaft and the wagon list at the west freight desk. Send both from the dispatch terminal before boarding. From the cab, you can see whether the last wagon stops at the tunnel mouth.
 
 ## Controls
 

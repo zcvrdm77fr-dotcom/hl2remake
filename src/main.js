@@ -1,8 +1,8 @@
 import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=waterworks-1';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
-import { buildRailYard } from './graphics/RailYard.js?v=siding-3';
+import { buildRailYard } from './graphics/RailYard.js?v=junction-1';
 import { buildNightLine } from './NightLine.js?v=station-2';
-import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=siding-3';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=junction-1';
 import { poolFixtures } from './fixture-lights.js';
 import { dressAnnex } from './annex-art.js?v=station-2';
 import { buildPulse } from './resonance.js?v=station-2';
@@ -10,8 +10,8 @@ import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=siding-3';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=siding-3';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=waterworks-1';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=junction-1';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=junction-1';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=station-2';
 import { STORY, OBJECTIVES } from './story.js?v=station-2';
 import { RetroAudio } from './audio/RetroAudio.js?v=waterworks-1';
@@ -416,7 +416,7 @@ function interact() {
   if(kind==='tram') {
     if(tramRide)return;
     if(!world.lower.valveClosed||stage<9){toast('The flood door is shut.');return}
-    stage=10;setObjective();startTram(world.lower,world);audio.play('tram');
+    stage=10;setObjective();startTram(world.lower,world,transmitted);audio.play('tram');
     carry.release();tramRide=true;tramLastZ=world.lower.tram.position.z;movementKeys.clear();
     camera.rotation.set(0,0,0);physics.reset(new THREE.Vector3(0,0,-273));
     say(transmitted?STORY.boarding:STORY.tramStarted,5.2);tramEndingClock=12.0;outroSpoken=false;

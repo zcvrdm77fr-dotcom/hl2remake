@@ -159,9 +159,9 @@ function loadingBays(group) {
 
 export function detailAnnex(world,scene) {
   const group=world.worldGroup,m=world.mats;
-  for(const [width,stations,bottom] of [[15.4,[27,17,7,-.8],4.05],[6.1,[-5,-15,-26,-32],4.05],
+  for(const [width,stations,bottom] of [[6.1,[-5,-15,-26,-32],4.05],
     [16.1,[-37,-48,-60,-73],3.82],[16.8,[-155,-168,-180,-193],3.72],
-    [11.9,[-201,-214,-227,-239],3.75],[14.8,[-246,-260,-277,-291],3.83]])framing(group,width,stations,bottom);
+    [11.9,[-201,-214,-227,-239],3.75]])framing(group,width,stations,bottom);
   for(const [x,front,back,material] of [[15.38,33.5,-1.7,m.dado],[6.18,-2.5,-33.5,m.dado],
     [16.17,-34.5,-79.4,m.masonry],[11.93,-199,-240.4,m.dado],[14.93,-242.6,-292.5,m.masonry]]){
     for(const side of [-1,1]){

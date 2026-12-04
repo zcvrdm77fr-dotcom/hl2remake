@@ -1,3 +1,4 @@
+import { freightWater } from './graphics/FreightWater.js';
 import { buildCanalJunction } from './graphics/CanalJunction.js';
 import { buildPumpSump, pressureDial } from './graphics/PumpSump.js';
 import { freightDrum } from './graphics/FreightProps.js';
@@ -243,20 +244,7 @@ export function buildChapterTwo(world,scene){
   staticCrate(world,-13,-185,1.5,1.45);
   freightDrum(world,-4.7,-184);
   freightDrum(world,5.6,-167);
-  // A broken, glossy edge reads as water as the player walks past.
-  const puddleMat=new THREE.MeshStandardMaterial({color:0x425652,roughness:.13,metalness:.42,transparent:true,opacity:.72,depthWrite:false});
-  for(const [x,z,w,d] of [[-1,-184,8,5],[8,-177,3.5,2.4],[-8,-165,2.8,1.8]]){
-    const outline=new THREE.Shape();
-    for(let i=0;i<80;i++){
-      const angle=i*Math.PI/40;
-      const edge=.79+.12*Math.sin(angle*3+x)+.09*Math.cos(angle*7+z);
-      const px=.5*w*Math.cos(angle)*edge,py=.5*d*Math.sin(angle)*edge;
-      if(i===0)outline.moveTo(px,py);else outline.lineTo(px,py);
-    }
-    outline.closePath();
-    const water=new THREE.Mesh(new THREE.ShapeGeometry(outline),puddleMat);
-    water.rotation.x=-Math.PI/2;water.position.set(x,-.055,z);g.add(water);
-  }
+  const spills=freightWater(g);
   for(const z of [-158,-173,-189])lamp(world,scene,0,z,0xe0bc7d);
   workerCorpse(world,-7.4,-163.2);
   const fuse=fusePickup(world,12.6,-178.5);
@@ -350,7 +338,7 @@ export function buildChapterTwo(world,scene){
   const red=new THREE.PointLight(0xff4937,0,13);red.position.set(0,3.8,-258);scene.add(red);
   const green=new THREE.PointLight(0x80c6a2,.2,8);green.position.set(0,2.6,-276);scene.add(green);
   const lower={uplink,fuse,pistolPickup,ammoPickups,medkit,recorder,shaftRecorder,steamClouds,steamZones,pumpConsole,valve,tramConsole,tram,tramCollider,junction,sluice,sluiceCollider,exitGate,exitCollider,
-    sump,setPressure,drained:0,gateTravel:0,pressure:0,pumpOn:false,valveClosed:false,tramRunning:false,red,green,elapsed:0};
+    spills,sump,setPressure,drained:0,gateTravel:0,pressure:0,pumpOn:false,valveClosed:false,tramRunning:false,red,green,elapsed:0};
   return lower;
 }
 
@@ -384,7 +372,7 @@ export function startTram(lower,world,rescued=false){
   lower.exitCollider.minY=4.8;lower.exitCollider.maxY=9.5;
 }
 export function animateChapterTwo(lower,dt,elapsed){
-  lower.elapsed+=dt;
+  lower.elapsed+=dt;lower.spills.update(elapsed);
   if(lower.pumpOn){
     lower.drained=Math.min(1,lower.drained+dt/10);
     const target=lower.valveClosed?1.4:7.8+.28*Math.sin(elapsed*3.1);

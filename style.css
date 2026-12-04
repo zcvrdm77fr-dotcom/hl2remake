@@ -190,6 +190,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .touch-input #touchControls button, .touch-input #movePad{pointer-events:auto;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .touch-input #touchControls button{min-width:44px;min-height:44px;border:1px solid #dfcfac77;color:#fff4db;background:#151816b8;font-size:13px;font-weight:600}
 .touch-input #touchControls button:active{background:#645037}
+.touch-input #touchLight{position:absolute;right:66px;top:12px}
+.touch-input #touchLight[aria-pressed="true"]{color:#f4d197;border-color:#c3a36a}
 .touch-input #touchPause{position:absolute;right:14px;top:12px}
 .touch-input #movePad{position:absolute;bottom:40px;left:15px;width:96px;height:96px;border-radius:50%;border:1px solid #e6dbc188;background:#14161580;display:grid;place-items:center}
 .touch-input #movePad span{width:37px;height:37px;border:1px solid #ded5c8bb;background:#e6dfc459;border-radius:50%}

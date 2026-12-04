@@ -1,4 +1,5 @@
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=waterworks-1';
+import { suitLight } from './graphics/SuitLamp.js';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=field-kit-1';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
 import { buildRailYard } from './graphics/RailYard.js?v=junction-1';
 import { buildNightLine } from './NightLine.js?v=station-2';
@@ -11,10 +12,10 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=siding-3';
 import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=junction-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=junction-1';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=field-kit-1';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=station-2';
 import { STORY, OBJECTIVES } from './story.js?v=station-2';
-import { RetroAudio } from './audio/RetroAudio.js?v=waterworks-1';
+import { RetroAudio } from './audio/RetroAudio.js?v=field-kit-1';
 
 const audio = new RetroAudio();
 const coarsePointer=matchMedia('(pointer:coarse)');
@@ -80,9 +81,7 @@ const lightFixtures=poolFixtures(scene);
 const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 126);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
-const suitLamp=new THREE.SpotLight(0xffe6c6,42,27,.56,.78,1.35);
-suitLamp.position.set(.18,-.07,-1.08);suitLamp.target.position.set(0,-.08,-7);
-camera.add(suitLamp,suitLamp.target);
+const suitLamp=suitLight(camera);
 const controls = new PointerLockControls(camera, renderer.domElement);
 controls.pointerSpeed = 0.82;
 const physics = new SourceMovement(camera, world.colliders);
@@ -660,6 +659,13 @@ ui.startButton.textContent=checkpoint?'Continue · '+checkpointNames[checkpoint.
 $('newCampaign').hidden=!checkpoint;
 $('newCampaign').onclick=()=>startGame(false);
 $('touchPulse').onclick=usePulse;
+function toggleSuitLight(){
+  if(!running)return;
+  const on=suitLamp.toggle();
+  $('touchLight').setAttribute('aria-pressed',String(on));
+  audio.play('lampSwitch');
+}
+$('touchLight').onclick=toggleSuitLight;
 
 function update(dt) {
   elapsed+=dt;
@@ -747,7 +753,18 @@ function update(dt) {
 
 
 
-function footstepSound(speed){ ensureAudio(); audio.play('footstep',Math.min(1.55,.65+speed/12)); }
+function footstepSound(speed){
+  ensureAudio();
+  const {x,y,z}=physics.feet;
+  const wet=y<.02&&world.lower.spills.disturb(x,z,elapsed);
+  let clip=wet?'wetStep':'footstep';
+  if(y>.05){
+    const atop=world.physicsProps.find(p=>Math.abs(p.collider.maxY-y)<.015&&physics.overlaps(p.collider,x,z));
+    if(atop)clip=atop.kind==='crate'?'crateStep':'grateStep';
+    else if(z>=-211.2&&z<=-204.8&&x>=3.8&&x<=6.4)clip='grateStep';
+  }
+  audio.play(clip,Math.min(1.55,.65+speed/12));
+}
 
 let previousArtRevision=-1, shadowClock=0, shadowWasMoving=false;
 function adjustRendering(frameTime) {
@@ -811,6 +828,7 @@ function onKeyDown(event) {
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Space','ShiftLeft','ShiftRight','KeyE','KeyF','Digit1','Digit2','Digit3'].includes(event.code))event.preventDefault();
   movementKeys.add(event.code);
   if(event.code==='KeyQ'&&!event.repeat)usePulse();
+  if(event.code==='KeyL'&&!event.repeat)toggleSuitLight();
   if(event.code==='KeyE'&&!event.repeat)interact();
   if(event.code==='KeyF'&&!event.repeat)attack();
   if(event.code==='Digit1'&&!event.repeat)setWeapon('crowbar');

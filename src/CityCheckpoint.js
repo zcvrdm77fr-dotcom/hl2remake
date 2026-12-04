@@ -20,7 +20,7 @@ function tube(parent,points,r,m){
 }
 
 export function gravityViewmodel(camera,materials){
-  const shell=steel.clone();shell.roughnessMap=materials.steel.roughnessMap;
+  const shell=steel.clone();shell.map=materials.steel.map;shell.color.setHex(0xa6b0ae);shell.roughnessMap=materials.steel.roughnessMap;
   shell.normalMap=materials.steel.normalMap;shell.normalScale.set(.27,.27);
   const woundCopper=copper.clone();woundCopper.roughnessMap=materials.steel.roughnessMap;
   const core=orange.clone();core.emissiveIntensity=.9;
@@ -41,7 +41,8 @@ export function gravityViewmodel(camera,materials){
   mesh(root,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(winding),144,.004,5,false),woundCopper,0,0,0);
   block(root,0,-.12,.13,.14,.12,.19,dark).rotation.x=.20;
   const glove=new THREE.MeshStandardMaterial({map:makeGoldSrcTexture('leather',1,1,4),color:0xab9987,roughness:.88});
-  const housing=new THREE.MeshStandardMaterial({color:0xad6b2d,roughness:.59,metalness:.45});
+  const housing=new THREE.MeshStandardMaterial({map:materials.steel.map,normalMap:materials.steel.normalMap,
+    normalScale:new THREE.Vector2(.29,.29),color:0xe2984d,roughnessMap:materials.steel.roughnessMap,roughness:.72,metalness:.32});
   // The welded side handle sits between the user's supporting hand and the hot coil.
   tube(root,[[-.085,-.055,-.13],[-.18,-.055,-.13],[-.18,-.005,.055],[-.095,.035,.075]],.021,steel);
   const palm=mesh(root,new THREE.SphereGeometry(1,16,12),glove,-.178,-.057,-.014);
@@ -56,18 +57,39 @@ export function gravityViewmodel(camera,materials){
   shroud.rotation.x=Math.PI/2;shroud.rotation.z=-.27;
   block(root,0,.10,.018,.12,.065,.13,dark);
   tube(root,[[.07,.08,.23],[.10,.18,.18],[.075,.19,.015],[.04,.105,-.015]],.015,steel);
-  const gauge=mesh(root,new THREE.CylinderGeometry(.040,.042,.022,20),steel,-.043,.12,.009);
-  gauge.rotation.x=.45;
-  const dial=mesh(gauge,new THREE.CircleGeometry(.033,24),new THREE.MeshBasicMaterial({color:0xe9d9a8}),0,.0111,0);
-  dial.rotation.x=-Math.PI/2;
-  const marks=new THREE.BufferGeometry(),ticks=[];
-  for(let i=0;i<11;i++){
-    const a=2.8-i*.25;for(const r of [.024,.029])ticks.push(r*Math.cos(a),r*Math.sin(a),.0011);
+  // The rear plate faces the operator. Its single instrument measures the load on the coil.
+  chamber(.253,.132,.022,shell);
+  mesh(root,new THREE.TorusGeometry(.117,.006,8,36),dark,0,0,.266);
+  const dialCase=mesh(root,new THREE.CylinderGeometry(.069,.075,.015,32),woundCopper,-.018,.027,.275);
+  dialCase.rotation.x=Math.PI/2;
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const g=canvas.getContext('2d');g.translate(128,128);
+  const paper=g.createRadialGradient(0,0,20,0,0,130);
+  paper.addColorStop(0,'#e1d7ad');paper.addColorStop(.83,'#d7cba3');paper.addColorStop(1,'#96896a');
+  g.fillStyle=paper;g.fillRect(-128,-128,256,256);
+  const gaugeAngle=value=>2.79-value*2.39;
+  g.strokeStyle='#9b4a30';g.lineWidth=7;g.beginPath();g.arc(0,0,94,-gaugeAngle(.78),-gaugeAngle(1));g.stroke();
+  g.lineWidth=2;g.fillStyle=g.strokeStyle='#37362b';g.textAlign='center';g.textBaseline='middle';
+  for(let i=0;i<=24;i++){
+    const a=gaugeAngle(i/24),dx=Math.cos(a),dy=-Math.sin(a),major=i%4===0;
+    g.beginPath();g.moveTo(100*dx,100*dy);g.lineTo((major?79:90)*dx,(major?79:90)*dy);g.stroke();
+    if(major){g.font='17px monospace';g.fillText(String(i/4),dx*66,dy*66)}
   }
-  marks.setAttribute('position',new THREE.Float32BufferAttribute(ticks,3));
-  dial.add(new THREE.LineSegments(marks,new THREE.LineBasicMaterial({color:0x433724})));
-  const needle=block(dial,0,0,.0018,.024,.0027,.001,dark);
-  needle.geometry.translate(.010,0,0);needle.rotation.z=2.8;
+  g.font='bold 15px sans-serif';g.fillText('FIELD LOAD',0,40);
+  const dialMap=new THREE.CanvasTexture(canvas);dialMap.colorSpace=THREE.SRGBColorSpace;
+  const dial=mesh(root,new THREE.CircleGeometry(.060,36),new THREE.MeshStandardMaterial({
+    map:dialMap,roughness:.54,emissive:0x362b18,emissiveIntensity:.23
+  }),-.018,.027,.284);
+  const needle=block(dial,0,0,.0018,.053,.0037,.001,dark);
+  needle.geometry.translate(.017,0,0);needle.rotation.z=2.8;
+  mesh(dial,new THREE.CircleGeometry(.006,14),woundCopper,0,0,.0027);
+  for(const a of [.39,2.38,4.24,5.08]){
+    const x=.104*Math.cos(a),y=.104*Math.sin(a);
+    const bolt=mesh(root,new THREE.CylinderGeometry(.010,.012,.007,6),shell,x,y,.270);
+    bolt.rotation.x=Math.PI/2;
+    const slot=block(root,x,y,.274,.012,.002,.001,dark);slot.rotation.z=a*.7;
+  }
+  for(const x of [-.04,-.020,0,.02,.04])block(root,x,-.074,.271,.010,.030,.003,dark);
   const prongs=new THREE.Group(),emitters=[];root.add(prongs);
   for(let i=0;i<3;i++){
     const fork=new THREE.Group();fork.rotation.z=i*Math.PI*2/3+.28;prongs.add(fork);

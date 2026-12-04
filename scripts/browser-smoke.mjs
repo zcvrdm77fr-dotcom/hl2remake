@@ -131,6 +131,12 @@ try {
         running=false;
         return [0,1.66,lower.tram.position.z,0,2.1,-337];
       };
+      window.currentLight=()=>suitLamp.beam.intensity;
+      window.checkSpill=()=>{
+        const water=world.lower.spills;
+        if(!water.disturb(-1,-184,elapsed)||water.disturb(5,-184,elapsed)||
+          water.disturb(-1,15,elapsed))throw Error('Footsteps missed the spill outline');
+      };
       window.captureAnnex = ([x,y,z,tx,ty,tz],includePreview) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
@@ -174,6 +180,10 @@ try {
   if (!game.hudActive || !game.startHidden || game.canvasCount !== 1) {
     throw new Error('Start-game transition did not activate the game HUD');
   }
+  await page.keyboard.press('KeyL');
+  if(await page.evaluate(()=>window.currentLight())!==0)throw Error('Suit light did not switch off');
+  await page.keyboard.press('KeyL');
+  if(await page.evaluate(()=>window.currentLight())<=0)throw Error('Suit light did not switch on');
   await page.keyboard.press('KeyQ');
   await page.waitForFunction(() => /[0-9]+ m/.test(document.getElementById('pulseState').textContent));
   await page.keyboard.press('Escape');
@@ -205,6 +215,7 @@ try {
   await page.evaluate(() => window.checkFreightFooting());
   await page.evaluate(() => window.checkScanner());
   await page.evaluate(() => window.checkWaterworks());
+  await page.evaluate(()=>window.checkSpill());
   const ride=await page.evaluate(()=>window.rideCanalTram(true));
   const ending=await page.evaluate(coords=>window.captureAnnex(coords,false),ride);
   await writeFile('artifacts/junction.jpg',Buffer.from(ending.jpg.split(',')[1],'base64'));
@@ -228,6 +239,8 @@ try {
   await tapControl(mobile.getByRole('button', { name: 'Start campaign' }));
   await mobile.waitForFunction(() => document.getElementById('hud').classList.contains('active'));
   await mobile.locator('#movePad').waitFor({ state: 'visible' });
+  await tapControl(mobile.getByRole('button',{name:'Suit light'}));
+  await mobile.waitForFunction(()=>document.getElementById('touchLight').getAttribute('aria-pressed')==='false');
   await tapControl(mobile.locator('#touchPulse'));
   await mobile.waitForFunction(() => document.getElementById('touchPulse').disabled);
   await tapControl(mobile.locator('#touchUse'));

@@ -7,7 +7,7 @@
   <meta name="description" content="An unofficial Half-Life 2 fan campaign. Escape City 17 as Gordon Freeman and help the Resistance intercept a Combine prisoner train.">
   <title>Half-Life 2: Remake — City 17</title>
   <link rel="icon" href="assets/lambda.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=station-2">
+  <link rel="stylesheet" href="style.css?v=field-kit-1">
   <script type="importmap">
     {
       "imports": {
@@ -47,6 +47,7 @@
         <div class="signal-line"><span class="pulse-key">Q</span><span id="pulseState">Pulse ready</span></div>
       </div>
       <div id="touchControls" aria-label="Touch controls">
+        <button id="touchLight" aria-label="Suit light" aria-pressed="true">Light</button>
         <button id="touchPause" aria-label="Pause game">Ⅱ</button>
         <div id="movePad" aria-label="Movement pad"><span></span></div>
         <div class="touch-actions">
@@ -82,7 +83,7 @@
         <details id="journal"><summary>Radio log <span id="logCount">0 / 2 records</span></summary><div id="radioLog"></div></details>
         <button id="resumeButton" class="primary-button">Resume</button>
         <button id="pauseQuitButton" class="secondary-button">Return to menu</button>
-        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · Q pulse · 1 crowbar · 2 pistol · 3 gravity gun · Esc resume</div>
+        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · L light · Q pulse · 1 crowbar · 2 pistol · 3 gravity gun · Esc resume</div>
         <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint. Use Swap to select the gravity gun. Pull grabs an object, Launch throws it, and Use drops it.</div>
       </div>
     </section>
@@ -116,6 +117,6 @@
       };
     })();
   </script>
-  <script type="module" src="src/main.js?v=junction-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
+  <script type="module" src="src/main.js?v=field-kit-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
 </body>
 </html>

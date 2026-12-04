@@ -24,6 +24,7 @@ Downstairs, recover the fuse, restart the canal pumps and reach the service tram
 | Pull or launch with gravity gun, swing crowbar or fire pistol | Left mouse or F |
 | Equip crowbar / 9 mm pistol / gravity gun | 1 / 2 / 3 |
 | Locate the objective and briefly stun nearby creatures | Q |
+| Toggle suit light | L |
 | Pause and read the radio log | Esc |
 
 On a touchscreen, use the left pad to move and swipe the scene to aim. Push the pad to the edge to sprint. **Swap** cycles available weapons. **Pull** picks up the object under the crosshair and becomes **Launch** while holding it. The pistol is in the goods yard.

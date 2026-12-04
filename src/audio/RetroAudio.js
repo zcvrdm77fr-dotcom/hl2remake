@@ -115,6 +115,17 @@ export class RetroAudio {
         this.tone(874,.21,'sine',.065*scale,-45,8000,pan);this.tone(1312,.19,'triangle',.043*scale,-75,8000,pan);break;
       case 'relay':
         this.noise(.045,.15*scale,1600,.8,100);this.tone(462,.19,'triangle',.074*scale,-125,4200,pan);break;
+      case 'lampSwitch':
+        this.noise(.028,.075,2150,1.05,450);break;
+      case 'wetStep':
+        this.noise(.13,.14*scale,2350,1.15,320);
+        this.tone(138,.081,'sine',.055*scale,-70,500);break;
+      case 'grateStep':
+        this.tone(410,.17,'triangle',.046*scale,-53,1600);
+        this.noise(.055,.105*scale,2050,1.5,130);break;
+      case 'crateStep':
+        this.tone(127,.12,'triangle',.074*scale,-56,650);
+        this.noise(.07,.08*scale,810,.8,100);break;
       case 'footstep':
         this.noise(.075, .105 * scale, 420, 1.1, 42); this.tone(91 + Math.random() * 18, .09, 'triangle', .045 * scale, -55, 240); this.noise(.035, .035 * scale, 1500, .5, 180); break;
       case 'crowbar':

@@ -121,8 +121,9 @@ export function gravityViewmodel(camera,materials){
   }};
 }
 
-function patrolScanner(hall){
-  const rig=new THREE.Group();rig.name='City Scanner';hall.add(rig);
+function patrolScanner(world){
+  const hall=world.worldGroup;
+  const rig=new THREE.Group();rig.name='City Scanner';rig.rotation.order='YXZ';hall.add(rig);
   const carapace=mesh(rig,new THREE.SphereGeometry(1,16,12),steel,0,0,0);carapace.scale.set(.36,.22,.33);
   block(rig,0,-.045,.22,.41,.19,.28,dark);
   const optic=mesh(rig,new THREE.CylinderGeometry(.114,.129,.15,18),copper,0,.03,.35);
@@ -135,13 +136,45 @@ function patrolScanner(hall){
     tube(rig,[[side*.23,.13,-.04],[side*.32,.27,-.20],[side*.27,.26,-.38]],.021,steel);
   }
   const lamp=new THREE.PointLight(0xffcb8b,4.0,4.8,2);lamp.position.set(0,-.15,.42);rig.add(lamp);
-  let blind=0;
-  return {rig,blind(){blind=2.2},update(dt,t,feet){
-    blind=Math.max(0,blind-dt);rig.visible=feet.z>-9;
-    if(!rig.visible)return;
-    rig.position.set(-1.6+Math.sin(t*.23)*2.65,2.52+.17*Math.sin(t*1.6),9.2+Math.cos(t*.17)*1.4);
-    rig.rotation.set(blind?.42:.06*Math.sin(t*1.4),Math.atan2(feet.x-rig.position.x,feet.z-rig.position.z),.075*Math.sin(t*1.1));
-    eye.visible=blind<=0;lamp.intensity=blind?0:3.1+Math.pow(Math.max(0,Math.sin(t*1.12)),18)*11;
+  const lensRing=mesh(rig,new THREE.TorusGeometry(.098,.012,8,24),copper,0,.03,.426);
+  const flashBulb=mesh(rig,new THREE.CircleGeometry(.051,16),new THREE.MeshStandardMaterial({
+    color:0xb8c3c0,emissive:0xffe6c6,emissiveIntensity:0,roughness:.22,metalness:.35
+  }),-.19,.07,.372);
+  const sight=new THREE.Ray(),bounds=new THREE.Box3(),hit=new THREE.Vector3(),face=new THREE.Vector3();
+  const calmFlash=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let disabled=0,focus=0,retreat=0,flash=0;
+  function canSee(distance){
+    if(distance>9.6)return false;
+    sight.origin.copy(rig.position);sight.direction.subVectors(face,rig.position).normalize();
+    return !world.colliders.some(c=>{
+      bounds.min.set(c.minX,c.minY,c.minZ);bounds.max.set(c.maxX,c.maxY,c.maxZ);
+      return sight.intersectBox(bounds,hit)&&hit.distanceToSquared(rig.position)<distance*distance;
+    });
+  }
+  return {rig,blind(){disabled=3.2;focus=0;flash=0},update(dt,t,feet){
+    disabled=Math.max(0,disabled-dt);retreat=Math.max(0,retreat-dt);flash=Math.max(0,flash-dt);
+    rig.visible=feet.z>-9;
+    if(!rig.visible){focus=0;return false}
+    const away=Math.sin(Math.PI*retreat/8);
+    rig.position.set(-1.6+Math.sin(t*.23)*2.65-away*3.1,2.52+.17*Math.sin(t*1.6)+away*.86,9.2+Math.cos(t*.17)*1.4-away*3.3);
+    face.copy(feet);face.y+=1.53;
+    const distance=face.distanceTo(rig.position);
+    const watching=!disabled&&!retreat&&canSee(distance);
+    const heading=watching?Math.atan2(face.x-rig.position.x,face.z-rig.position.z):.55+1.25*Math.sin(t*.53);
+    const turn=Math.atan2(Math.sin(heading-rig.rotation.y),Math.cos(heading-rig.rotation.y));
+    rig.rotation.y+=turn*(1-Math.exp(-dt*4));
+    const pitch=disabled?.46:watching?Math.asin((rig.position.y-face.y)/Math.max(.001,distance)):.06*Math.sin(t*1.4);
+    rig.rotation.x=THREE.MathUtils.damp(rig.rotation.x,pitch,5,dt);
+    rig.rotation.z=.075*Math.sin(t*1.1)+away*.15;
+    focus=watching&&Math.abs(turn)<.22?Math.min(1,focus+dt/.95):Math.max(0,focus-3*dt);
+    const captured=focus>=1;
+    if(captured){retreat=8;flash=.21;focus=0}
+    eye.visible=disabled===0;lensRing.scale.setScalar(1-focus*.27);
+    eye.position.z=.44+.028*focus;
+    const exposure=calmFlash?0:flash/.21;
+    flashBulb.material.emissiveIntensity=exposure*2.7;
+    lamp.intensity=disabled?0:2.1+focus*3.8+exposure*12;
+    return captured;
   }};
 }
 
@@ -213,7 +246,7 @@ export function installCheckpoint(world){
   };
   logo(5.99,2.15,-10,-Math.PI/2,1.30);logo(-5.77,1.85,-23,Math.PI/2,1.5);
   for(const [x,z] of [[-2.8,18],[3.3,-7],[-4.8,-42]])freightCrate(world,x,z);
-  const scanner=patrolScanner(hall);
+  const scanner=patrolScanner(world);
   const field={screen,plug,scanner,active:true,disable(){
     if(!field.active)return;
     field.active=false;screen.visible=false;seal.minY=7;seal.maxY=8;plug.anchored=false;

@@ -1,4 +1,4 @@
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=siding-3';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=waterworks-1';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
 import { buildRailYard } from './graphics/RailYard.js?v=siding-3';
 import { buildNightLine } from './NightLine.js?v=station-2';
@@ -11,10 +11,10 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=siding-3';
 import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=siding-3';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=siding-3';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=waterworks-1';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=station-2';
 import { STORY, OBJECTIVES } from './story.js?v=station-2';
-import { RetroAudio } from './audio/RetroAudio.js?v=siding-3';
+import { RetroAudio } from './audio/RetroAudio.js?v=waterworks-1';
 
 const audio = new RetroAudio();
 const coarsePointer=matchMedia('(pointer:coarse)');
@@ -89,11 +89,14 @@ const physics = new SourceMovement(camera, world.colliders);
 const weapon = makeCrowbar(camera);
 const pistol = makePistol(camera);
 const manipulator=gravityViewmodel(camera,world.mats);
-const carry=gravityCarry(world,camera,physics,(prop,speed)=>{
-  const distance=prop.root.position.distanceTo(camera.position);if(distance>=22)return;
-  const dx=prop.root.position.x-camera.position.x,dz=prop.root.position.z-camera.position.z;
+function soundAt(name,position,level,range){
+  const distance=position.distanceTo(camera.position);if(distance>=range)return;
+  const dx=position.x-camera.position.x,dz=position.z-camera.position.z;
   const pan=THREE.MathUtils.clamp((dx*Math.cos(camera.rotation.y)-dz*Math.sin(camera.rotation.y))/Math.max(1,distance),-.9,.9);
-  audio.play(prop.kind==='crate'?'woodFall':'metalFall',Math.min(1.35,speed*.13)*(1-distance/22),pan);
+  audio.play(name,level*(1-distance/range),pan);
+}
+const carry=gravityCarry(world,camera,physics,(prop,speed)=>{
+  soundAt(prop.kind==='crate'?'woodFall':'metalFall',prop.root.position,Math.min(1.35,speed*.13),22);
 });
 pistol.root.visible = false;
 const raycaster = new THREE.Raycaster();
@@ -160,7 +163,7 @@ function restoreCheckpoint(c){
   world.lower.medkit.visible=c.usedMedkit!==true;
   world.lower.recorder.visible=!journal.has('freightLog');world.lower.shaftRecorder.visible=!journal.has('shaftLog');
   if(lowerChapterStarted)openLiftCar(world);
-  if(stage===9){activatePumps(world.lower,world);closePressureValve(world.lower,world)}
+  if(stage===9){activatePumps(world.lower,world);closePressureValve(world.lower,world,true)}
   animateSector(world,2,elapsed);
   const spawn={4:[0,0,-85],5:[0,0,-119],7:[9,0,-178],9:[0,0,-247]}[stage];
   physics.reset(new THREE.Vector3(...spawn));camera.rotation.set(0,0,0);
@@ -661,7 +664,8 @@ $('touchPulse').onclick=usePulse;
 function update(dt) {
   elapsed+=dt;
   updateYard(elapsed,physics.feet);
-  world.checkpointField.scanner.update(dt,elapsed,physics.feet);
+  const scanner=world.checkpointField.scanner;
+  if(scanner.update(dt,elapsed,physics.feet))soundAt('scannerShutter',scanner.rig.position,1,16);
   if(!heardLobbyRing && stage<=1 && elapsed>9 && subtitleClock<=0 && physics.feet.z>0 && !journal.has('nightCall')){
     heardLobbyRing=true;toast('[Telephone ringing by the west window]',4);
   }

@@ -87,6 +87,34 @@ try {
         for(let i=0;i<80;i++)physics.update(1/60,forward,{right:0,forward:1},false,false);
         if(!physics.grounded||physics.feet.y!==0)throw Error('Remained on crate after walking off');
       };
+      window.checkScanner=()=>{
+        const scanner=world.checkpointField.scanner,feet=new THREE.Vector3(-1.6,0,14.4);
+        const wall={minX:-4,maxX:1,minY:0,maxY:4,minZ:12,maxZ:12.4};
+        const observe=frames=>{
+          let count=0;
+          for(let i=0;i<frames;i++)if(scanner.update(1/60,0,feet))count++;
+          return count;
+        };
+        scanner.blind();world.colliders.push(wall);
+        if(observe(390))throw Error('Scanner photographed Gordon through cover');
+        world.colliders.pop();
+        if(observe(32))throw Error('Scanner skipped focusing');
+        scanner.blind();
+        if(observe(180)||observe(110)!==1||observe(240))throw Error('Scanner interruption, exposure or retreat failed');
+      };
+      window.checkWaterworks=()=>{
+        const lower=world.lower,initial=lower.sump.water.position.y;
+        activatePumps(lower,world);
+        for(let i=0;i<120;i++)animateChapterTwo(lower,1/60,i/60);
+        if(lower.sump.water.position.y>=initial-.1||lower.pressure<6||!physics.blocked(0,-241))throw Error('Pump did not draw down or pressurize with gate shut');
+        closePressureValve(lower,world);
+        animateChapterTwo(lower,.4,2.4);
+        if(!physics.blocked(0,-241)||lower.sluiceCollider.minY<=0)throw Error('Sluice opened instantly or failed to start');
+        for(let i=0;i<240;i++)animateChapterTwo(lower,1/60,2.4+i/60);
+        if(physics.blocked(0,-241)||lower.pressure>1.5||Math.abs(lower.sluice.position.y-2.25-lower.sluiceCollider.minY)>.001)throw Error('Sluice clearance or line pressure is wrong');
+        closePressureValve(lower,world,true);
+        if(lower.drained!==1||lower.gateTravel!==1||physics.blocked(0,-241))throw Error('Tram checkpoint restored a closed sluice');
+      };
       window.captureAnnex = ([x,y,z,tx,ty,tz],includePreview) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
@@ -147,7 +175,8 @@ try {
     security: [6,1.66,18,11,1.3,14],
     siding: [-9.5,1.66,20,-20,2,14],
     laboratory: [4,1.66,-44,0,2,-58],
-    freight: [-2,1.66,-158,1,1.7,-178]
+    freight: [-2,1.66,-158,1,1.7,-178],
+    pump: [2.4,1.83,-203.8,5.3,.74,-208]
   };
   for (const [name,view] of Object.entries(views)) {
     const frame=await page.evaluate(([coords,preview])=>window.captureAnnex(coords,preview),[view,name==='reception']);
@@ -157,7 +186,9 @@ try {
   await page.evaluate(() => window.answerLobbyPhone());
   await page.evaluate(() => window.checkCombineField());
   await page.evaluate(() => window.checkFreightFooting());
-  console.log('Verified the Combine field, gravity gun, Resistance telephone, five material sets, eight prop models and five in-game camera positions.');
+  await page.evaluate(() => window.checkScanner());
+  await page.evaluate(() => window.checkWaterworks());
+  console.log('Verified the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and six in-game camera positions.');
   // The headless GPU gets one game at a time, just as on a player's device.
   await browser.close();
   browser=await chromium.launch(launchOptions);

@@ -1,3 +1,4 @@
+import { buildPumpSump, pressureDial } from './graphics/PumpSump.js';
 import { freightDrum } from './graphics/FreightProps.js';
 import { stationSign as sign } from './graphics/StationSigns.js';
 import { metreUV } from './graphics/IndustrialSurfaces.js';
@@ -295,13 +296,18 @@ export function buildChapterTwo(world,scene){
   }
   const pumpConsole=terminal(world,9.3,-216,"pump","START COOLANT PUMPS");
   const valve=valveWheel(world,-8.8,-224);
-  const pressurePipe=rod(g,[-10.4,2.2,-224],[-2.2,2.2,-224],.22,m.lightSteel,10);
-  const pipeJoint=cylinder(g,-2.25,2.2,-224,.42,.42,.42,m.amber,10,Math.PI/2);
+  const sump=buildPumpSump(world);
+  const gaugeMount=new THREE.Group();gaugeMount.position.set(-7.82,2.54,-223.72);g.add(gaugeMount);
+  const setPressure=pressureDial(gaugeMount,m.steel,m.dark);setPressure(0);
+  rod(g,[-7.82,2.24,-223.72],[-7.82,2.15,-224],.07,m.steel,10);
+  rod(g,[-10.4,2.2,-224],[-2.2,2.2,-224],.22,m.lightSteel,10);
+  cylinder(g,-2.25,2.2,-224,.42,.42,.42,m.amber,10,Math.PI/2);
   box(g,-2.25,1.95,-224,.65,.12,.65,m.dark);
   for(const z of [-206,-218,-230])lamp(world,scene,0,z,0xd0d6a4);
   // A coolant sluice divides the pump chamber from the tram approach.
   const sluice=box(g,0,2.25,-241,23.6,4.5,.4,m.steel);
-  for(let i=0;i<9;i++)box(g,-4.6+i*1.15,2.25,-240.75,.045,4.0,.05,m.dark,false);
+  for(let i=0;i<15;i++)box(sluice,-11.2+i*1.6,0,.22,.07,4.32,.08,m.dark,false);
+  for(const y of [-1.85,-.7,.7,1.85])box(sluice,0,y,.225,23.3,.09,.07,m.lightSteel,false);
   const sluiceCollider=boundsCollider(0,-241,23.7,.55,0,4.6);world.colliders.push(sluiceCollider);
 
   // Tram hall and a battered electric service car.
@@ -340,7 +346,7 @@ export function buildChapterTwo(world,scene){
   const red=new THREE.PointLight(0xff4937,0,13);red.position.set(0,3.8,-258);scene.add(red);
   const green=new THREE.PointLight(0x80c6a2,.2,8);green.position.set(0,2.6,-276);scene.add(green);
   const lower={uplink,fuse,pistolPickup,ammoPickups,medkit,recorder,shaftRecorder,steamClouds,steamZones,pumpConsole,valve,tramConsole,tram,tramCollider,sluice,sluiceCollider,exitGate,exitCollider,
-    pumpOn:false,valveClosed:false,tramRunning:false,red,green,elapsed:0};
+    sump,setPressure,drained:0,gateTravel:0,pressure:0,pumpOn:false,valveClosed:false,tramRunning:false,red,green,elapsed:0};
   return lower;
 }
 
@@ -351,13 +357,20 @@ export function activatePumps(lower,world){
   lower.red.intensity=1.1;
   for(const prop of world.physicsProps) prop.velocity.multiplyScalar(.25);
 }
-export function closePressureValve(lower,world){
+function setSluiceTravel(lower,progress){
+  lower.gateTravel=progress;
+  const travel=progress*progress*(3-2*progress)*4.65;
+  lower.sluice.position.y=2.25+travel;
+  lower.sluiceCollider.minY=travel;lower.sluiceCollider.maxY=travel+4.5;
+  lower.valve.userData.wheel.rotation.z=2*Math.PI*1.25*Math.min(1,progress*2.7);
+}
+export function closePressureValve(lower,world,restored=false){
   lower.valveClosed=true;
-  lower.valve.userData.wheel.rotation.z=Math.PI/2;
   lower.valve.userData.statusLight.material=world.mats.cyanGlow;
-  lower.sluice.material=world.mats.dark;
-  lower.sluice.position.y=4.85;
-  lower.sluiceCollider.minY=4.8;lower.sluiceCollider.maxY=9.3;
+  if(restored){
+    lower.drained=1;lower.pressure=1.4;lower.setPressure(1.4);
+    lower.sump.update(0,1,false);setSluiceTravel(lower,1);
+  }
 }
 export function startTram(lower,world){
   lower.tramRunning=true;
@@ -367,6 +380,14 @@ export function startTram(lower,world){
 }
 export function animateChapterTwo(lower,dt,elapsed){
   lower.elapsed+=dt;
+  if(lower.pumpOn){
+    lower.drained=Math.min(1,lower.drained+dt/10);
+    const target=lower.valveClosed?1.4:7.8+.28*Math.sin(elapsed*3.1);
+    lower.pressure=THREE.MathUtils.damp(lower.pressure,target,1.25,dt);
+    lower.setPressure(lower.pressure);
+    if(lower.valveClosed&&lower.gateTravel<1)setSluiceTravel(lower,Math.min(1,lower.gateTravel+dt/3.5));
+  }
+  lower.sump.update(elapsed,lower.drained,lower.pumpOn&&!lower.valveClosed);
   lower.red.intensity=lower.pumpOn?(0.3+Math.max(0,Math.sin(elapsed*6))*.7):0.05;
   lower.green.intensity=.22+Math.sin(elapsed*2.1)*.08;
   for(const cloud of lower.steamClouds){

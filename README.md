@@ -6,11 +6,11 @@ An unofficial, two-chapter Half-Life 2 fan campaign built for the browser. Play 
 
 ## From the station to the canals
 
-At City 17 station, find the transit pass on the ticket desk underneath the clock. A City Scanner circles the concourse. Beyond the checkpoint, a cable runs from a blue Combine field to an orange power cell. Use the gravity gun to pull it free. The gravity gun can lift the power cell, freight cases and steel drums. The needle rises with the load. Heavy cases travel a shorter distance, and you can jump onto a case and use it as a step.
+At City 17 station, find the transit pass on the ticket desk underneath the clock. A City Scanner circles the concourse. Step behind cover or pulse the suit while it focuses to interrupt its photograph. Beyond the checkpoint, a cable runs from a blue Combine field to an orange power cell. Use the gravity gun to pull it free. The gravity gun can lift the power cell, freight cases and steel drums. The needle rises with the load. Heavy cases travel a shorter distance, and you can jump onto a case and use it as a step.
 
 The orange phone by the west windows connects to Barney. Answering links the confiscation lab speaker to your suit and gives you a way to draw the zombie away while you restart the freight lift.
 
-Downstairs, recover the fuse, restart the canal pumps and reach the service tram. You can leave as soon as the track opens. To intercept the prisoner transport, find the transfer order at the lift shaft and the wagon list at the west freight desk. Send both from the dispatch terminal before boarding.
+Downstairs, recover the fuse, restart the canal pumps and reach the service tram. Watch the settling tank empty through the grating. Closing the hand valve takes the pressure off the main and raises the sluice. You can leave as soon as the track opens. To intercept the prisoner transport, find the transfer order at the lift shaft and the wagon list at the west freight desk. Send both from the dispatch terminal before boarding.
 
 ## Controls
 

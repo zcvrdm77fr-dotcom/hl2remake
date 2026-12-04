@@ -98,6 +98,13 @@ export class RetroAudio {
         this.tone(138,.24,'sine',.075*scale,490);this.noise(.09,.052*scale,1800,.9,340);break;
       case 'gravLaunch':
         this.tone(540,.25,'sawtooth',.09*scale,-465,1500);this.noise(.19,.17*scale,1800,1.3,100);break;
+      case 'woodFall':
+        this.tone(113,.12,'triangle',.13*scale,-56,950,pan);
+        this.noise(.061,.093*scale,930,.7,110);break;
+      case 'metalFall':
+        this.tone(305,.22,'triangle',.060*scale,-52,2050,pan);
+        this.tone(563,.31,'sine',.041*scale,-91,2000,pan);
+        this.noise(.058,.115*scale,2600,.76,160);break;
       case 'railJoint':
         this.tone(88,.13,'triangle',.065*scale,-29,360,pan);
         this.tone(177,.09,'sine',.032*scale,-47,1200,pan);break;

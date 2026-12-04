@@ -74,17 +74,25 @@ export class SourceMovement {
     this.velocity.z += direction.z * amount;
   }
 
+  overlaps(c,x,z) {
+    const dx=x-THREE.MathUtils.clamp(x,c.minX,c.maxX);
+    const dz=z-THREE.MathUtils.clamp(z,c.minZ,c.maxZ);
+    return dx*dx+dz*dz<this.radius*this.radius;
+  }
+
+  supportBelow(y) {
+    let top=0;
+    for(const c of this.colliders){
+      if(c.maxY>top && c.maxY<=y+.001 && this.overlaps(c,this.feet.x,this.feet.z))top=c.maxY;
+    }
+    return top;
+  }
+
   blocked(x, z) {
     if (x < -18.2 || x > 18.2 || z < -340 || z > 39) return true;
     for (const c of this.colliders) {
-      const minY = c.minY ?? 0;
-      const maxY = c.maxY ?? 4.8;
-      if (this.feet.y + this.height <= minY || this.feet.y >= maxY) continue;
-      const nearX = THREE.MathUtils.clamp(x, c.minX, c.maxX);
-      const nearZ = THREE.MathUtils.clamp(z, c.minZ, c.maxZ);
-      const dx = x - nearX;
-      const dz = z - nearZ;
-      if (dx * dx + dz * dz < this.radius * this.radius) return true;
+      if (this.feet.y + this.height <= c.minY || this.feet.y >= c.maxY-.001) continue;
+      if (this.overlaps(c,x,z))return true;
     }
     return false;
   }
@@ -110,6 +118,7 @@ export class SourceMovement {
     this.forward.normalize();
     this.right.crossVectors(this.forward, this.up).normalize();
 
+    if(this.grounded && this.feet.y>0 && this.supportBelow(this.feet.y)<this.feet.y-.002)this.grounded=false;
     this.wish.set(0, 0, 0);
     if (this.grounded) {
       // Ground movement uses the full WASD input.
@@ -164,18 +173,19 @@ export class SourceMovement {
       this.velocity.y -= this.gravity * gravityScale * dt;
       const nextY = this.feet.y + this.velocity.y * dt;
       let ceiling = Infinity;
+      const floor=this.velocity.y<=0?this.supportBelow(previousY):0;
       if (this.velocity.y > 0) {
         for (const c of this.colliders) {
-          if (this.feet.x + this.radius <= c.minX || this.feet.x - this.radius >= c.maxX) continue;
-          if (this.feet.z + this.radius <= c.minZ || this.feet.z - this.radius >= c.maxZ) continue;
-          if (c.minY > previousY + this.height && c.minY < nextY + this.height) ceiling = Math.min(ceiling, c.minY);
+          if(c.minY>=previousY+this.height-.001 && c.minY<nextY+this.height && this.overlaps(c,this.feet.x,this.feet.z)){
+            ceiling=Math.min(ceiling,c.minY);
+          }
         }
       }
       if (ceiling < Infinity) {
         this.feet.y = ceiling - this.height;
         this.velocity.y = 0;
-      } else if (nextY <= 0) {
-        this.feet.y = 0;
+      } else if (this.velocity.y<=0 && nextY <= floor) {
+        this.feet.y = floor;
         this.grounded = true;
         this.coyoteTimer = this.coyoteDuration;
         this.lastLandingSpeed = Math.abs(this.velocity.y);

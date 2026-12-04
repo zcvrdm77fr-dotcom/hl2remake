@@ -1,3 +1,4 @@
+import { freightDrum } from './graphics/FreightProps.js';
 import { stationSign as sign } from './graphics/StationSigns.js';
 import { metreUV } from './graphics/IndustrialSurfaces.js';
 import * as THREE from 'three';
@@ -119,20 +120,6 @@ function pickupToken(world,x,z,kind,label,color=0xd59b4e){
   const halo=new THREE.PointLight(color,.4,2.6);halo.position.set(0,.55,0);root.add(halo);
   root.userData.kind=kind;root.userData.label=label;world.interactables.push(root);return root;
 }
-function movableDrum(world,x,z){
-  const m=world.mats,root=new THREE.Group();root.position.set(x,0,z);world.worldGroup.add(root);
-  cylinder(root,0,.56,0,.43,.43,1.12,m.brick,10);
-  cylinder(root,0,1.13,0,.39,.39,.07,m.dark,10);
-  for(const y of [.22,.86]){
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.435,.035,4,12),m.lightSteel);
-    ring.rotation.x=Math.PI/2;ring.position.y=y;root.add(ring);
-  }
-  box(root,0,.03,0,.78,.05,.78,m.dark,false,false);
-  const c=boundsCollider(x,z,.92,.92,0,1.16);world.colliders.push(c);
-  const prop={root,velocity:new THREE.Vector3(),radius:.48,collider:c,mass:1.1,kind:"drum"};
-  root.userData.physicsProp=prop;
-  world.physicsProps.push(prop);return prop;
-}
 function workerCorpse(world,x,z){
   const g=world.worldGroup,m=world.mats,root=new THREE.Group();root.position.set(x,0,z);root.rotation.y=-.72;g.add(root);
   const coat=m.cloth;
@@ -251,8 +238,8 @@ export function buildChapterTwo(world,scene){
   staticCrate(world,11,-182,1.75,1.7);
   staticCrate(world,13,-185,1.35,1.3);
   staticCrate(world,-13,-185,1.5,1.45);
-  movableDrum(world,-4.7,-184);
-  movableDrum(world,5.6,-167);
+  freightDrum(world,-4.7,-184);
+  freightDrum(world,5.6,-167);
   // A broken, glossy edge reads as water as the player walks past.
   const puddleMat=new THREE.MeshStandardMaterial({color:0x425652,roughness:.13,metalness:.42,transparent:true,opacity:.72,depthWrite:false});
   for(const [x,z,w,d] of [[-1,-184,8,5],[8,-177,3.5,2.4],[-8,-165,2.8,1.8]]){

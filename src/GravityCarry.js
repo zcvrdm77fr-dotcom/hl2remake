@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function gravityCarry(world,camera){
+export function gravityCarry(world,camera,player,onImpact){
   const raycaster=new THREE.Raycaster(),centre=new THREE.Vector2(),box=new THREE.Box3();
   const point=new THREE.Vector3(),goal=new THREE.Vector3(),toward=new THREE.Vector3();
   let held=null;
@@ -30,6 +30,10 @@ export function gravityCarry(world,camera){
   }
   function free(p,x,y,z){
     if(y<0||y+p.height>4.65)return false;
+    if(y+p.height>player.feet.y+.01 && y<player.feet.y+player.height){
+      const dx=player.feet.x-x,dz=player.feet.z-z;
+      if(dx*dx+dz*dz<(player.radius+p.radius)**2)return false;
+    }
     return !world.colliders.some(c=>{
       if(c===p.collider||y>=c.maxY-.001||y+p.height<=c.minY+.001)return false;
       const dx=x-THREE.MathUtils.clamp(x,c.minX,c.maxX),dz=z-THREE.MathUtils.clamp(z,c.minZ,c.maxZ);
@@ -40,7 +44,7 @@ export function gravityCarry(world,camera){
     if(!held)return false;
     const p=held;held=null;p.carried=false;p.launched=launch;
     p.velocity.set(0,0,0);
-    if(launch)p.velocity.copy(camera.getWorldDirection(toward)).multiplyScalar(15);
+    if(launch)p.velocity.copy(camera.getWorldDirection(toward)).multiplyScalar(15/Math.sqrt(p.mass));
     return true;
   }
   function grab(p){
@@ -52,6 +56,8 @@ export function gravityCarry(world,camera){
     for(const p of world.physicsProps){
       if(p.anchored)continue;
       const pos=p.root.position,v=p.velocity;
+      p.impactCooldown=Math.max(0,(p.impactCooldown||0)-dt);
+      let impact=0;
       if(p===held){
         const direction=camera.getWorldDirection(toward);
         goal.copy(camera.position).addScaledVector(direction,2.38);goal.y=THREE.MathUtils.clamp(goal.y-p.height*.5,0,4.63-p.height);
@@ -64,10 +70,10 @@ export function gravityCarry(world,camera){
       const steps=Math.max(1,Math.ceil(v.length()*dt/.15)),step=dt/steps;
       for(let n=0;n<steps;n++){
         const nextY=THREE.MathUtils.clamp(pos.y+v.y*step,0,4.65-p.height);
-        if(free(p,pos.x,nextY,pos.z)){pos.y=nextY;if((nextY===0&&v.y<0)||(nextY>=4.65-p.height&&v.y>0))v.y=0}
-        else v.y=0;
-        if(free(p,pos.x+v.x*step,pos.y,pos.z))pos.x+=v.x*step;else v.x=0;
-        if(free(p,pos.x,pos.y,pos.z+v.z*step))pos.z+=v.z*step;else v.z=0;
+        if(free(p,pos.x,nextY,pos.z)){pos.y=nextY;if((nextY===0&&v.y<0)||(nextY>=4.65-p.height&&v.y>0)){impact=Math.max(impact,Math.abs(v.y));v.y=0}}
+        else{impact=Math.max(impact,Math.abs(v.y));v.y=0}
+        if(free(p,pos.x+v.x*step,pos.y,pos.z))pos.x+=v.x*step;else{impact=Math.max(impact,Math.abs(v.x));v.x=0}
+        if(free(p,pos.x,pos.y,pos.z+v.z*step))pos.z+=v.z*step;else{impact=Math.max(impact,Math.abs(v.z));v.z=0}
         if(p.launched && v.lengthSq()>12){
           for(const e of enemies){
             if(!e.alive)continue;
@@ -78,6 +84,7 @@ export function gravityCarry(world,camera){
           }
         }
       }
+      if(impact>2 && p!==held && !p.impactCooldown){onImpact?.(p,impact);p.impactCooldown=.16}
       sync(p);
       if(p===held && pos.distanceTo(camera.position)>10)release();
     }

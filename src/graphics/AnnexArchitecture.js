@@ -76,17 +76,6 @@ function floorDressing(group) {
     [0,-57.3,9.6,9.6],[-8,-172,3.2,2.2],[13.2,-183,3.2,2.2],[-12.6,-48,2.7,3.5],[10.7,-63,2.7,3.5]]){
     decal(group,shadow,x,z,w,d,.86);
   }
-  const day=paintedCanvas(512,512,g=>{
-    g.filter='blur(8px)';
-    const fade=g.createLinearGradient(0,0,0,512);
-    fade.addColorStop(0,'rgba(157,202,230,.49)');fade.addColorStop(1,'rgba(175,214,237,0)');
-    g.fillStyle=fade;
-    for(let i=0;i<3;i++){
-      const x=12+i*116;
-      g.beginPath();g.moveTo(x,8);g.lineTo(x+103,8);g.lineTo(x+230,503);g.lineTo(x+127,503);g.fill();
-    }
-  });
-  decal(group,day,-8.1,6.3,12.6,15.5,.82,THREE.AdditiveBlending,-.051);
   const sole=paintedCanvas(64,160,g=>{
     g.fillStyle='rgba(53,45,34,.68)';
     g.beginPath();g.ellipse(32,52,21,43,-.14,0,Math.PI*2);g.fill();

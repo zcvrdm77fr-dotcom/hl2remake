@@ -1,20 +1,20 @@
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js';
-import { gravityCarry } from './GravityCarry.js';
-import { buildRailYard } from './graphics/RailYard.js?v=station-2';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=siding-3';
+import { gravityCarry } from './GravityCarry.js?v=siding-3';
+import { buildRailYard } from './graphics/RailYard.js?v=siding-3';
 import { buildNightLine } from './NightLine.js?v=station-2';
-import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=station-2';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=siding-3';
 import { poolFixtures } from './fixture-lights.js';
 import { dressAnnex } from './annex-art.js?v=station-2';
 import { buildPulse } from './resonance.js?v=station-2';
 import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { SourceMovement } from './physics.js?v=campaign-6';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=station-2';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=station-2';
+import { SourceMovement } from './physics.js?v=siding-3';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=siding-3';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=siding-3';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=station-2';
 import { STORY, OBJECTIVES } from './story.js?v=station-2';
-import { RetroAudio } from './audio/RetroAudio.js?v=station-2';
+import { RetroAudio } from './audio/RetroAudio.js?v=siding-3';
 
 const audio = new RetroAudio();
 const coarsePointer=matchMedia('(pointer:coarse)');
@@ -88,8 +88,13 @@ controls.pointerSpeed = 0.82;
 const physics = new SourceMovement(camera, world.colliders);
 const weapon = makeCrowbar(camera);
 const pistol = makePistol(camera);
-const manipulator=gravityViewmodel(camera);
-const carry=gravityCarry(world,camera);
+const manipulator=gravityViewmodel(camera,world.mats);
+const carry=gravityCarry(world,camera,physics,(prop,speed)=>{
+  const distance=prop.root.position.distanceTo(camera.position);if(distance>=22)return;
+  const dx=prop.root.position.x-camera.position.x,dz=prop.root.position.z-camera.position.z;
+  const pan=THREE.MathUtils.clamp((dx*Math.cos(camera.rotation.y)-dz*Math.sin(camera.rotation.y))/Math.max(1,distance),-.9,.9);
+  audio.play(prop.kind==='crate'?'woodFall':'metalFall',Math.min(1.35,speed*.13)*(1-distance/22),pan);
+});
 pistol.root.visible = false;
 const raycaster = new THREE.Raycaster();
 const screenCenter = new THREE.Vector2(0, 0);
@@ -608,7 +613,7 @@ function resumeGame() {
 function pushPropsFromPlayer(dt){
   if(!physics.wish.lengthSq())return;
   for(const prop of world.physicsProps){
-    if(prop.carried||prop.anchored||prop.root.position.y>physics.feet.y+1.6)continue;
+    if(prop.carried||prop.anchored||prop.collider.maxY<=physics.feet.y+.01||prop.root.position.y>physics.feet.y+1.6)continue;
     const dx=prop.root.position.x-physics.feet.x,dz=prop.root.position.z-physics.feet.z;
     const distance=Math.hypot(dx,dz),reach=physics.radius+prop.radius+.18;
     if(distance>reach||distance<.001)continue;

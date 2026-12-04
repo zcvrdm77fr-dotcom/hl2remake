@@ -77,6 +77,16 @@ try {
         if(zombie.health!==healthBefore-3||!zombie.stun)throw Error('Launched cell did not strike the zombie once');
         running=false;
       };
+      window.checkFreightFooting=()=>{
+        const crate=world.physicsProps.find(p=>p.kind==='crate'&&p.root.position.z===18);
+        const x=crate.root.position.x,z=crate.root.position.z;
+        physics.reset(new THREE.Vector3(x,1.6,z));
+        const forward=new THREE.Vector3(0,0,-1);
+        for(let i=0;i<80;i++)physics.update(1/60,forward,{right:0,forward:0},false,false);
+        if(!physics.grounded||Math.abs(physics.feet.y-crate.collider.maxY)>.002)throw Error('Fell through freight crate');
+        for(let i=0;i<80;i++)physics.update(1/60,forward,{right:0,forward:1},false,false);
+        if(!physics.grounded||physics.feet.y!==0)throw Error('Remained on crate after walking off');
+      };
       window.captureAnnex = ([x,y,z,tx,ty,tz],includePreview) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
@@ -146,6 +156,7 @@ try {
   }
   await page.evaluate(() => window.answerLobbyPhone());
   await page.evaluate(() => window.checkCombineField());
+  await page.evaluate(() => window.checkFreightFooting());
   console.log('Verified the Combine field, gravity gun, Resistance telephone, five material sets, eight prop models and five in-game camera positions.');
   // The headless GPU gets one game at a time, just as on a player's device.
   await browser.close();

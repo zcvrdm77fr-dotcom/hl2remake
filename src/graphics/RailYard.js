@@ -1,3 +1,4 @@
+import { lightArrivalsFloor } from './WindowLight.js';
 import * as THREE from 'three';
 import { metreUV } from './IndustrialSurfaces.js';
 
@@ -35,6 +36,7 @@ function glassMap(){
 }
 
 export function buildRailYard(world,scene){
+  const windowWagons=lightArrivalsFloor(world.arrivalsFloor);
   const yard=new THREE.Group();yard.name='west-siding';scene.add(yard);
   const loader=new THREE.TextureLoader();
   const skyMap=loader.load('assets/yard-horizon.webp');skyMap.colorSpace=THREE.SRGBColorSpace;
@@ -179,6 +181,7 @@ export function buildRailYard(world,scene){
     yard.visible=feet.z>-13 && feet.z<38;
     if(!yard.visible)return;
     wagons.position.z=10+(time*.95)%9.4;
+    windowWagons.value=wagons.position.z;
     rainTime.value=time;
   };
 }

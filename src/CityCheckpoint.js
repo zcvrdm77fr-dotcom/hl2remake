@@ -1,3 +1,4 @@
+import { looseProp, freightCrate } from './graphics/FreightProps.js';
 import * as THREE from 'three';
 import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=art-2';
 
@@ -18,15 +19,26 @@ function tube(parent,points,r,m){
   return mesh(parent,new THREE.TubeGeometry(curve,22,r,8,false),m,0,0,0);
 }
 
-export function gravityViewmodel(camera){
+export function gravityViewmodel(camera,materials){
+  const shell=steel.clone();shell.roughnessMap=materials.steel.roughnessMap;
+  shell.normalMap=materials.steel.normalMap;shell.normalScale.set(.27,.27);
+  const woundCopper=copper.clone();woundCopper.roughnessMap=materials.steel.roughnessMap;
+  const core=orange.clone();core.emissiveIntensity=.9;
+  const tips=orange.clone();tips.emissiveIntensity=.7;
   const root=new THREE.Group();root.name='Zero Point Energy Field Manipulator';camera.add(root);
   root.position.set(.34,-.28,-.72);root.rotation.set(.035,.23,-.055);
   const chamber=(z,r,length,mat)=>{
     const part=mesh(root,new THREE.CylinderGeometry(r,r,length,24),mat,0,0,z);
     part.rotation.x=Math.PI/2;return part;
   };
-  chamber(.13,.129,.26,dark);chamber(-.04,.134,.18,copper);chamber(-.18,.107,.18,orange);
-  for(const z of [-.30,-.25,-.20,-.15,-.10,.02,.22])chamber(z,.143,.024,steel);
+  chamber(.13,.129,.26,dark);chamber(-.04,.134,.18,woundCopper);chamber(-.18,.107,.18,core);
+  for(const z of [-.30,-.25,-.20,-.15,-.10,.02,.22])chamber(z,.143,.018,shell);
+  const winding=[];
+  for(let i=0;i<=120;i++){
+    const t=i/120,a=t*Math.PI*14;
+    winding.push(new THREE.Vector3(.137*Math.cos(a),.137*Math.sin(a),.012-.107*t));
+  }
+  mesh(root,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(winding),144,.004,5,false),woundCopper,0,0,0);
   block(root,0,-.12,.13,.14,.12,.19,dark).rotation.x=.20;
   const glove=new THREE.MeshStandardMaterial({map:makeGoldSrcTexture('leather',1,1,4),color:0xab9987,roughness:.88});
   const housing=new THREE.MeshStandardMaterial({color:0xad6b2d,roughness:.59,metalness:.45});
@@ -48,8 +60,15 @@ export function gravityViewmodel(camera){
   gauge.rotation.x=.45;
   const dial=mesh(gauge,new THREE.CircleGeometry(.033,24),new THREE.MeshBasicMaterial({color:0xe9d9a8}),0,.0111,0);
   dial.rotation.x=-Math.PI/2;
-  block(dial,.008,.005,.001,.025,.0025,.001,dark).rotation.z=.62;
-  const prongs=new THREE.Group();root.add(prongs);
+  const marks=new THREE.BufferGeometry(),ticks=[];
+  for(let i=0;i<11;i++){
+    const a=2.8-i*.25;for(const r of [.024,.029])ticks.push(r*Math.cos(a),r*Math.sin(a),.0011);
+  }
+  marks.setAttribute('position',new THREE.Float32BufferAttribute(ticks,3));
+  dial.add(new THREE.LineSegments(marks,new THREE.LineBasicMaterial({color:0x433724})));
+  const needle=block(dial,0,0,.0018,.024,.0027,.001,dark);
+  needle.geometry.translate(.010,0,0);needle.rotation.z=2.8;
+  const prongs=new THREE.Group(),emitters=[];root.add(prongs);
   for(let i=0;i<3;i++){
     const fork=new THREE.Group();fork.rotation.z=i*Math.PI*2/3+.28;prongs.add(fork);
     tube(fork,[[.09,0,-.03],[.18,0,-.17],[.25,0,-.32],[.255,0,-.49],[.177,0,-.64]],.024,steel);
@@ -57,24 +76,49 @@ export function gravityViewmodel(camera){
     const hinge=mesh(fork,new THREE.CylinderGeometry(.040,.040,.050,12),copper,.25,0,-.46);
     hinge.rotation.x=Math.PI/2;
     tube(fork,[[.11,.025,-.03],[.144,.035,-.15],[.19,.025,-.29]],.011,copper);
-    mesh(fork,new THREE.SphereGeometry(.029,12,8),orange,.178,0,-.64);
+    emitters.push(mesh(fork,new THREE.SphereGeometry(.029,12,8),tips,.178,0,-.64));
   }
   tube(root,[[-.10,.05,.22],[-.16,.11,.08],[-.13,.14,-.13],[-.09,.09,-.24]],.012,copper);
   root.traverse(part=>{if(part.isMesh)part.layers.enable(1)});
-  let kick=0;
+  const segments=9,wire=new THREE.BufferGeometry();
+  const coords=new THREE.Float32BufferAttribute(new Float32Array(emitters.length*segments*6),3);
+  coords.setUsage(THREE.DynamicDrawUsage);wire.setAttribute('position',coords);
+  const arcs=new THREE.LineSegments(wire,new THREE.LineBasicMaterial({
+    color:0xffae65,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending
+  }));
+  arcs.frustumCulled=false;arcs.visible=false;root.add(arcs);
+  const tip=new THREE.Vector3(),end=new THREE.Vector3(),sample=new THREE.Vector3();
+  let kick=0,load=0,previousYaw=camera.rotation.y,sway=0;
   return {root,fire(){kick=1},update(dt,t,held,bob){
+    const yaw=camera.rotation.y-previousYaw;previousYaw=camera.rotation.y;
+    if(!root.visible){arcs.visible=false;load=0;kick=0;sway=0;return}
+    const smooth=1-Math.exp(-dt*12);
+    sway+=smooth*(THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw))/Math.max(.001,dt),-2,2)-sway);
+    load+=smooth*((held?Math.min(1,.4+.38*held.mass):0)-load);
     kick=Math.max(0,kick-dt*4);
-    root.position.z=-.72+kick*.08;root.position.y=-.28+bob*.33;prongs.scale.setScalar(held?1.12:1+kick*.08);
+    root.position.set(.34-sway*.009,-.28+bob*.33-load*.008,-.72+kick*.08);
+    root.rotation.z=-.055-sway*.027;
+    needle.rotation.z=2.8-2.36*load-.22*kick;
+    core.emissiveIntensity=.75+load*.85+kick*.65;
+    tips.emissiveIntensity=.6+load*1.6;
+    prongs.scale.setScalar(1+load*.12+kick*.055);
     prongs.rotation.z=.017*Math.sin(t*(held?9:2));
+    arcs.visible=!!held;if(!held)return;
+    held.root.getWorldPosition(end);end.y+=held.height*.52;root.worldToLocal(end);
+    let at=0;
+    for(let i=0;i<emitters.length;i++){
+      emitters[i].getWorldPosition(tip);root.worldToLocal(tip);
+      for(let j=0;j<=segments;j++){
+        const f=j/segments,amp=.038*Math.sin(f*Math.PI);
+        sample.lerpVectors(tip,end,f);
+        sample.x+=amp*Math.sin(i*2.7+j*.97-t*11);
+        sample.y+=amp*Math.cos(i*2.1+j*1.11+t*9);
+        if(j>0)coords.setXYZ(at++,sample.x,sample.y,sample.z);
+        if(j<segments)coords.setXYZ(at++,sample.x,sample.y,sample.z);
+      }
+    }
+    coords.needsUpdate=true;
   }};
-}
-
-function loose(world,root,radius,height,kind){
-  const {x,y,z}=root.position;
-  const collider={minX:x-radius,maxX:x+radius,minZ:z-radius,maxZ:z+radius,minY:y,maxY:y+height};
-  const prop={root,collider,radius,height,mass:1,kind,velocity:new THREE.Vector3()};
-  root.userData.physicsProp=prop;world.worldGroup.add(root);world.colliders.push(collider);world.physicsProps.push(prop);
-  return prop;
 }
 
 function patrolScanner(hall){
@@ -157,7 +201,7 @@ export function installCheckpoint(world){
   block(cell,0,.27,0,.38,.53,.26,copper);
   for(const x of [-.14,0,.14])block(cell,x,.29,.145,.041,.37,.025,orange);
   for(const y of [.04,.52])block(cell,0,y,0,.47,.075,.34,dark);
-  const plug=loose(world,cell,.25,.58,'cell');plug.anchored=true;
+  const plug=looseProp(world,cell,.25,.58,'cell',.72);plug.anchored=true;
   const logo=(x,y,z,yaw,size)=>{
     const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
     const g=canvas.getContext('2d');g.strokeStyle='#e99a46';g.lineWidth=11;
@@ -168,12 +212,7 @@ export function installCheckpoint(world){
     tag.rotation.y=yaw;
   };
   logo(5.99,2.15,-10,-Math.PI/2,1.30);logo(-5.77,1.85,-23,Math.PI/2,1.5);
-  for(const [x,z] of [[-2.8,18],[3.3,-7],[-4.8,-42]]){
-    const crate=new THREE.Group();crate.position.set(x,0,z);
-    block(crate,0,.32,0,.81,.62,.73,world.mats.wood);
-    for(const side of [-.32,.32])block(crate,side,.32,0,.078,.69,.78,steel);
-    loose(world,crate,.44,.67,'crate');
-  }
+  for(const [x,z] of [[-2.8,18],[3.3,-7],[-4.8,-42]])freightCrate(world,x,z);
   const scanner=patrolScanner(hall);
   const field={screen,plug,scanner,active:true,disable(){
     if(!field.active)return;

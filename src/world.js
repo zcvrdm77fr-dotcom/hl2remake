@@ -1,3 +1,4 @@
+import { freightCrate, freightDrum } from './graphics/FreightProps.js';
 import { stationSign as wallSign } from './graphics/StationSigns.js';
 import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
 import { placeProp } from './graphics/SurveyProps.js?v=survey-3';
@@ -96,30 +97,6 @@ function makeCoil(parent,x,z,mats,interactables) {
 }
 
 
-function addSupplyDrum(parent,x,z,mats,colliders) {
-  const root=new THREE.Group(); root.position.set(x,0,z); parent.add(root);
-  cylinder(root,0,0.52,0,0.43,0.43,1.04,mats.brick,8);
-  cylinder(root,0,1.06,0,0.38,0.38,0.07,mats.dark,8);
-  for(const y of [0.2,0.82]) {
-    const band=new THREE.Mesh(new THREE.TorusGeometry(0.435,0.035,4,12),mats.lightSteel);
-    band.rotation.x=Math.PI/2; band.position.y=y; root.add(band);
-  }
-  box(root,0,0.08,0,0.78,0.1,0.78,mats.dark,false);
-  colliders.push(collider(x,z,0.92,0.92,0,1.08));
-  return root;
-}
-function addSupplyCrate(parent,x,z,mats,colliders) {
-  const root=new THREE.Group(); root.position.set(x,0,z); parent.add(root);
-  box(root,0,0.55,0,1.12,1.1,1.12,mats.wood);
-  for(const y of [0.08,1.02]) box(root,0,y,0,1.18,0.09,1.18,mats.lightSteel);
-  for(const side of [-1,1]) {
-    box(root,side*0.43,0.55,0,0.08,0.88,1.17,mats.dark,false);
-    box(root,0,0.55,side*0.43,1.17,0.88,0.08,mats.dark,false);
-  }
-  box(root,0,0.57,0.565,0.76,0.19,0.035,mats.hazard,false,false);
-  colliders.push(collider(x,z,1.2,1.2,0,1.12));
-  return root;
-}
 function addWallVent(parent,x,y,z,w,h,rotationY,mats) {
   const root=new THREE.Group(); root.position.set(x,y,z); root.rotation.y=rotationY; parent.add(root);
   box(root,0,0,0,w,h,0.09,mats.dark,false);
@@ -156,6 +133,7 @@ export function buildSector(scene) {
   };
   const worldGroup=new THREE.Group(); scene.add(worldGroup);
   const colliders=[],interactables=[],lights=[],doors=[];
+  const freight={worldGroup,mats,colliders,physicsProps:[]};
   scene.add(new THREE.HemisphereLight(0xc5dbe6,0x5e6265,1.15));
   const keyLight=new THREE.DirectionalLight(0xe4d5b2,1.32);
   keyLight.position.set(-9,10,1); keyLight.castShadow=true;
@@ -170,13 +148,14 @@ export function buildSector(scene) {
     colliders.push(collider(x,z,w,d,0,height));
   }
   function shell(x,z,w,d){
-    metreUV(plane(worldGroup,x,-0.08,z,w,d,mats.tile,true),5.5);
+    const floor=metreUV(plane(worldGroup,x,-0.08,z,w,d,mats.tile,true),5.5);
     metreUV(plane(worldGroup,x,4.72,z,w,d,mats.ceiling,false),3.8);
+    return floor;
   }
   function trim(x,y,z,w,d,mat=mats.dark){box(worldGroup,x,y,z,w,0.12,d,mat,false,true);}
 
   // Area 01: arrival lobby and security office.
-  shell(0,16,31,36);
+  const arrivalsFloor=shell(0,16,31,36);
   wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"City 17 Central","Passenger entrance");
   wallSign(worldGroup,15.34,3.28,18.2,2.9,1.12,-Math.PI/2,"Pass office","Staff entrance","#c36e48");
   addWallVent(worldGroup,-15.34,2.05,1.4,1.8,1.05,Math.PI/2,mats);
@@ -294,12 +273,12 @@ export function buildSector(scene) {
 
   // Reusable late-90s industrial props: battered drums and shipping crates.
   // Kept against the room edges so they enrich the spaces without blocking routes.
-  addSupplyCrate(worldGroup,-12.7,25.2,mats,colliders);
-  addSupplyDrum(worldGroup,4.9,-28.2,mats,colliders);
-  addSupplyCrate(worldGroup,-4.8,-34.2,mats,colliders);
-  addSupplyDrum(worldGroup,14.15,-70.3,mats,colliders);
-  addSupplyCrate(worldGroup,-14.1,-72.7,mats,colliders);
-  addSupplyDrum(worldGroup,-5.8,-100.4,mats,colliders);
+  freightCrate(freight,-12.7,25.2,true);
+  freightDrum(freight,4.9,-28.2);
+  freightCrate(freight,-4.8,-34.2,true);
+  freightDrum(freight,14.15,-70.3);
+  freightCrate(freight,-14.1,-72.7,true);
+  freightDrum(freight,-5.8,-100.4);
 
   for(const x of [-13.8,13.8]){
     box(worldGroup,x,1.25,-45.8,1.2,2.5,2.2,mats.dark);
@@ -322,10 +301,10 @@ export function buildSector(scene) {
   redAlarm.visible=false; sideAlarm.visible=false;
 
   return {
-    mats,colliders,interactables,doors:[bulkhead,liftGate],lights,worldGroup,
+    mats,colliders,interactables,doors:[bulkhead,liftGate],lights,worldGroup,arrivalsFloor,
     badge,coil,scanner,powerConsole,liftConsole,reactorCore,reactorLight,
     redAlarm,sideAlarm,enemySpawn:new THREE.Vector3(0,0,-47),powerOn:false,
-    liftDoor,liftDoorCollider,liftDoorOpening:false,liftDoorProgress:0,physicsProps:[]
+    liftDoor,liftDoorCollider,liftDoorOpening:false,liftDoorProgress:0,physicsProps:freight.physicsProps
   };
 }
 

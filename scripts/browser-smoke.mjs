@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 const errors = [];
 const badResponses = [];
@@ -22,7 +22,7 @@ try {
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
   };
   browser = await chromium.launch(launchOptions);
-  const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.on('pageerror', error => errors.push('PAGE: ' + error.stack));
   page.on('console', message => {
     if (message.type() === 'error') errors.push('CONSOLE: ' + message.text());
@@ -71,7 +71,7 @@ try {
         if(zombie.health!==healthBefore-3||!zombie.stun)throw Error('Launched cell did not strike the zombie once');
         running=false;
       };
-      window.captureAnnex = ([x,y,z,tx,ty,tz]) => {
+      window.captureAnnex = ([x,y,z,tx,ty,tz],includePreview) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
         renderer.setPixelRatio(1);
@@ -80,6 +80,8 @@ try {
         updateYard(7,camera.position);lightFixtures(1,camera.position);scene.updateMatrixWorld(true);
         ui.subtitles.classList.remove('visible');ui.toast.classList.remove('visible');
         renderer.render(scene,camera);
+        const canvas=renderer.domElement;
+        return {jpg:canvas.toDataURL('image/jpeg',.85),png:includePreview?canvas.toDataURL('image/png'):null};
       };
     ` });
   });
@@ -131,9 +133,9 @@ try {
     freight: [-2,1.66,-158,1,1.7,-178]
   };
   for (const [name,view] of Object.entries(views)) {
-    await page.evaluate(coords => window.captureAnnex(coords), view);
-    await page.screenshot({path:'artifacts/'+name+'.jpg',type:'jpeg',quality:85});
-    if(name==='reception')await page.screenshot({path:'artifacts/browser-smoke.png'});
+    const frame=await page.evaluate(([coords,preview])=>window.captureAnnex(coords,preview),[view,name==='reception']);
+    await writeFile('artifacts/'+name+'.jpg',Buffer.from(frame.jpg.split(',')[1],'base64'));
+    if(frame.png)await writeFile('artifacts/browser-smoke.png',Buffer.from(frame.png.split(',')[1],'base64'));
   }
   await page.evaluate(() => window.answerLobbyPhone());
   await page.evaluate(() => window.checkCombineField());

@@ -1,20 +1,20 @@
 import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js';
 import { gravityCarry } from './GravityCarry.js';
-import { buildRailYard } from './graphics/RailYard.js?v=city17-1';
-import { buildNightLine } from './NightLine.js?v=city17-1';
-import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=city17-1';
+import { buildRailYard } from './graphics/RailYard.js?v=station-2';
+import { buildNightLine } from './NightLine.js?v=station-2';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=station-2';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js?v=city17-1';
-import { buildPulse } from './resonance.js?v=city17-1';
+import { dressAnnex } from './annex-art.js?v=station-2';
+import { buildPulse } from './resonance.js?v=station-2';
 import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=campaign-6';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=city17-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=city17-1';
-import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=city17-1';
-import { STORY, OBJECTIVES } from './story.js?v=city17-1';
-import { RetroAudio } from './audio/RetroAudio.js?v=city17-1';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=station-2';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=station-2';
+import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=station-2';
+import { STORY, OBJECTIVES } from './story.js?v=station-2';
+import { RetroAudio } from './audio/RetroAudio.js?v=station-2';
 
 const audio = new RetroAudio();
 const coarsePointer=matchMedia('(pointer:coarse)');
@@ -35,7 +35,7 @@ const $ = (id) => document.getElementById(id);
 const ui = {
   start: $('startScreen'), pause: $('pauseScreen'), end: $('endScreen'), hud: $('hud'),
   startButton: $('startButton'), resume: $('resumeButton'), retry: $('retryButton'), fade: $('levelFade'),
-  objective: $('objectiveTitle'), detail: $('objectiveDetail'), progress: $('progressFill'),
+  objective: $('objectiveTitle'), detail: $('objectiveDetail'),
   health: $('healthValue'), healthFill: $('healthFill'),
   ammo: $('ammoValue'), ammoReadout: $('ammoReadout'), weaponName: $('weaponName'),
   prompt: $('interactionPrompt'), promptLabel: $('promptLabel'), subtitles: $('subtitles'), subtitleName: $('subtitleName'),
@@ -104,7 +104,7 @@ let labStalker = null, activeWeapon = 'gravity', pistolAmmo = 18, pistolShotCloc
 let lowerChapterStarted = false, tramRide = false, tramLastZ = 0;
 let health = 100, elapsed = 0, previousTime = performance.now();
 let attackCooldown = 0, invulnerability = 0, hitFlash = 0, footstepClock = 0;
-let subtitleClock = 0, subtitleFullText = '', subtitleIndex = 0, toastClock = 0;
+let subtitleClock = 0, toastClock = 0, objectiveClock = 0;
 let muted = false;
 let transmitted=false, coilMessageDelay=0, heardLobbyRing=false;
 const journal=new Set();
@@ -163,10 +163,11 @@ function restoreCheckpoint(c){
 }
 function usePulse(){
   if(!running||tramRide||!pulse.fire(physics.feet,enemies))return;
+  objectiveClock=7;ui.detail.hidden=false;
   if(physics.feet.distanceTo(world.checkpointField.scanner.rig.position)<7)world.checkpointField.scanner.blind();
   if(stage===3 && journal.has('nightCall') && labStalker?.alive &&
       physics.feet.distanceTo(nightLine.horn.position)<7){
-    nightLine.route();labStalker.windup=0;toast('PA loop active · Zombie distracted');
+    nightLine.route();labStalker.windup=0;toast('Lab speaker on');
   }
   audio.tone(195,.52,'sine',.10,660);audio.tone(830,.7,'sine',.045,-420);
 }
@@ -193,15 +194,16 @@ const touch=bindTouchControls({
 });
 
 function setObjective() {
+  objectiveClock=9;ui.detail.hidden=false;
   const item = OBJECTIVES[Math.max(0, Math.min(OBJECTIVES.length - 1, stage))];
   if(stage===2 && world.checkpointField.active){
-    ui.objective.textContent='Cut power to the Combine field';
-    ui.detail.textContent='Select the gravity gun (3 or Swap). Aim at the orange cell and pull.';
+    ui.objective.textContent='Checkpoint field';
+    ui.detail.textContent='Pull the orange plug with the gravity gun.';
   }else{
     ui.objective.textContent=item[0];
-    ui.detail.textContent=stage===9 && transmitted?'Barney has the prisoner records. Board the canal tram.':item[1];
+    ui.detail.textContent=stage===9 && transmitted?'Barney has the records. Board at dispatch.':item[1];
   }
-  ui.progress.style.width = (Math.min(1, stage / (OBJECTIVES.length - 1)) * 100) + '%';
+  $('pauseObjective').textContent=ui.objective.textContent+' — '+ui.detail.textContent;
 }
 function toast(message, seconds = 2.4) {
   ui.toast.textContent = message; ui.toast.classList.add('visible'); toastClock = seconds;
@@ -210,9 +212,9 @@ function say(message, seconds = 6.5) {
   const id=Object.keys(STORY).find(key=>STORY[key]===message);
   if(id)journal.add(id);
   ui.subtitleName.textContent = message.speaker;
-  subtitleFullText = message.line; subtitleIndex = 0; ui.subtitleText.textContent = '';
+  ui.subtitleText.textContent = message.line;
   ui.subtitles.classList.add('visible'); subtitleClock = seconds;
-  if (!muted) audio.play('radio');
+  if (!muted && message!==STORY.shaftLog && message!==STORY.freightLog) audio.play('radio');
 }
 function ensureAudio() { if (!muted) audio.unlock(); }
 function radioBlip() { audio.play('radio'); }
@@ -239,30 +241,32 @@ function updatePrompt() {
   const target=getLookedAtInteractable();
   if(!target){
     const prop=activeWeapon==='gravity'&&!carry.held?carry.target():null;
-    const gravityLabel=carry.held?'DROP OBJECT':prop?.anchored?'PULL POWER CELL':prop?'PULL OBJECT':null;
+    const gravityLabel=carry.held?'Drop':prop?.anchored?'Pull plug':prop?'Pick up':null;
     ui.prompt.classList.toggle('visible',!!gravityLabel);
     if(gravityLabel)ui.promptLabel.textContent=gravityLabel;
     return;
   }
-  let label=target.node.userData.label||'USE';
+  let label=target.node.userData.label||'Use';
   if(target.node.userData.kind==='nightPhone'){
-    label=journal.has('nightCall')?'REPLAY BARNEY’S MESSAGE':stage<=3?'ANSWER RESISTANCE PHONE':'LINE DISCONNECTED';
+    label=journal.has('nightCall')?'Listen again':stage<=3?'Answer phone':'Line disconnected';
   }
-  if(target.node.userData.kind==='badge') label=hasBadge?'TRANSIT PASS ACQUIRED':'TAKE TRANSIT PASS';
-  if(target.node.userData.kind==='scanner') label=hasBadge?'SCAN TRANSIT PASS':'PASS REQUIRED';
-  if(target.node.userData.kind==='coil') label='TAKE COOLANT COIL';
-  if(target.node.userData.kind==='power') label=hasCoil?'RESTORE BACKUP POWER':'COOLANT COIL REQUIRED';
-  if(target.node.userData.kind==='lift') label=world.powerOn?'CALL MAINTENANCE LIFT':'LIFT HAS NO POWER';
-  if(target.node.userData.kind==='fuse') label=hasFuse?'FUSE ACQUIRED':'TAKE SPARE FUSE';
-  if(target.node.userData.kind==='pistol') label=hasPistol?'PISTOL ACQUIRED':'TAKE 9MM PISTOL';
-  if(target.node.userData.kind==='ammo') label='TAKE 9MM AMMO';
-  if(target.node.userData.kind==='pump') label=hasFuse?'START COOLANT PUMPS':'SPARE FUSE REQUIRED';
-  if(target.node.userData.kind==='valve') label=world.lower.pumpOn?'CLOSE PRESSURE VALVE':'START THE PUMPS FIRST';
-  if(target.node.userData.kind==='tram') label=world.lower.valveClosed?'START SERVICE TRAM':'PRESSURE VALVE IS OPEN';
-  if(target.node.userData.kind==='shaftRecording') label='COPY TRANSFER ORDER';
+  if(target.node.userData.kind==='badge') label=hasBadge?'Pass collected':'Take pass';
+  if(target.node.userData.kind==='scanner') label=stage>=2?'Gate open':hasBadge?'Scan pass':'Pass needed';
+  if(target.node.userData.kind==='coil') label='Take coil';
+  if(target.node.userData.kind==='power') label=world.powerOn?'Power on':hasCoil?'Fit coil':'Coil missing';
+  if(target.node.userData.kind==='lift') label=world.powerOn?'Call lift':'Lift power off';
+  if(target.node.userData.kind==='fuse') label=hasFuse?'Fuse collected':'Take fuse';
+  if(target.node.userData.kind==='pistol') label=hasPistol?'Pistol collected':'Take pistol';
+  if(target.node.userData.kind==='ammo') label='Take magazine';
+  if(target.node.userData.kind==='pump') label=world.lower.pumpOn?'Pump running':hasFuse?'Start pump':'Fuse missing';
+  if(target.node.userData.kind==='valve') label=world.lower.valveClosed?'Valve shut':world.lower.pumpOn?'Shut valve':'Pump off';
+  if(target.node.userData.kind==='tram') label=world.lower.valveClosed?'Board tram':'Valve open';
+  if(target.node.userData.kind==='recording')label='Copy wagon list';
+  if(target.node.userData.kind==='medkit')label='Use medkit';
+  if(target.node.userData.kind==='shaftRecording') label='Copy order';
   if(target.node.userData.kind==='uplink'){
     const tapes=Number(journal.has('shaftLog'))+Number(journal.has('freightLog'));
-    label=transmitted?'RECORDS SENT':stage<9?'PLATFORM OFFLINE':tapes<2?'RESISTANCE UPLINK · '+tapes+'/2 RECORDS':'SEND PRISONER TRAIN RECORDS';
+    label=transmitted?'Records sent':stage<9?'Power off':tapes<2?'Records: '+tapes+'/2':'Send to Barney';
   }
   ui.promptLabel.textContent=label; ui.prompt.classList.add('visible');
 }
@@ -275,7 +279,7 @@ function spawnEnemy(factory,x,z) {
 }
 
 function setWeapon(type) {
-  if(type==='pistol' && !hasPistol){toast('You have not found the pistol yet.');return}
+  if(type==='pistol' && !hasPistol){toast('No pistol.');return}
   if(type!=='gravity')carry.release();
   activeWeapon=type;
   manipulator.root.visible=type==='gravity';
@@ -283,7 +287,7 @@ function setWeapon(type) {
   pistol.root.visible=type==='pistol';
   $('touchAttack').textContent=type==='gravity'?(carry.held?'Launch':'Pull'):type==='pistol'?'Fire':'Strike';
   $('touchSwitch').hidden=false;
-  ui.weaponName.textContent=type==='gravity'?'Gravity Gun':type==='pistol'?'9mm Pistol':'Crowbar';
+  ui.weaponName.textContent=type==='gravity'?'Gravity gun':type==='pistol'?'9 mm pistol':'Crowbar';
   ui.ammoReadout.classList.toggle('hidden',type!=='pistol');
   updateAmmo();
 }
@@ -297,7 +301,7 @@ function enterLowerChapter(){
     movementKeys.clear();camera.rotation.set(0,0,0);
     physics.reset(new THREE.Vector3(0,0,-119));
     stage=5;setObjective();saveCheckpoint();
-    toast('Freight lift · Checkpoint saved',3.5);
+    toast('Game saved',3.5);
     running=true;previousTime=performance.now();
     if(document.hidden||!document.hasFocus())openPause();
     window.setTimeout(()=>ui.fade.classList.remove('active'),90);
@@ -311,22 +315,22 @@ function interact() {
   const node=target.node,kind=node.userData.kind;
 
   if(kind==='nightPhone'){
-    if(stage>3 && !journal.has('nightCall')){toast('The Resistance line has gone quiet.');return}
+    if(stage>3 && !journal.has('nightCall')){toast('No dial tone.');return}
     const first=!journal.has('nightCall');
-    say(STORY.nightCall,9.5);toast('West lab speaker linked to suit pulse',3.3);
+    say(STORY.nightCall,9.5);
     if(first && stage===3 && labStalker?.alive){labStalker.windup=0;nightLine.route()}
     return;
   }
   if(kind==='badge') {
-    if(stage!==0){toast('You already have the transit pass.');return}
+    if(stage!==0){toast('Pass already collected.');return}
     hasBadge=true;world.badge.visible=false;stage=1;setObjective();audio.play('pickup');
-    toast('CIVIL PROTECTION · TRANSIT PASS');say(STORY.warning,8.5);return;
+    say(STORY.warning,8.5);return;
   }
   if(kind==='scanner') {
-    if(!hasBadge){toast('The reader needs a Civil Protection pass.');return}
+    if(!hasBadge){toast('Pass needed.');return}
     if(stage>1){toast('The service door is already open.');return}
     stage=2;openDoor(world,'security');setObjective();audio.play('door');
-    toast('ACCESS GRANTED.');say(STORY.card,8.2);return;
+    say(STORY.card,8.2);return;
   }
   if(kind==='coil') {
     if(stage<2){toast('The door is still locked.');return}
@@ -336,32 +340,32 @@ function interact() {
     world.redAlarm.visible=true;world.sideAlarm.visible=true;
     labStalker=spawnEnemy(makeHeadcrabZombie,world.enemySpawn.x,world.enemySpawn.z);
     if(journal.has('nightCall'))nightLine.route();
-    toast('COOLANT COIL ACQUIRED');say(STORY.breach,8.0);
+    say(STORY.breach,8.0);
     coilMessageDelay=6;return;
   }
   if(kind==='power') {
-    if(!hasCoil||stage<3){toast('COOLANT COIL REQUIRED.');return}
+    if(!hasCoil||stage<3){toast('Coil missing.');return}
     if(world.powerOn){toast('Backup power is already online.');return}
     world.powerOn=true;stage=4;openDoor(world,'lift');audio.play('door');
     world.reactorCore.material.emissiveIntensity=2.1;world.reactorLight.intensity=92;
-    setObjective();toast('Power restored · Checkpoint saved');say(STORY.power,8.5);saveCheckpoint();return;
+    setObjective();toast('Game saved');say(STORY.power,8.5);saveCheckpoint();return;
   }
   if(kind==='lift') {
     if(stage>=5)return;
-    if(!world.powerOn||stage<4){toast('LIFT HAS NO POWER.');return}
+    if(!world.powerOn||stage<4){toast('Lift power off.');return}
     stage=5;setObjective();openLiftCar(world);audio.play('door');say(STORY.liftStart,8.0);
-    toast('The maintenance lift is moving.');liftEndingClock=4.0;return;
+    liftEndingClock=4.0;return;
   }
   if(kind==='fuse') {
     if(stage<6){toast('Search the freight hall first.');return}
     if(hasFuse){toast('You already have the spare fuse.');return}
     hasFuse=true;world.lower.fuse.visible=false;stage=7;setObjective();audio.play('pickup');
-    toast('Spare fuse · Freight locker checkpoint');say(STORY.fuseFound,7.8);saveCheckpoint();return;
+    toast('Game saved');say(STORY.fuseFound,7.8);saveCheckpoint();return;
   }
   if(kind==='pistol') {
     if(hasPistol){toast('The pistol is already secured.');return}
     hasPistol=true;world.lower.pistolPickup.visible=false;pistolAmmo=Math.max(pistolAmmo,18);audio.play('pickup');
-    setWeapon('pistol');toast('9MM PISTOL ACQUIRED');say(STORY.pistolFound,6.5);return;
+    setWeapon('pistol');say(STORY.pistolFound,6.5);return;
   }
   if(kind==='ammo') {
     if(!hasPistol){toast('Find the pistol first.');return}
@@ -369,45 +373,45 @@ function interact() {
     toast('+12 rounds');return;
   }
   if(kind==='medkit') {
-    if(health>=100){toast('Save the medkit until you need it.');return}
-    node.visible=false;setHealth(Math.min(100,health+35));audio.play('pickup');toast('HEALTH RESTORED');impactSound();return;
+    if(health>=100){toast('Health full.');return}
+    node.visible=false;setHealth(Math.min(100,health+35));audio.play('pickup');toast('First aid applied');impactSound();return;
   }
   if(kind==='recording') {
-    node.visible=false;toast('WAGON LIST COPIED',2.4);say(STORY.freightLog,10.5);saveJournalProgress();return;
+    node.visible=false;say(STORY.freightLog,10.5);saveJournalProgress();return;
   }
   if(kind==='shaftRecording') {
-    node.visible=false;toast('TRANSFER ORDER COPIED',2.4);say(STORY.shaftLog,10.5);saveJournalProgress();return;
+    node.visible=false;say(STORY.shaftLog,10.5);saveJournalProgress();return;
   }
   if(kind==='pump') {
     if(!hasFuse||stage<7){toast('The pumps need a replacement fuse.');return}
     if(world.lower.pumpOn){toast('The pumps are already running.');return}
     activatePumps(world.lower,world);stage=8;setObjective();audio.play('alarm');audio.play('door');
     spawnEnemy(makeHeadcrab,-8.6,-230.5);
-    toast('COOLANT PUMPS ONLINE');say(STORY.pumpStarted,8.2);return;
+    say(STORY.pumpStarted,8.2);return;
   }
   if(kind==='valve') {
     if(!world.lower.pumpOn||stage<8){toast('Start the pumps before closing the valve.');return}
-    if(world.lower.valveClosed){toast('The pressure valve is already closed.');return}
+    if(world.lower.valveClosed){toast('Valve already shut.');return}
     closePressureValve(world.lower,world);stage=9;setObjective();audio.play('door');
-    toast('Pressure normal · Checkpoint saved');say(STORY.valveClosed,8.0);saveCheckpoint();return;
+    toast('Game saved');say(STORY.valveClosed,8.0);saveCheckpoint();return;
   }
   if(kind==='uplink'){
     if(transmitted){toast('Barney has both records. Board at dispatch.');return}
     if(stage!==9){toast('The platform needs power.');return}
     if(!journal.has('shaftLog')||!journal.has('freightLog')){
-      toast(!journal.has('shaftLog')?'Missing transfer order · Shaft terminal':'Missing wagon list · Freight hall west desk',4);return;
+      toast(!journal.has('shaftLog')?'Transfer order missing. Check by the lift.':'Wagon list missing. Check the west desk.',4);return;
     }
     transmitted=true;node.userData.statusLight.material=world.mats.cyanGlow;
-    say(STORY.broadcast,8);toast('Records received · Board the canal tram');
+    say(STORY.broadcast,8);
     setObjective();saveCheckpoint();return;
   }
   if(kind==='tram') {
     if(tramRide)return;
-    if(!world.lower.valveClosed||stage<9){toast('The service tram has no power yet.');return}
+    if(!world.lower.valveClosed||stage<9){toast('The flood door is shut.');return}
     stage=10;setObjective();startTram(world.lower,world);audio.play('tram');
     carry.release();tramRide=true;tramLastZ=world.lower.tram.position.z;movementKeys.clear();
     camera.rotation.set(0,0,0);physics.reset(new THREE.Vector3(0,0,-273));
-    toast('THE SERVICE TRAM IS STARTING');say(transmitted?STORY.boarding:STORY.tramStarted,5.2);tramEndingClock=12.0;outroSpoken=false;
+    say(transmitted?STORY.boarding:STORY.tramStarted,5.2);tramEndingClock=12.0;outroSpoken=false;
   }
 }
 
@@ -427,7 +431,6 @@ function damageEnemy(target,damage){
   impactSound();
   if(target.health<=0){
     target.alive=false;target.root.visible=false;
-    toast('HOSTILE DOWN',2.0);
   }
   $('crosshair').classList.add('confirmed');
 }
@@ -442,11 +445,11 @@ function hitPhysicsProp(range,force){
   const prop=world.physicsProps.find(item=>item.root===root)||world.physicsProps.find(item=>item.root===hit.object.parent);
   if(!prop)return false;
   prop.velocity.addScaledVector(camera.getWorldDirection(viewDirection),force/prop.mass);
-  impactSound();toast('DRUM MOVED',.7);return true;
+  impactSound();return true;
 }
 function firePistol(){
   if(!hasPistol)return;
-  if(pistolAmmo<=0){toast('MAGAZINE EMPTY',.85);radioBlip();return}
+  if(pistolAmmo<=0){toast('Empty',.85);radioBlip();return}
   attackCooldown=.24;pistolAmmo--;updateAmmo();pistol.recoil=1;pistol.muzzle.intensity=3.6;
   ensureAudio();audio.play('pistol');
   raycaster.setFromCamera(screenCenter,camera);
@@ -472,7 +475,7 @@ function useGravity(launch){
   }else{
     const prop=carry.target();if(!prop)return false;
     if(prop.anchored){
-      if(stage!==2){toast('Open the transit checkpoint first.');return true}
+      if(stage!==2){toast('The reader is still locked.');return true}
       world.checkpointField.disable();setObjective();say(STORY.fieldDown,7);
     }
     carry.grab(prop);manipulator.fire();audio.play('gravGrab');
@@ -483,7 +486,7 @@ function attack() {
   if(!running||tramRide||attackCooldown>0)return;
   if(activeWeapon==='gravity'){
     attackCooldown=.23;
-    if(!useGravity(true)){manipulator.fire();audio.play('gravGrab',.4);toast('Aim at a loose object or the field power cell.',1.4)}
+    if(!useGravity(true)){manipulator.fire();audio.play('gravGrab',.4)}
     return;
   }
   if(activeWeapon==='pistol'){firePistol();return}
@@ -584,11 +587,11 @@ function finishGame(won) {
   running=false;finished=true;tramRide=false;audio.yardRain(0,0);releaseInputs();
   ui.hud.classList.remove('active'); ui.weaponLabel.classList.remove('active');
   ui.end.classList.remove('hidden');
-  $('endTitle').textContent=won?(transmitted?'WAGON SIX IS CLEAR':'ROUTE KANAL'):'HEV SUIT FAILURE';
+  $('endTitle').textContent=won?(transmitted?'Canal Junction':'Route Kanal'):'Signal lost';
   $('endDescription').textContent=won
-    ? (transmitted?'Barney uncouples wagon six at Canal Junction. All twenty-three prisoners reach the Resistance siding.':'Your tram reaches the canals. Behind you, the prisoner car rolls past the junction and on toward the Citadel.')
-    : (checkpoint?'Checkpoint available at '+checkpointNames[checkpoint.stage]+'.':'HEV telemetry lost at the City 17 checkpoint.');
-  if(won && journal.has('nightCall'))$('endDescription').textContent+=' The cab phone clicks twice. Barney left the Resistance line open for you.';
+    ? (transmitted?'The freight train leaves wagon six behind. Barney counts twenty-three people off the ladder.':'The tram clears the points. On the other track, wagon six keeps going.')
+    : (checkpoint?'Checkpoint available at '+checkpointNames[checkpoint.stage]+'.':'Restart at the station.');
+  if(won && journal.has('nightCall'))$('endDescription').textContent+=' The cab phone rings twice.';
   if(won)clearCheckpoint();
   $('retryButton').textContent=won?'Play again':'Back to menu';
   $('endTime').textContent='TIME '+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
@@ -616,7 +619,6 @@ function pushPropsFromPlayer(dt){
 function enterFreightHall(){
   if(stage!==5||physics.feet.z>-153)return;
   stage=6;setObjective();
-  toast('FREIGHT LEVEL. FIND THE SPARE FUSE.',3.4);
   say(STORY.freightArrival,8.5);
   spawnEnemy(makeHeadcrabZombie,-3.5,-188.2);
 }
@@ -656,7 +658,7 @@ function update(dt) {
   updateYard(elapsed,physics.feet);
   world.checkpointField.scanner.update(dt,elapsed,physics.feet);
   if(!heardLobbyRing && stage<=1 && elapsed>9 && subtitleClock<=0 && physics.feet.z>0 && !journal.has('nightCall')){
-    heardLobbyRing=true;toast('West window · A telephone rings three times, then twice.',4);
+    heardLobbyRing=true;toast('[Telephone ringing by the west window]',4);
   }
   nightLine.update(dt,elapsed,physics.feet,camera.rotation.y,journal.has('nightCall'),stage,audio);
   animateAnnex(elapsed,stage,physics.feet,journal,transmitted);
@@ -672,10 +674,8 @@ function update(dt) {
   toastClock=Math.max(0,toastClock-dt);
   if(subtitleClock<=0) ui.subtitles.classList.remove('visible');
   if(toastClock<=0) ui.toast.classList.remove('visible');
-  if(subtitleClock>0 && subtitleIndex<subtitleFullText.length) {
-    subtitleIndex=Math.min(subtitleFullText.length,subtitleIndex+dt*44);
-    ui.subtitleText.textContent=subtitleFullText.slice(0,Math.floor(subtitleIndex));
-  }
+  objectiveClock=Math.max(0,objectiveClock-dt);
+  ui.detail.hidden=objectiveClock===0;
 
   turn((Number(movementKeys.has('ArrowLeft'))-Number(movementKeys.has('ArrowRight')))*dt*1.8,
     (Number(movementKeys.has('PageUp'))-Number(movementKeys.has('PageDown')))*dt*1.2);
@@ -721,7 +721,7 @@ function update(dt) {
   if(world.lower.pumpOn&&!world.lower.valveClosed){
     steamDamageClock=Math.max(0,steamDamageClock-dt);
     const hot=world.lower.steamZones.some((zone,i)=>ventHeat(elapsed,world.lower.steamClouds[i].phase)>.40&&Math.hypot(physics.feet.x-zone.x,physics.feet.z-zone.z)<zone.radius);
-    if(hot&&steamDamageClock<=0){steamDamageClock=1.45;setHealth(health-5);hitFlash=.12;audio.play('steam');toast('HOT STEAM!',.8)}
+    if(hot&&steamDamageClock<=0){steamDamageClock=1.45;setHealth(health-5);hitFlash=.12;audio.play('steam');toast('Steam burn',.8)}
   }
   if(liftEndingClock>0){liftEndingClock-=dt;if(liftEndingClock<=0&&running)enterLowerChapter()}
   if(tramEndingClock>0){
@@ -745,7 +745,7 @@ function adjustRendering(frameTime) {
   // The lobby is sealed until the card opens the bulkhead. Rooms behind that
   // solid door never need to reach the GPU, even when viewed down its axis.
   const z=physics.feet.z;
-  const far=z>=-1.7 && !world.doors[0].opening
+  const far=z>=-1.7 && !world.doors[0].opening && camera.getWorldDirection(viewDirection).x>0.85
     ? Math.ceil(Math.hypot(Math.max(34-z,z+2),31)+4) : 126;
   if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
 

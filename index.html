@@ -7,7 +7,7 @@
   <meta name="description" content="An unofficial Half-Life 2 fan campaign. Escape City 17 as Gordon Freeman and help the Resistance intercept a Combine prisoner train.">
   <title>Half-Life 2: Remake — City 17</title>
   <link rel="icon" href="assets/lambda.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=city17-1">
+  <link rel="stylesheet" href="style.css?v=station-2">
   <script type="importmap">
     {
       "imports": {
@@ -21,20 +21,20 @@
   <main id="gameRoot">
     <section id="startScreen" class="screen start-screen" aria-labelledby="campaignTitle">
       <div class="title-landscape" aria-hidden="true">
-        <img src="aikakatkos/assets/city17.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/xen-menu.svg'">
+        <img src="assets/freight-station.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/yard-horizon.webp'">
       </div>
       <div class="title-menu">
         <div class="title-copy">
-          <p>City 17 · Unofficial fan campaign</p>
+          <p>City 17 · Freight station</p>
           <h1 id="campaignTitle" aria-label="Half-Life 2: Remake">HALF-LIFE<sup>2</sup><em>Remake</em></h1>
-          <span>Gordon Freeman has one freight train to catch. The Combine has twenty-three prisoners on it.</span>
+          <span>An unofficial Half-Life 2 campaign.</span>
         </div>
         <div class="title-actions">
           <button id="startButton" class="menu-start-button" type="button" disabled>Loading City 17…</button>
           <button id="newCampaign" class="secondary-button" type="button" hidden>Start a new campaign</button>
           <small class="desktop-guide">WASD move · E use/drop · Click pull/launch</small>
           <small class="touch-guide">Left pad to move · Swipe to look</small>
-          <a class="campaign-link" href="aikakatkos/" hreflang="fi" lang="fi">Aikakatkos · Kaikukuilun aikakoe <span aria-hidden="true">→</span></a>
+          <a class="campaign-link" href="aikakatkos/" hreflang="fi" lang="fi">Aikakatkos (suomeksi) <span aria-hidden="true">→</span></a>
           <small id="bootMessage" role="status"></small>
         </div>
       </div>
@@ -42,10 +42,9 @@
 
     <section id="hud" class="hud">
       <div class="mission-readout">
-        <h2 id="objectiveTitle">Find Barney’s transit pass</h2>
-        <p id="objectiveDetail">Search the Civil Protection desk on the east side.</p>
+        <h2 id="objectiveTitle">Barney’s pass</h2>
+        <p id="objectiveDetail">At the ticket desk beneath the clock.</p>
         <div class="signal-line"><span class="pulse-key">Q</span><span id="pulseState">Pulse ready</span></div>
-        <div class="progress-track"><span id="progressFill"></span></div>
       </div>
       <div id="touchControls" aria-label="Touch controls">
         <button id="touchPause" aria-label="Pause game">Ⅱ</button>
@@ -59,7 +58,7 @@
       <div id="crosshair" class="crosshair"><i></i><i></i><i></i><i></i></div>
       <div id="interactionPrompt" class="interaction-prompt"><kbd>E</kbd><span id="promptLabel"></span></div>
       <div id="subtitles" class="subtitles">
-        <div class="subtitle-copy"><strong id="subtitleName">CONTROL ROOM</strong><p id="subtitleText"></p></div>
+        <div class="subtitle-copy"><strong id="subtitleName">Alyx</strong><p id="subtitleText"></p></div>
       </div>
       <div class="hud-bottom">
         <div class="health-card">
@@ -78,11 +77,11 @@
 
     <section id="pauseScreen" class="screen modal-screen hidden">
       <div class="modal-panel">
-        <div class="menu-cap">CITY 17 · RESISTANCE CHANNEL</div>
-        <h2>PAUSED</h2>
+        <h2>Paused</h2>
+        <p id="pauseObjective"></p>
         <details id="journal"><summary>Radio log <span id="logCount">0 / 2 records</span></summary><div id="radioLog"></div></details>
-        <button id="resumeButton" class="primary-button">RESUME</button>
-        <button id="pauseQuitButton" class="secondary-button">RESTART</button>
+        <button id="resumeButton" class="primary-button">Resume</button>
+        <button id="pauseQuitButton" class="secondary-button">Return to menu</button>
         <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · Q pulse · 1 crowbar · 2 pistol · 3 gravity gun · Esc resume</div>
         <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint. Use Swap to select the gravity gun. Pull grabs an object, Launch throws it, and Use drops it.</div>
       </div>
@@ -90,11 +89,10 @@
 
     <section id="endScreen" class="screen modal-screen hidden">
       <div class="modal-panel">
-        <div class="menu-cap">CITY 17 · RESISTANCE CHANNEL</div>
         <h2 id="endTitle">CITY 17</h2>
         <p id="endDescription"></p>
         <strong id="endTime" class="end-time"></strong>
-        <button id="retryButton" class="primary-button">PLAY AGAIN</button>
+        <button id="retryButton" class="primary-button">Play again</button>
       </div>
     </section>
   </main>
@@ -118,6 +116,6 @@
       };
     })();
   </script>
-  <script type="module" src="src/main.js?v=city17-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
+  <script type="module" src="src/main.js?v=station-2" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
 </body>
 </html>

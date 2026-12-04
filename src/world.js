@@ -1,3 +1,4 @@
+import { stationSign as wallSign } from './graphics/StationSigns.js';
 import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
 import { placeProp } from './graphics/SurveyProps.js?v=survey-3';
 import * as THREE from 'three';
@@ -67,10 +68,18 @@ function addDesk(parent,x,z,mats) {
   return root;
 }
 function makeBadge(parent,x,z,mats,interactables) {
-  const root=new THREE.Group(); root.position.set(x,1.12,z); parent.add(root);
-  box(root,0,0,0,0.32,0.035,0.22,mats.ivory,true,false);
-  box(root,-0.07,0.022,-0.01,0.08,0.008,0.12,mats.redGlow,false,false);
-  addPoint(root,0xffa85a,0.65,2.1,0,0.3,0);
+  const root=new THREE.Group();root.position.set(x,1.015,z);root.rotation.y=-.23;parent.add(root);
+  box(root,0,.002,0,.247,.009,.162,mats.dark,true,false);
+  const c=document.createElement('canvas');c.width=384;c.height=240;
+  const g=c.getContext('2d');g.fillStyle='#ded9bf';g.fillRect(0,0,384,240);
+  g.fillStyle='#464e48';g.fillRect(0,0,384,53);g.fillStyle='#f0ecdd';g.font='600 25px Arial';g.fillText('CITY 17   /   TRANSIT',17,35);
+  g.fillStyle='#373c3b';g.font='17px monospace';g.fillText('STAFF PASS',19,83);
+  g.font='bold 34px monospace';g.fillText('B. CALHOUN',17,137);
+  g.strokeStyle='#827d6a';g.strokeRect(17,154,349,1);
+  g.font='21px monospace';g.fillText('GATE 02     0138',17,195);
+  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.155),new THREE.MeshStandardMaterial({map,roughness:.72}));
+  face.rotation.x=-Math.PI/2;face.position.y=.0075;root.add(face);
   root.userData.kind='badge'; root.userData.label='TAKE TRANSIT PASS'; interactables.push(root); return root;
 }
 function makeCoil(parent,x,z,mats,interactables) {
@@ -110,31 +119,6 @@ function addSupplyCrate(parent,x,z,mats,colliders) {
   box(root,0,0.57,0.565,0.76,0.19,0.035,mats.hazard,false,false);
   colliders.push(collider(x,z,1.2,1.2,0,1.12));
   return root;
-}
-function makeRetroSignMaterial(title, subtitle, accent = "#d69a4d") {
-  const canvas=document.createElement("canvas");
-  canvas.width=128; canvas.height=64;
-  const ctx=canvas.getContext("2d");
-  ctx.fillStyle="#242b25"; ctx.fillRect(0,0,128,64);
-  ctx.fillStyle=accent; ctx.fillRect(0,0,128,5);
-  ctx.strokeStyle="#85907a"; ctx.lineWidth=2; ctx.strokeRect(2,2,124,60);
-  ctx.fillStyle="#e0ddbd"; ctx.font="bold 11px monospace";
-  ctx.fillText(String(title).slice(0,18),7,26);
-  ctx.fillStyle=accent; ctx.font="8px monospace";
-  ctx.fillText(String(subtitle).slice(0,24),7,43);
-  ctx.fillStyle="#6f7c68"; ctx.fillRect(7,51,114,3);
-  ctx.fillStyle=accent; ctx.fillRect(7,51,76,3);
-  const texture=new THREE.CanvasTexture(canvas);
-  texture.colorSpace=THREE.SRGBColorSpace;
-  texture.magFilter=THREE.NearestFilter;
-  texture.minFilter=THREE.NearestFilter;
-  texture.generateMipmaps=false;
-  return new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide});
-}
-function wallSign(parent,x,y,z,w,h,rotationY,title,subtitle,accent) {
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),makeRetroSignMaterial(title,subtitle,accent));
-  mesh.position.set(x,y,z); mesh.rotation.y=rotationY;
-  mesh.castShadow=false; parent.add(mesh); return mesh;
 }
 function addWallVent(parent,x,y,z,w,h,rotationY,mats) {
   const root=new THREE.Group(); root.position.set(x,y,z); root.rotation.y=rotationY; parent.add(root);
@@ -193,8 +177,8 @@ export function buildSector(scene) {
 
   // Area 01: arrival lobby and security office.
   shell(0,16,31,36);
-  wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"CITY 17","CIVIL PROTECTION");
-  wallSign(worldGroup,15.34,3.28,18.2,2.9,1.12,-Math.PI/2,"SECURITY","ACCESS LEVEL 3","#c36e48");
+  wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"City 17 Central","Passenger entrance");
+  wallSign(worldGroup,15.34,3.28,18.2,2.9,1.12,-Math.PI/2,"Pass office","Staff entrance","#c36e48");
   addWallVent(worldGroup,-15.34,2.05,1.4,1.8,1.05,Math.PI/2,mats);
   addWallVent(worldGroup,15.34,2.05,5.5,1.8,1.05,-Math.PI/2,mats);
   // The glazed west wall keeps a full collision boundary around the siding.
@@ -224,32 +208,32 @@ export function buildSector(scene) {
     placeProp(worldGroup,'bench',-5.85,-.075,z,[2.52,1.1,.9],-.015);
     colliders.push(collider(-7.2,z,5.25,.9,0,1.54));
   }
-  wallSign(worldGroup,7.8,3.55,14.4,3.2,.9,0,"TRANSIT PASS","CP CHECKPOINT   >","#d3ae6e");
+  wallSign(worldGroup,7.8,3.55,14.4,3.2,.9,0,"Tickets","Present pass at gate","#d3ae6e");
   for(const x of [6.8,8.8]) cylinder(worldGroup,x,4.3,14.4,.024,.024,.9,mats.lightSteel,6);
   addPoint(scene,0x88bfdf,36,19,-9.6,2.7,.45);
-  addPoint(scene,0xffcf90,30,15,10.1,3.25,14.7);
+  addPoint(scene,0xffdebc,13,12,10.1,2.77,14.7);
   placeProp(worldGroup,'radio',11.77,1.01,14.4,[.70,.47,.42],-.14);
   const chair=new THREE.Group(); chair.position.set(12.8,0,13.2); worldGroup.add(chair);
   box(chair,0,0.58,0,0.8,0.12,0.75,mats.dark);
   box(chair,0,1.08,0.28,0.8,0.94,0.12,mats.dark);
   cylinder(chair,0,0.28,0,0.05,0.05,0.52,mats.lightSteel,7);
   for(const x of [-0.28,0.28]) cylinder(chair,x,0.07,0,0.035,0.035,0.24,mats.dark,6);
-  const body=box(worldGroup,12.9,0.34,15.8,0.5,0.55,0.84,mats.brick); body.rotation.x=-0.42;
-  cylinder(worldGroup,12.9,0.72,15.55,0.23,0.24,0.4,mats.ivory,7,Math.PI/2);
-  const badge=makeBadge(worldGroup,10.1,14.2,mats,interactables);
+  placeProp(worldGroup,'case',12.85,-.07,15.7,[.92,.38,.55],-.38);
+  colliders.push(collider(12.85,15.7,.98,.79,0,.33));
+  const badge=makeBadge(worldGroup,9.87,14.86,mats,interactables);
 
   // Area 02: service corridor.
   shell(0,-18,12.8,32);
-  wallSign(worldGroup,-6.17,3.15,-20.5,2.6,0.92,Math.PI/2,"SERVICE TUNNEL","AUTHORIZED ONLY");
-  wallSign(worldGroup,6.17,3.15,-9.6,2.6,0.92,-Math.PI/2,"CAUTION","LOW CLEARANCE","#c36e48");
+  wallSign(worldGroup,-6.17,3.15,-20.5,2.6,0.92,Math.PI/2,"Service passage","Staff only");
+  wallSign(worldGroup,6.17,3.15,-9.6,2.6,0.92,-Math.PI/2,"Live equipment","Isolate before servicing","#c36e48");
   addWallVent(worldGroup,-6.17,2.0,-29.0,1.9,1.12,Math.PI/2,mats);
   addWallVent(worldGroup,6.17,2.0,-14.0,1.9,1.12,-Math.PI/2,mats); wall(-6.5,-18,0.6,32); wall(6.5,-18,0.6,32);
   for(const z of [-7,-15,-23,-31]){trim(-6.17,0.48,z,0.12,7.4,mats.dark);trim(6.17,0.48,z,0.12,7.4,mats.dark);}
 
   // Area 03: test chamber and resonance cage.
   shell(0,-57,32,46);
-  wallSign(worldGroup,-16.18,3.25,-49,3.1,1.0,Math.PI/2,"EVIDENCE LAB","OVERWATCH STORAGE","#bb7850");
-  wallSign(worldGroup,16.18,3.25,-65,3.1,1.0,-Math.PI/2,"BIOHAZARD","AUTHORIZED STAFF","#bb7850");
+  wallSign(worldGroup,-16.18,3.25,-49,3.1,1.0,Math.PI/2,"Evidence store","Deliveries at rear","#bb7850");
+  wallSign(worldGroup,16.18,3.25,-65,3.1,1.0,-Math.PI/2,"Specimen room","Keep door closed","#bb7850");
   addWallVent(worldGroup,16.18,2.0,-48,2.1,1.25,-Math.PI/2,mats); wall(-16.5,-57,0.6,46); wall(16.5,-57,0.6,46);
   wall(-11,-80,10.6,0.6); wall(11,-80,10.6,0.6);
   box(worldGroup,-16.16,2.5,-53,0.08,2.4,7.2,mats.glass,false);
@@ -278,8 +262,8 @@ export function buildSector(scene) {
 
   // Area 04: service lift bay and the lift car's inner door.
   shell(0,-96,15,32);
-  wallSign(worldGroup,-7.18,3.2,-97,2.5,0.96,Math.PI/2,"MAINTENANCE","LIFT BAY 01");
-  wallSign(worldGroup,7.18,3.2,-91,2.5,0.96,-Math.PI/2,"HEV ROUTE","KEEP MOVING","#c36e48"); wall(-7.5,-96,0.6,32); wall(7.5,-96,0.6,32);
+  wallSign(worldGroup,-7.18,3.2,-97,2.5,0.96,Math.PI/2,"Goods lift","Lower yard");
+  wallSign(worldGroup,7.18,3.2,-91,2.5,0.96,-Math.PI/2,"Lift capacity","1,500 kg","#c36e48"); wall(-7.5,-96,0.6,32); wall(7.5,-96,0.6,32);
   const liftFrame=new THREE.Group(); liftFrame.position.set(0,0,-108); worldGroup.add(liftFrame);
   box(liftFrame,-3.2,2.35,0,0.4,4.7,0.65,mats.lightSteel);
   box(liftFrame,3.2,2.35,0,0.4,4.7,0.65,mats.lightSteel);

@@ -87,12 +87,30 @@ function floorDressing(group) {
     }
   });
   decal(group,day,-8.1,6.3,12.6,15.5,.82,THREE.AdditiveBlending,-.051);
+  const sole=paintedCanvas(64,160,g=>{
+    g.fillStyle='rgba(53,45,34,.68)';
+    g.beginPath();g.ellipse(32,52,21,43,-.14,0,Math.PI*2);g.fill();
+    g.beginPath();g.ellipse(33,119,15,26,.1,0,Math.PI*2);g.fill();
+    g.globalCompositeOperation='destination-out';g.lineWidth=4;
+    for(let i=0;i<13;i++){
+      const y=12+i*11;g.beginPath();g.moveTo(6,y);g.lineTo(31,y+8);g.lineTo(56,y-1);g.stroke();
+    }
+    for(let i=0;i<800;i++)g.clearRect((i*3.13)%64,(i*i*.19)%160,1+i%3,2);
+  });
+  const prints=new THREE.InstancedMesh(floor.clone(),new THREE.MeshBasicMaterial({map:sole,transparent:true,opacity:.38,depthWrite:false}),13);
+  const step=new THREE.Object3D();
+  for(let i=0;i<13;i++){
+    const side=i%2?1:-1;step.position.set(-11+i*.43, -.047,20-i*.34+side*.12);
+    step.rotation.set(-Math.PI/2,0,-.96+side*.095);step.scale.set(.16,.33,1);
+    step.updateMatrix();prints.setMatrixAt(i,step.matrix);
+  }
+  group.add(prints);
   const ring=paintedCanvas(768,768,g=>{
     g.strokeStyle='#d6aa55';g.lineWidth=8;g.setLineDash([84,23]);
     g.beginPath();g.arc(384,384,345,0,Math.PI*2);g.stroke();
     g.strokeStyle='#bad2ce';g.lineWidth=2;g.setLineDash([]);
     g.beginPath();g.arc(384,384,358,0,Math.PI*2);g.stroke();
-    g.fillStyle='#d6ad6c';g.font='bold 21px monospace';g.textAlign='center';g.fillText('COMBINE FIELD',384,72);
+    g.fillStyle='#d6ad6c';g.font='bold 21px monospace';g.textAlign='center';g.fillText('KEEP CLEAR',384,72);
     g.globalCompositeOperation='destination-out';
     for(let i=0;i<4300;i++)g.fillRect((i*197.31)%768,(i*193.79+i*i*.29)%768,2+(i%5),2);
   });
@@ -117,9 +135,9 @@ function screenAndKeyboard(group,glow) {
   block(0,.45,.245,.78,.57,.07,enamel);block(.295,.22,.289,.034,.014,.013,glow);
   const map=paintedCanvas(384,256,g=>{
     g.fillStyle='#061b1c';g.fillRect(0,0,384,256);g.fillStyle='#93c5b0';g.font='19px monospace';
-    g.fillText('C17 / OVERWATCH',24,43);g.fillStyle='#416759';g.fillRect(24,57,334,2);
-    g.fillStyle='#b8d7a8';g.font='bold 34px monospace';g.fillText('CP / 17',24,113);
-    g.font='16px monospace';g.fillText('IDENTITY SCAN   ONLINE',24,158);g.fillText('FREIGHT 06   DETAINED',24,188);
+    g.fillText('GATE 2 / LAST ENTRY',24,43);g.fillStyle='#416759';g.fillRect(24,57,334,2);
+    g.fillStyle='#b8d7a8';g.font='bold 34px monospace';g.fillText('07:11:52',24,113);
+    g.font='16px monospace';g.fillText('Credential     0426',24,158);g.fillText('Reader         ready',24,188);
     g.fillStyle='#00151433';for(let y=1;y<256;y+=4)g.fillRect(0,y,384,1);
   });
   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.66,.44),new THREE.MeshBasicMaterial({map}));

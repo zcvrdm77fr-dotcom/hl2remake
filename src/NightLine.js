@@ -48,7 +48,7 @@ export function buildNightLine(world) {
   block(phone,0,1.65,.18,.77,.94,.055,faceplate);
   for(const x of [-.43,.43])block(phone,x,1.75,.13,.06,1.04,.47,amber);
   block(phone,0,2.24,.13,.93,.068,.51,amber).rotation.x=.10;
-  plate(phone,0,1.97,.222,.69,.25,'LAMBDA LINE','C17 / COASTAL RELAY');
+  plate(phone,0,1.97,.222,.69,.25,'YARD PHONE','LIFT RECEIVER');
   tube(phone,[[-.18,1.76,.29],[-.21,1.67,.36],[-.21,1.46,.36],[-.15,1.36,.30]],.048,bakelite);
   for(const [x,y] of [[-.17,1.77],[-.15,1.35]]){
     const cup=part(phone,new THREE.SphereGeometry(.094,20,12),bakelite,x,y,.285);cup.scale.set(.94,.77,.88);
@@ -75,16 +75,23 @@ export function buildNightLine(world) {
   const bell=part(horn,new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),40),metal,0,2.84,.06);
   bell.rotation.x=Math.PI*.57;
   block(horn,0,1.72,.02,1.12,.60,.15,metal);
-  plate(horn,0,1.72,.103,1.05,.49,'PA / WEST','SUIT PULSE · LOCAL TEST');
+  plate(horn,0,1.72,.103,1.05,.49,'WEST ANNEX','LOUDSPEAKER 2');
   const hornLamp=lamp(horn,0,2.19,.13);
-  let lureRemaining=0,previousBeat=-1,weatherClock=0;
+  let lureRemaining=0,previousBeat=-1,weatherClock=0,lastAxle=-1;
   function route(){lureRemaining=8;previousBeat=-1}
   function update(dt,time,feet,yaw,answered,stage,audio){
     weatherClock-=dt;
     if(weatherClock<=0){
       const dz=feet.z-THREE.MathUtils.clamp(feet.z,3,25);
       const near=Math.max(0,1-Math.hypot(feet.x+15.52,dz)/24);
-      audio.yardRain(near*near,-Math.cos(yaw)*.72);weatherClock=.18;
+      const pan=-Math.cos(yaw)*.72;
+      audio.yardRain(near*near,pan);weatherClock=.12;
+      // Four axles cross the joint at the same speed and pitch as the passing cars.
+      const distance=time*.95,car=Math.floor(distance/9.4),phase=distance-car*9.4;
+      const axle=[0,1.18,4.7,5.88].findLastIndex(offset=>phase>=offset);
+      const serial=car*4+axle;
+      if(serial!==lastAxle && near>.12)audio.play('railJoint',near*near*.86,pan);
+      lastAxle=serial;
     }
     lureRemaining=Math.max(0,lureRemaining-dt);
     const calling=!answered && stage<=3;

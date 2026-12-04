@@ -50,7 +50,13 @@ try {
         camera.lookAt(phone.position.x,1.65,phone.position.z);scene.updateMatrixWorld(true);
         if(getLookedAtInteractable()?.node!==phone)throw Error('Night telephone is out of reach');
         interact();
-        if(!journal.has('nightCall'))throw Error('Night call missing from journal');
+        if(!journal.has('nightCall')||ui.subtitleText.textContent!==STORY.nightCall.line)throw Error('Missing phone caption or radio log');
+        objectiveClock=.01;update(.02);
+        if(!ui.detail.hidden)throw Error('Objective detail did not fade');
+        // A pulse brings wayfinding instructions back after the initial hint.
+        for(let i=0;i<9;i++)pulse.update(1,stage,camera,$('pulseState'),$('touchPulse'));
+        usePulse();
+        if(ui.detail.hidden||!$('pauseObjective').textContent.includes(ui.detail.textContent))throw Error('Objective detail cannot be recalled');
         running=false;
       };
       window.checkCombineField = () => {
@@ -90,6 +96,7 @@ try {
   if (!response || !response.ok()) throw new Error('Index did not load successfully');
   await page.waitForFunction(() => typeof window.__startGame === 'function', null, { timeout: 15000 });
   await page.getByRole('heading', { name: 'Half-Life 2: Remake' }).waitFor();
+  await page.waitForFunction(()=>document.querySelector('.title-landscape img').naturalWidth===1800);
   const boot = await page.evaluate(() => ({
     startType: typeof window.__startGame,
     canvasCount: document.querySelectorAll('canvas').length,

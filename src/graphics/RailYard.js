@@ -36,10 +36,15 @@ function glassMap(){
 
 export function buildRailYard(world,scene){
   const yard=new THREE.Group();yard.name='west-siding';scene.add(yard);
+  const loader=new THREE.TextureLoader();
+  const skyMap=loader.load('assets/yard-horizon.webp');skyMap.colorSpace=THREE.SRGBColorSpace;
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(98,40,20),
+    new THREE.MeshBasicMaterial({map:skyMap,color:0xbbc5c6,side:THREE.BackSide,fog:false,depthWrite:false}));
+  sky.position.set(-5,.1,14);sky.rotation.y=-1.95;sky.renderOrder=-5;yard.add(sky);
   const cube=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(.5,.5,1,32);
   const steel=new THREE.MeshStandardMaterial({color:0x506671,roughness:.5,metalness:.55});
   const rubber=new THREE.MeshStandardMaterial({color:0x242c2d,roughness:.86});
-  const paint=new THREE.MeshStandardMaterial({vertexColors:true,normalMap:world.mats.steel.normalMap,
+  const paint=new THREE.MeshStandardMaterial({vertexColors:true,map:world.mats.steel.map,normalMap:world.mats.steel.normalMap,
     normalScale:new THREE.Vector2(.36,.36),roughnessMap:world.mats.steel.roughnessMap,roughness:.73,metalness:.30});
   const lit=new THREE.MeshBasicMaterial({color:0xffcc88});
   const bars=[],rails=[],sleepers=[],posts=[],bulbs=[];
@@ -51,8 +56,13 @@ export function buildRailYard(world,scene){
   }));
   pane.rotation.y=Math.PI/2;pane.position.set(-15.53,2.62,14);yard.add(pane);
 
-  const ballast=new THREE.Mesh(new THREE.PlaneGeometry(29,105),world.mats.tile);
-  ballast.rotation.x=-Math.PI/2;ballast.position.set(-29,-1.34,12);yard.add(ballast);metreUV(ballast,4);
+  const stones=loader.load('assets/surfaces/ballast-color.webp'),relief=loader.load('assets/surfaces/ballast-normal.webp');
+  stones.colorSpace=THREE.SRGBColorSpace;
+  for(const image of [stones,relief]){image.wrapS=image.wrapT=THREE.RepeatWrapping;image.anisotropy=4}
+  const ballast=new THREE.Mesh(new THREE.PlaneGeometry(46,111),new THREE.MeshStandardMaterial({
+    map:stones,normalMap:relief,normalScale:new THREE.Vector2(.7,.7),roughness:.93,color:0xbbbbb2
+  }));
+  ballast.rotation.x=-Math.PI/2;ballast.position.set(-29,-1.34,12);yard.add(ballast);metreUV(ballast,2.1);
   for(const x of [-21.2,-28.5]){
     for(const side of [-.76,.76])rails.push([x+side,-1.19,12,.10,.14,99]);
     for(let z=-36;z<=60;z+=1.1)sleepers.push([x,-1.26,z,2.5,.10,.24]);
@@ -62,17 +72,56 @@ export function buildRailYard(world,scene){
     bulbs.push([-23.97,4.40,z,.66,.095,.34]);
   }
   batch(yard,cube,steel,[...rails,...posts]);batch(yard,cube,rubber,sleepers);batch(yard,cube,lit,bulbs);
-  const skyline=new THREE.TextureLoader().load('aikakatkos/assets/city17.webp');
-  skyline.colorSpace=THREE.SRGBColorSpace;
-  skyline.repeat.y=(1672/941)/(140/32);skyline.offset.y=.34;
-  const sky=new THREE.Mesh(new THREE.PlaneGeometry(140,32),new THREE.MeshBasicMaterial({map:skyline,color:0x9caebd}));
-  sky.rotation.y=Math.PI/2;sky.position.set(-39,9,13);yard.add(sky);
+  // The tenements, signal bridge and tower stand at different depths beyond the tracks.
+  const plaster=world.mats.concrete.clone();plaster.color.setHex(0xb4aea1);
+  const ledges=[],framesOuter=[],panes=[],warm=[],roofMetal=[];
+  for(const [x,z,width,stories,brick] of [[-45,-31,17,3,1],[-40,-13,15,2,0],[-45,3,15,3,0],[-49,29,25,4,1],[-43,53,18,3,0]]){
+    const base=-1.38,h=stories*2.85+.9;
+    const body=new THREE.Mesh(new THREE.BoxGeometry(6.6,h,width),brick?world.mats.masonry:plaster);
+    body.position.set(x,base+h/2,z);yard.add(body);metreUV(body,3.8);
+    const face=x+3.31;
+    for(const [y,overhang,thickness] of [[base+.34,.09,.19],[base+h-.28,.16,.12],[base+h,.28,.22]]){
+      ledges.push([face,y,z,overhang*2,thickness,width+.25]);
+    }
+    roofMetal.push([x,base+h+.14,z,6.93,.19,width+.44],[x+.5,base+h+.70,z+width*.24,.71,1.3,.91]);
+    const cols=Math.floor(width/3.2);
+    for(let row=0;row<stories;row++)for(let col=0;col<cols;col++){
+      const wz=z+width*((col+.5)/cols-.5),wy=base+1.92+row*2.85;
+      framesOuter.push([face+.042,wy,wz,.08,1.79,1.19]);
+      (row===1&&col%4===2?warm:panes).push([face+.088,wy,wz,.018,1.56,1.01]);
+      ledges.push([face+.11,wy-.88,wz,.39,.11,1.42]);
+      roofMetal.push([face+.10,wy+.13,wz,.027,.053,1.04],[face+.11,wy,wz,.03,1.54,.043]);
+    }
+    roofMetal.push([face+.18,base+h*.5,z-width*.5+.27,.14,h,.14]);
+  }
+  batch(yard,cube,new THREE.MeshStandardMaterial({color:0x858073,roughness:.92}),ledges);
+  batch(yard,cube,rubber,framesOuter);
+  batch(yard,cube,new THREE.MeshStandardMaterial({color:0x354149,metalness:.25,roughness:.28}),panes);
+  batch(yard,cube,new THREE.MeshStandardMaterial({color:0xbba27c,emissive:0x8c704a,emissiveIntensity:.42}),warm);
+  batch(yard,cube,steel,roofMetal);
+  const horizon=new THREE.MeshStandardMaterial({color:0x485564,metalness:.37,roughness:.72});
+  const tower=new THREE.Group();tower.position.set(-80,-1.3,9);yard.add(tower);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(2.4,4.0,41,7),horizon);
+  shaft.position.y=20.5;tower.add(shaft);
+  const fins=[];
+  for(const [x,z,h] of [[-2.7,.3,36],[-.6,2.4,42],[1.3,-1.9,46],[2.5,1.6,31]]){
+    fins.push([x,h/2,z,.86,h,.95]);
+  }
+  batch(tower,cube,horizon,fins);
+  const lineVerts=[];
+  for(const height of [5.1,5.43])for(let z=-39;z<=27;z+=22){
+    for(let j=0;j<12;j++){
+      for(const t of [j/12,(j+1)/12])lineVerts.push(-25.3,height-.45*4*t*(1-t),z+t*22);
+    }
+  }
+  const lines=new THREE.BufferGeometry();lines.setAttribute('position',new THREE.Float32BufferAttribute(lineVerts,3));
+  yard.add(new THREE.LineSegments(lines,new THREE.LineBasicMaterial({color:0x333e40})));
 
   const wagons=new THREE.Group();yard.add(wagons);
   const c=document.createElement('canvas');c.width=512;c.height=144;
   const g=c.getContext('2d');g.fillStyle='#d5cfb2';g.font='bold 54px monospace';
-  g.fillText('C17   TANK 04',8,57);g.fillRect(8,69,443,3);
-  g.font='24px monospace';g.fillText('NOVA PROSPEKT   /   19.8 T',9,110);
+  g.fillText('C17    TANK CAR',8,57);g.fillRect(8,69,443,3);
+  g.font='24px monospace';g.fillText('TARE 19.8 t    48 000 l',9,110);
   const lettering=new THREE.CanvasTexture(c);lettering.colorSpace=THREE.SRGBColorSpace;
   const stencil=new THREE.MeshBasicMaterial({map:lettering,transparent:true,opacity:.83,depthWrite:false});
   const markings=[];
@@ -95,7 +144,7 @@ export function buildRailYard(world,scene){
   // Soot and brake dust accumulate on the underside of each painted tank.
   function weatherTank(geometry,vertical,scale){
     const points=geometry.attributes.position,colors=[];
-    const top=new THREE.Color(0x9bb6af),under=new THREE.Color(0x50443d),color=new THREE.Color();
+    const top=new THREE.Color(0xc0c0ad),under=new THREE.Color(0x6a574b),color=new THREE.Color();
     for(let i=0;i<points.count;i++){
       const h=vertical==='y'?points.getY(i):-points.getZ(i);
       color.copy(under).lerp(top,THREE.MathUtils.smoothstep(h*scale,-.85,.58));

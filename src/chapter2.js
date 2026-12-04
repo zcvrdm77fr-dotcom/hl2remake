@@ -1,3 +1,4 @@
+import { stationSign as sign } from './graphics/StationSigns.js';
 import { metreUV } from './graphics/IndustrialSurfaces.js';
 import * as THREE from 'three';
 
@@ -36,19 +37,6 @@ function room(world,scene,x,z,w,d){
   floor.rotation.x=-Math.PI/2;floor.position.set(x,-.075,z);floor.receiveShadow=true;group.add(floor);metreUV(floor,5.5);
   const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m.ceiling);
   ceiling.rotation.x=Math.PI/2;ceiling.position.set(x,4.75,z);ceiling.receiveShadow=true;group.add(ceiling);metreUV(ceiling,3.8);
-}
-function sign(parent,x,y,z,w,h,rotationY,title,subtitle,accent="#d9a257"){
-  const c=document.createElement("canvas");c.width=256;c.height=96;
-  const g=c.getContext("2d");
-  g.fillStyle="#343b31";g.fillRect(0,0,256,96);
-  g.fillStyle=accent;g.fillRect(0,0,256,7);
-  g.strokeStyle="#89917a";g.lineWidth=4;g.strokeRect(3,3,250,90);
-  g.fillStyle="#e0ddc5";g.font="bold 23px Tahoma";g.fillText(title,14,43);
-  g.fillStyle=accent;g.font="15px Tahoma";g.fillText(subtitle,14,70);
-  const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
-  texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
-  mesh.position.set(x,y,z);mesh.rotation.y=rotationY;parent.add(mesh);return mesh;
 }
 function lamp(world,scene,x,z,color=0xe4b978){
   const group=world.worldGroup,m=world.mats;
@@ -150,17 +138,18 @@ function workerCorpse(world,x,z){
   const coat=m.cloth;
   const dark=m.dark;
   const skin=m.ivory;
-  const torso=new THREE.Mesh(new THREE.BoxGeometry(.62,.34,1.0),coat);
-  torso.position.set(0,.34,0);torso.rotation.x=.12;root.add(torso);
-  const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),skin);
-  head.position.set(0,.32,-.68);head.scale.set(1,.7,.85);root.add(head);
-  rod(root,[-.2,.3,-.27],[-.48,.13,-.82],.12,coat,6);
-  rod(root,[.2,.3,-.27],[.55,.12,.35],.12,coat,6);
-  rod(root,[-.18,.3,.3],[-.24,.12,1.0],.13,dark,6);
-  rod(root,[.18,.3,.3],[.42,.12,.86],.13,dark,6);
-  box(root,0,.51,.12,.35,.13,.4,m.amber,false,false);
-  const stain=new THREE.Mesh(new THREE.CircleGeometry(.92,12),new THREE.MeshBasicMaterial({color:0x381a18,transparent:true,opacity:.48,depthWrite:false}));
-  stain.rotation.x=-Math.PI/2;stain.position.set(0,.014,.08);root.add(stain);
+  function oval(x,y,z,sx,sy,sz,mat){
+    const part=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),mat);
+    part.position.set(x,y,z);part.scale.set(sx,sy,sz);root.add(part);part.castShadow=part.receiveShadow=true;return part;
+  }
+  oval(0,.14,0,.238,.15,.34,coat).rotation.z=.22;oval(.018,.13,.30,.191,.13,.19,dark);
+  oval(-.047,.12,-.427,.118,.123,.14,skin);oval(-.058,.159,-.459,.124,.110,.128,dark);
+  for(const [a,b,c] of [[[-.19,.15,-.21],[-.37,.10,-.31],[-.42,.09,-.48]],[[.18,.19,-.22],[.36,.1,-.05],[.19,.10,.045]]]){
+    rod(root,a,b,.084,coat,12);rod(root,b,c,.061,coat,12);oval(...c,.043,.039,.068,skin);
+  }
+  for(const [a,b,c] of [[[-.09,.13,.28],[-.20,.12,.58],[-.32,.08,.91]],[[.10,.14,.29],[.22,.13,.61],[.16,.08,.95]]]){
+    rod(root,a,b,.105,dark,12);rod(root,b,c,.082,dark,12);oval(c[0],.085,c[2]+.057,.085,.081,.138,dark);
+  }
   return root;
 }
 let vapourMap;
@@ -238,8 +227,8 @@ export function buildChapterTwo(world,scene){
   }
   for(const z of [-120,-132,-144])lamp(world,scene,0,z,0xd5c18f);
   for(const x of [-4.7,4.7])rod(g,[x,4.15,-116],[x,4.15,-151],.095,m.brick,7);
-  sign(g,-7.04,3.25,-121,2.4,.85,Math.PI/2,"TRANSFER SHAFT","LOWER SERVICE / -2");
-  sign(g,7.04,3.25,-145,2.4,.85,-Math.PI/2,"FREIGHT LEVEL","AUTHORIZED STAFF","#bd7e4c");
+  sign(g,-7.04,3.25,-121,2.4,.85,Math.PI/2,"Goods lift","Lower landing");
+  sign(g,7.04,3.25,-145,2.4,.85,-Math.PI/2,"Goods yard","Staff only","#bd7e4c");
   const shaftRecorder=terminal(world,5.65,-142.0,"shaftRecording","COPY TRANSFER ORDER");
   shaftRecorder.userData.label="COPY TRANSFER ORDER";
 
@@ -247,8 +236,8 @@ export function buildChapterTwo(world,scene){
   room(world,scene,0,-174,34,44);
   wall(world,-17.25,-174,.6,44);wall(world,17.25,-174,.6,44);
   room(world,scene,0,-197,34,2.2);
-  sign(g,-16.9,3.35,-160,3.0,1.05,Math.PI/2,"FREIGHT BAY","RECEIVING / B-02");
-  sign(g,16.9,3.35,-188,3.0,1.05,-Math.PI/2,"MATERIALS","KEEP CLEAR","#bd7e4c");
+  sign(g,-16.9,3.35,-160,3.0,1.05,Math.PI/2,"Receiving","Bays 3 and 4");
+  sign(g,16.9,3.35,-188,3.0,1.05,-Math.PI/2,"Loading doors","Keep access clear","#bd7e4c");
   // Gantry beam and triangular bracing.
   for(const x of [-13,13])box(g,x,4.25,-174,.4,.48,37,m.dark);
   box(g,0,4.42,-174,26,.28,.42,m.lightSteel);
@@ -299,8 +288,8 @@ export function buildChapterTwo(world,scene){
   // Pump gallery: broad pipes, pressure tanks, paired gauges and a hand valve.
   room(world,scene,0,-220,24,44);
   wall(world,-12.25,-220,.6,44);wall(world,12.25,-220,.6,44);
-  sign(g,-11.9,3.3,-207,2.8,1.0,Math.PI/2,"PUMP GALLERY","COOLANT RETURN");
-  sign(g,11.9,3.3,-232,2.8,1.0,-Math.PI/2,"PRESSURE LINE","MANUAL ISOLATION","#bd7e4c");
+  sign(g,-11.9,3.3,-207,2.8,1.0,Math.PI/2,"Pump room","Canal drainage");
+  sign(g,11.9,3.3,-232,2.8,1.0,-Math.PI/2,"Pressure main","Isolation valve","#bd7e4c");
   for(const x of [-8.6,-6.9,6.9,8.6]){
     const z=-220;
     cylinder(g,x,1.45,z,.68,.68,2.9,m.dark,12);
@@ -331,8 +320,8 @@ export function buildChapterTwo(world,scene){
   // Tram hall and a battered electric service car.
   room(world,scene,0,-268,30,52);
   wall(world,-15.25,-268,.6,52);wall(world,15.25,-268,.6,52);
-  sign(g,-14.9,3.35,-254,3.0,1.05,Math.PI/2,"SERVICE TRAM","OUTBOUND / PLATFORM 1");
-  sign(g,14.9,3.35,-283,3.0,1.05,-Math.PI/2,"NO RETURN","EMERGENCY ROUTE","#bd7e4c");
+  sign(g,-14.9,3.35,-254,3.0,1.05,Math.PI/2,"Canal service","Platform 1");
+  sign(g,14.9,3.35,-283,3.0,1.05,-Math.PI/2,"Track access","Watch for trams","#bd7e4c");
   const tram=buildTram(world);
   const tramCollider=boundsCollider(0,-273,9.1,15.2,0,3.35);world.colliders.push(tramCollider);
   for(const z of [-249,-266,-284])lamp(world,scene,0,z,0xd5c08f);
@@ -340,8 +329,8 @@ export function buildChapterTwo(world,scene){
   // service tunnel rather than ending at a flat wall.
   room(world,scene,0,-310,30,32);
   wall(world,-15.25,-310,.6,32);wall(world,15.25,-310,.6,32);wall(world,0,-326,30,.6);
-  sign(g,-14.9,3.3,-302,3.0,1.0,Math.PI/2,"TUNNEL 04","MAINTENANCE ONLY");
-  sign(g,14.9,3.3,-319,3.0,1.0,-Math.PI/2,"SURFACE ROUTE","SEALED","#bd7e4c");
+  sign(g,-14.9,3.3,-302,3.0,1.0,Math.PI/2,"Tunnel 4","Service access");
+  sign(g,14.9,3.3,-319,3.0,1.0,-Math.PI/2,"Street exit","Closed","#bd7e4c");
   for(const x of [-2.7,2.7]){
     const rail=cylinder(g,x,.08,-310,.07,.07,31,m.lightSteel,8,Math.PI/2);
     rail.rotation.set(Math.PI/2,0,0);
@@ -354,9 +343,9 @@ export function buildChapterTwo(world,scene){
   }
   const tramConsole=terminal(world,0,-255,"tram","START SERVICE TRAM");
   const uplink=terminal(world,5.4,-255,"uplink","SEND TRAIN RECORDS");
-  sign(g,5.4,2.8,-255.2,2.25,.78,0,"LAMBDA UPLINK","PRISONER TRANSFERS","#efb563");
+  sign(g,5.4,2.8,-255.2,2.25,.78,0,"Yard telephone","Dispatch extension 12","#efb563");
   uplink.userData.statusLight.material=m.amber;
-  sign(g,0,2.8,-255.2,2.25,.78,0,"DISPATCH","BOARD SERVICE TRAM","#78d5bf");
+  sign(g,0,2.8,-255.2,2.25,.78,0,"Tram control","Canal line","#78d5bf");
   const exitGate=box(g,0,2.25,-290,29.6,4.5,.35,m.steel);
   const exitCollider=boundsCollider(0,-290,29.7,.6,0,4.7);world.colliders.push(exitCollider);
   for(let x=-5;x<=5;x+=1.25)box(g,x,4.45,-289.7,.05,4.0,.05,m.amber,false);

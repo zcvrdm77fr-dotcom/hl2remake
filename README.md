@@ -6,7 +6,7 @@ An unofficial, two-chapter Half-Life 2 fan campaign built for the browser. Play 
 
 ## From the station to the canals
 
-At City 17 station, find the transit pass on the Civil Protection desk. A City Scanner circles the concourse. Beyond the checkpoint, a cable runs from a blue Combine field to an orange power cell. Use the gravity gun to pull it free. Loose crates, the cell and freight drums can be carried, dropped or launched at headcrabs and headcrab zombies.
+At City 17 station, find the transit pass on the ticket desk underneath the clock. A City Scanner circles the concourse. Beyond the checkpoint, a cable runs from a blue Combine field to an orange power cell. Use the gravity gun to pull it free. Loose crates, the cell and freight drums can be carried, dropped or launched at headcrabs and headcrab zombies.
 
 The orange phone by the west windows connects to Barney. Answering links the confiscation lab speaker to your suit and gives you a way to draw the zombie away while you restart the freight lift.
 
@@ -44,5 +44,7 @@ Poly Haven supplies the source photography and models under [CC0](https://polyha
 - Reception uses [Metal Office Desk](https://polyhaven.com/a/metal_office_desk), [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench), [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) and [Hanging Industrial Lamp](https://polyhaven.com/a/hanging_industrial_lamp).
 - Service equipment uses [Old Military Compressor](https://polyhaven.com/a/old_military_compressor), [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart), [Old Military Crate](https://polyhaven.com/a/old_military_crate) and [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01).
 - The indoor reflections use [Abandoned Workshop](https://polyhaven.com/a/abandoned_workshop).
+
+The menu uses Sergej Majboroda’s on-location photograph DSC_0303 from [Freight Station](https://polyhaven.com/a/freight_station). The sky beyond the modelled rail yard uses the panorama from the same shoot. Track ballast uses colour and normal maps from [Gravel Stones](https://polyhaven.com/a/gravel_stones). Both sources are CC0.
 
 Half-Life and its characters belong to Valve. This fan project is unaffiliated with Valve.

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111719">
-  <meta name="description" content="HALF-LIFE² — A first-person industrial horror campaign inspired by late-90s PC shooters.">
-  <title>HALF-LIFE²</title>
+  <meta name="description" content="An unofficial Half-Life 2 fan campaign. Escape City 17 as Gordon Freeman and help the Resistance intercept a Combine prisoner train.">
+  <title>Half-Life 2: Remake — City 17</title>
   <link rel="icon" href="assets/lambda.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=siding-2">
+  <link rel="stylesheet" href="style.css?v=city17-1">
   <script type="importmap">
     {
       "imports": {
@@ -21,18 +21,18 @@
   <main id="gameRoot">
     <section id="startScreen" class="screen start-screen" aria-labelledby="campaignTitle">
       <div class="title-landscape" aria-hidden="true">
-        <img src="assets/night-line.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/xen-menu.svg'">
+        <img src="aikakatkos/assets/city17.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/xen-menu.svg'">
       </div>
       <div class="title-menu">
         <div class="title-copy">
-          <p>Kallio Research Annex</p>
-          <h1 id="campaignTitle">Helix Protocol</h1>
-          <span>Olli clocked out at 04:17. It’s only 03:40. His keycard is still on the desk.</span>
+          <p>City 17 · Unofficial fan campaign</p>
+          <h1 id="campaignTitle" aria-label="Half-Life 2: Remake">HALF-LIFE<sup>2</sup><em>Remake</em></h1>
+          <span>Gordon Freeman has one freight train to catch. The Combine has twenty-three prisoners on it.</span>
         </div>
         <div class="title-actions">
-          <button id="startButton" class="menu-start-button" type="button" disabled>Loading sector…</button>
+          <button id="startButton" class="menu-start-button" type="button" disabled>Loading City 17…</button>
           <button id="newCampaign" class="secondary-button" type="button" hidden>Start a new campaign</button>
-          <small class="desktop-guide">WASD move · E use · Q resonance pulse</small>
+          <small class="desktop-guide">WASD move · E use/drop · Click pull/launch</small>
           <small class="touch-guide">Left pad to move · Swipe to look</small>
           <a class="campaign-link" href="aikakatkos/" hreflang="fi" lang="fi">Aikakatkos · Kaikukuilun aikakoe <span aria-hidden="true">→</span></a>
           <small id="bootMessage" role="status"></small>
@@ -42,8 +42,8 @@
 
     <section id="hud" class="hud">
       <div class="mission-readout">
-        <h2 id="objectiveTitle">Find the security keycard</h2>
-        <p id="objectiveDetail">Take it from the guard station.</p>
+        <h2 id="objectiveTitle">Find Barney’s transit pass</h2>
+        <p id="objectiveDetail">Search the Civil Protection desk on the east side.</p>
         <div class="signal-line"><span class="pulse-key">Q</span><span id="pulseState">Pulse ready</span></div>
         <div class="progress-track"><span id="progressFill"></span></div>
       </div>
@@ -53,7 +53,7 @@
         <div class="touch-actions">
           <button id="touchPulse">Pulse</button>
           <button id="touchSwitch" hidden>Swap</button><button id="touchJump">Jump</button>
-          <button id="touchUse">Use</button><button id="touchAttack">Strike</button>
+          <button id="touchUse">Use</button><button id="touchAttack">Pull</button>
         </div>
       </div>
       <div id="crosshair" class="crosshair"><i></i><i></i><i></i><i></i></div>
@@ -68,7 +68,7 @@
           <div class="health-track"><span id="healthFill"></span></div>
         </div>
         <div class="weapon-stack">
-          <div id="weaponLabel" class="weapon-label"><strong id="weaponName">Crowbar</strong></div>
+          <div id="weaponLabel" class="weapon-label"><strong id="weaponName">Gravity Gun</strong></div>
           <div id="ammoReadout" class="ammo-readout hidden"><strong id="ammoValue">18</strong><small>9 MM</small></div>
         </div>
       </div>
@@ -78,20 +78,20 @@
 
     <section id="pauseScreen" class="screen modal-screen hidden">
       <div class="modal-panel">
-        <div class="menu-cap">KALLIO RESEARCH ANNEX</div>
+        <div class="menu-cap">CITY 17 · RESISTANCE CHANNEL</div>
         <h2>PAUSED</h2>
-        <details id="journal"><summary>Radio log <span id="logCount">0 / 2 tapes</span></summary><div id="radioLog"></div></details>
+        <details id="journal"><summary>Radio log <span id="logCount">0 / 2 records</span></summary><div id="radioLog"></div></details>
         <button id="resumeButton" class="primary-button">RESUME</button>
         <button id="pauseQuitButton" class="secondary-button">RESTART</button>
-        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · Q pulse · 1 / 2 switch · Esc resume</div>
-        <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint. Pulse marks your objective and stuns nearby creatures.</div>
+        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · Q pulse · 1 crowbar · 2 pistol · 3 gravity gun · Esc resume</div>
+        <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint. Use Swap to select the gravity gun. Pull grabs an object, Launch throws it, and Use drops it.</div>
       </div>
     </section>
 
     <section id="endScreen" class="screen modal-screen hidden">
       <div class="modal-panel">
-        <div class="menu-cap">KALLIO RESEARCH ANNEX</div>
-        <h2 id="endTitle">SECTOR 09</h2>
+        <div class="menu-cap">CITY 17 · RESISTANCE CHANNEL</div>
+        <h2 id="endTitle">CITY 17</h2>
         <p id="endDescription"></p>
         <strong id="endTime" class="end-time"></strong>
         <button id="retryButton" class="primary-button">PLAY AGAIN</button>
@@ -118,6 +118,6 @@
       };
     })();
   </script>
-  <script type="module" src="src/main.js?v=siding-2" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
+  <script type="module" src="src/main.js?v=city17-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
 </body>
 </html>

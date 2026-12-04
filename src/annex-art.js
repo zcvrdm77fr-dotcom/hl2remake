@@ -17,12 +17,12 @@ function lightPool(){
   return new THREE.CanvasTexture(c);
 }
 
-// A recorded light impression of Olli in the night shift's reflective jacket.
+// Resistance spotters point out the route through the occupied station.
 function signalman(parent){
   const rig=new THREE.Group();parent.add(rig);
-  const cloth=new THREE.MeshBasicMaterial({color:0x67999a,transparent:true,opacity:.48,depthWrite:false});
+  const cloth=new THREE.MeshBasicMaterial({color:0x555f55});
   const tape=cloth.clone();tape.color.setHex(0xfac17a);
-  const blue=cloth.clone();blue.color.setHex(0xbde6dc);
+  const blue=cloth.clone();blue.color.setHex(0xa58b70);
   function piece(geometry,material,x,y,z,owner=rig){
     const part=new THREE.Mesh(geometry,material);part.position.set(x,y,z);owner.add(part);return part;
   }
@@ -51,7 +51,6 @@ function signalman(parent){
     rig.position.set(pos[0],.025,pos[1]);
     rig.rotation.y=Math.atan2(feet.x-pos[0],feet.z-pos[1]);
     arm.rotation.x=-1.52+.25*Math.sin(time*2.7);arm.rotation.z=.35;
-    cloth.opacity=.34+.09*Math.sin(time*3.1);blue.opacity=.5;tape.opacity=.72;
   };
 }
 
@@ -59,8 +58,9 @@ export function dressAnnex(world){
   const group=world.worldGroup;
   const animateSignalman=signalman(group);
   // Enamel route boards with physical sector numbers, legible from the room entrance.
-  const landscape=new THREE.TextureLoader().load('assets/surfaces/ridge-window.webp');
+  const landscape=new THREE.TextureLoader().load('aikakatkos/assets/city17.webp');
   landscape.colorSpace=THREE.SRGBColorSpace;
+  landscape.repeat.y=(1672/941)/(9.6/3.45);landscape.offset.y=.28;
   const lookout=new THREE.Mesh(new THREE.PlaneGeometry(9.6,3.45),new THREE.MeshBasicMaterial({map:landscape,color:0xe9f3ff}));
   lookout.position.set(-9.8,2.57,-1.62);group.add(lookout);
   for (const x of [-4.84,-1.62,1.62,4.84]){
@@ -70,8 +70,8 @@ export function dressAnnex(world){
   const sill=new THREE.Mesh(new THREE.BoxGeometry(9.9,.18,.58),world.mats.lightSteel);
   sill.position.set(0,-1.75,.12);lookout.add(sill);
   const boards=[
-    {pos:[9.3,3.05,-1.67],title:'SECURITY',number:'09',line:'KEYCARD DESK    /    EAST',color:'#f9ba74'},
-    {pos:[-10.6,3,-79.67],title:'RESONANCE',number:'R2',line:'MAGNETIC CONTAINMENT',color:'#7defd8'},
+    {pos:[9.3,3.05,-1.67],title:'CITY 17',number:'17',line:'CIVIL PROTECTION  /  TRANSIT',color:'#f9ba74'},
+    {pos:[-10.6,3,-79.67],title:'OVERWATCH',number:'C7',line:'CONFISCATED MATERIAL',color:'#7defd8'},
     {pos:[-7,3.1,-240.77],title:'PUMP GALLERY',number:'B2',line:'MANUAL PRESSURE RETURN',color:'#e4bc6e'}
   ];
   for(const b of boards){

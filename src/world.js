@@ -71,7 +71,7 @@ function makeBadge(parent,x,z,mats,interactables) {
   box(root,0,0,0,0.32,0.035,0.22,mats.ivory,true,false);
   box(root,-0.07,0.022,-0.01,0.08,0.008,0.12,mats.redGlow,false,false);
   addPoint(root,0xffa85a,0.65,2.1,0,0.3,0);
-  root.userData.kind='badge'; root.userData.label='TAKE SECURITY KEYCARD'; interactables.push(root); return root;
+  root.userData.kind='badge'; root.userData.label='TAKE TRANSIT PASS'; interactables.push(root); return root;
 }
 function makeCoil(parent,x,z,mats,interactables) {
   const root=new THREE.Group(); root.position.set(x,0,z); parent.add(root);
@@ -193,7 +193,7 @@ export function buildSector(scene) {
 
   // Area 01: arrival lobby and security office.
   shell(0,16,31,36);
-  wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"KALLIO ANNEX","SECTOR 09 / STAFF");
+  wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"CITY 17","CIVIL PROTECTION");
   wallSign(worldGroup,15.34,3.28,18.2,2.9,1.12,-Math.PI/2,"SECURITY","ACCESS LEVEL 3","#c36e48");
   addWallVent(worldGroup,-15.34,2.05,1.4,1.8,1.05,Math.PI/2,mats);
   addWallVent(worldGroup,15.34,2.05,5.5,1.8,1.05,-Math.PI/2,mats);
@@ -224,7 +224,7 @@ export function buildSector(scene) {
     placeProp(worldGroup,'bench',-5.85,-.075,z,[2.52,1.1,.9],-.015);
     colliders.push(collider(-7.2,z,5.25,.9,0,1.54));
   }
-  wallSign(worldGroup,7.8,3.55,14.4,3.2,.9,0,"KEYCARDS","SECURITY DESK   >","#d3ae6e");
+  wallSign(worldGroup,7.8,3.55,14.4,3.2,.9,0,"TRANSIT PASS","CP CHECKPOINT   >","#d3ae6e");
   for(const x of [6.8,8.8]) cylinder(worldGroup,x,4.3,14.4,.024,.024,.9,mats.lightSteel,6);
   addPoint(scene,0x88bfdf,36,19,-9.6,2.7,.45);
   addPoint(scene,0xffcf90,30,15,10.1,3.25,14.7);
@@ -248,7 +248,7 @@ export function buildSector(scene) {
 
   // Area 03: test chamber and resonance cage.
   shell(0,-57,32,46);
-  wallSign(worldGroup,-16.18,3.25,-49,3.1,1.0,Math.PI/2,"TEST CHAMBER","RESONANCE LAB","#bb7850");
+  wallSign(worldGroup,-16.18,3.25,-49,3.1,1.0,Math.PI/2,"EVIDENCE LAB","OVERWATCH STORAGE","#bb7850");
   wallSign(worldGroup,16.18,3.25,-65,3.1,1.0,-Math.PI/2,"BIOHAZARD","AUTHORIZED STAFF","#bb7850");
   addWallVent(worldGroup,16.18,2.0,-48,2.1,1.25,-Math.PI/2,mats); wall(-16.5,-57,0.6,46); wall(16.5,-57,0.6,46);
   wall(-11,-80,10.6,0.6); wall(11,-80,10.6,0.6);

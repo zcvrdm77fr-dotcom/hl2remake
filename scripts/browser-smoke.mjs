@@ -52,6 +52,24 @@ try {
         if(!journal.has('nightCall'))throw Error('Night call missing from journal');
         running=false;
       };
+      window.checkCombineField = () => {
+        const {plug,screen}=world.checkpointField;
+        if(activeWeapon!=='gravity'||!physics.blocked(0,-13))throw Error('Missing starter gravity gun or closed Combine field');
+        running=true;stage=2;
+        physics.reset(new THREE.Vector3(4.6,0,-15));
+        camera.lookAt(4.6,1.43,-10.20);scene.updateMatrixWorld(true);
+        if(carry.target()===plug)throw Error('Cell can be pulled through the live field');
+        physics.reset(new THREE.Vector3(4.6,0,-8));
+        camera.lookAt(4.6,1.43,-10.20);scene.updateMatrixWorld(true);
+        interact();
+        if(screen.visible||physics.blocked(0,-13)||carry.held!==plug)throw Error('Pulling the power cell did not open the checkpoint');
+        attackCooldown=0;attack();
+        if(carry.held||!plug.launched||plug.velocity.z>=-10)throw Error('Gravity gun did not launch the held cell');
+        const zombie=spawnEnemy(makeHeadcrabZombie,4.6,-12.1),healthBefore=zombie.health;
+        for(let i=0;i<30;i++)carry.update(1/60,enemies,damageEnemy);
+        if(zombie.health!==healthBefore-3||!zombie.stun)throw Error('Launched cell did not strike the zombie once');
+        running=false;
+      };
       window.captureAnnex = ([x,y,z,tx,ty,tz]) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
@@ -68,6 +86,7 @@ try {
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
   if (!response || !response.ok()) throw new Error('Index did not load successfully');
   await page.waitForFunction(() => typeof window.__startGame === 'function', null, { timeout: 15000 });
+  await page.getByRole('heading', { name: 'Half-Life 2: Remake' }).waitFor();
   const boot = await page.evaluate(() => ({
     startType: typeof window.__startGame,
     canvasCount: document.querySelectorAll('canvas').length,
@@ -95,7 +114,7 @@ try {
   await page.waitForFunction(() => /[0-9]+ m/.test(document.getElementById('pulseState').textContent));
   await page.keyboard.press('Escape');
   await page.locator('#journal summary').click();
-  await page.waitForFunction(() => document.getElementById('radioLog').textContent.includes('Olli'));
+  await page.waitForFunction(() => document.getElementById('radioLog').textContent.includes('Gordon'));
   await page.locator('#resumeButton').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.locator('#pauseScreen').waitFor({ state: 'hidden' });
@@ -131,7 +150,8 @@ try {
     if(name==='reception')await page.screenshot({path:'artifacts/browser-smoke.png'});
   }
   await page.evaluate(() => window.answerLobbyPhone());
-  console.log('Verified the night telephone, five material sets, eight prop models and five in-game camera positions.');
+  await page.evaluate(() => window.checkCombineField());
+  console.log('Verified the Combine field, gravity gun, Resistance telephone, five material sets, eight prop models and five in-game camera positions.');
   if (errors.length || badResponses.length) {
     throw new Error('Browser reported errors or failed resources');
   }

@@ -19,21 +19,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hidden{display:none!important}
 .screen{position:absolute;inset:0;z-index:10}
 
-/* Crop the artwork above its painted button so the game's controls work at every aspect ratio. */
-.start-screen{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:auto;background:#121518}
-.title-landscape{overflow:hidden;position:relative;min-height:0}
-.title-landscape img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 55%}
-.title-landscape::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#121518,transparent 35%)}
-.title-menu{display:flex;align-items:end;justify-content:space-between;gap:24px;padding:8px 7vw clamp(28px,7vh,80px)}
+/* City 17 station menu */
+.start-screen{display:flex;align-items:flex-end;isolation:isolate;overflow:auto;background:#1a2226}
+.title-landscape{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.title-landscape img{display:block;width:100%;height:100%;object-fit:cover;object-position:58% 47%}
+.title-landscape::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,15,20,.89),rgba(8,15,20,.57) 34%,transparent 71%),linear-gradient(0deg,#101416a8,transparent 58%)}
+.title-menu{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:24px;padding:clamp(24px,6vh,75px) clamp(22px,6vw,104px);max-width:100%;margin-top:auto}
+.title-copy{max-width:490px}
+.title-copy h1{font:500 clamp(40px,6.7vw,98px)/.99 Arial,sans-serif;letter-spacing:.085em;color:#f1eee0;margin:6px 0 16px}
+.title-copy h1 sup{font-size:.39em;vertical-align:top;letter-spacing:0;border:1px solid currentColor;padding:0 .09em;margin-left:.06em}
+.title-copy h1 em{display:block;color:#ffaf59;text-transform:uppercase;font:500 .21em/1.5 Arial,sans-serif;letter-spacing:.44em;margin-top:3px}
+.title-actions{display:grid;gap:8px;align-items:flex-start;max-width:min(100%,360px)}
+.menu-start-button{min-height:48px;padding:12px 30px;border:1px solid;font-weight:700;font-size:18px;background:#e5a054;color:#241e17;border-color:#ffc47b;text-align:left}
+.title-actions .menu-start-button:hover,.title-actions .menu-start-button:focus-visible{background:#ffc47b;color:#15110c}
+.title-menu .campaign-link{background:#161c20a6}
+
 .title-copy p{margin:0 0 7px;color:#edab6c;letter-spacing:.18em;text-transform:uppercase;font:600 12px monospace}
-.title-copy h1{margin:0 0 10px;color:#f8eddc;letter-spacing:-.05em;font-size:clamp(42px,6.6vw,104px);line-height:1}
 .title-copy span,.title-actions small{color:#d1c9bf;font-size:14px;line-height:1.55}
-.title-actions{display:grid;gap:8px}
-.menu-start-button{min-height:48px;padding:12px 30px;background:#eca45f;color:#201810;border:1px solid #ffc791;font-weight:700;font-size:18px}
-.menu-start-button:hover{background:#ffbb77}.menu-start-button:focus-visible{outline:2px solid white;outline-offset:3px}
-.menu-start-button:disabled{opacity:.7;cursor:wait}.title-actions small{font-size:12px}
+.title-actions small{font-size:12px}
+.menu-start-button:focus-visible{outline:2px solid white;outline-offset:3px}
+.menu-start-button:disabled{opacity:.7;cursor:wait}
 #bootMessage:empty,.touch-guide{display:none}
-@media(max-width:720px){.title-menu{flex-direction:column;align-items:stretch;gap:18px}.title-copy span{font-size:13px}}
+@media(max-width:720px){.title-copy span{font-size:13px}}
+@media(max-height:520px){.title-menu{gap:7px;padding:12px 5vw}.title-copy h1{font-size:38px;margin:2px 0 6px}.title-copy span{font-size:12px}.title-actions{gap:3px}.title-actions .campaign-link{min-height:33px}}
+
 /* In-game overlay: only a few small labels, anchored to screen edges. */
 .hud{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s}
 .hud.active{opacity:1}

@@ -41,14 +41,14 @@ export function buildNightLine(world) {
   const phone=new THREE.Group();
   phone.name='night-phone';phone.position.set(-13.95,0,17);phone.rotation.y=Math.PI/2;
   world.worldGroup.add(phone);world.interactables.push(phone);
-  phone.userData.kind='nightPhone';phone.userData.label='ANSWER NIGHT LINE';
+  phone.userData.kind='nightPhone';phone.userData.label='ANSWER RESISTANCE PHONE';
   world.colliders.push({minX:-14.27,maxX:-13.70,minZ:16.48,maxZ:17.52,minY:0,maxY:2.55});
   block(phone,0,.62,0,.19,1.36,.18,metal);block(phone,0,.02,0,.66,.16,.44,metal);
   block(phone,0,1.65,0,.88,1.12,.33,amber);
   block(phone,0,1.65,.18,.77,.94,.055,faceplate);
   for(const x of [-.43,.43])block(phone,x,1.75,.13,.06,1.04,.47,amber);
   block(phone,0,2.24,.13,.93,.068,.51,amber).rotation.x=.10;
-  plate(phone,0,1.97,.222,.69,.25,'NIGHT LINE','RING BACK / 03 – 02');
+  plate(phone,0,1.97,.222,.69,.25,'LAMBDA LINE','C17 / COASTAL RELAY');
   tube(phone,[[-.18,1.76,.29],[-.21,1.67,.36],[-.21,1.46,.36],[-.15,1.36,.30]],.048,bakelite);
   for(const [x,y] of [[-.17,1.77],[-.15,1.35]]){
     const cup=part(phone,new THREE.SphereGeometry(.094,20,12),bakelite,x,y,.285);cup.scale.set(.94,.77,.88);

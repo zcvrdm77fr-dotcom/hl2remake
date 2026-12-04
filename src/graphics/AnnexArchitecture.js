@@ -92,7 +92,7 @@ function floorDressing(group) {
     g.beginPath();g.arc(384,384,345,0,Math.PI*2);g.stroke();
     g.strokeStyle='#bad2ce';g.lineWidth=2;g.setLineDash([]);
     g.beginPath();g.arc(384,384,358,0,Math.PI*2);g.stroke();
-    g.fillStyle='#d6ad6c';g.font='bold 21px monospace';g.textAlign='center';g.fillText('MAGNETIC FIELD',384,72);
+    g.fillStyle='#d6ad6c';g.font='bold 21px monospace';g.textAlign='center';g.fillText('COMBINE FIELD',384,72);
     g.globalCompositeOperation='destination-out';
     for(let i=0;i<4300;i++)g.fillRect((i*197.31)%768,(i*193.79+i*i*.29)%768,2+(i%5),2);
   });
@@ -117,9 +117,9 @@ function screenAndKeyboard(group,glow) {
   block(0,.45,.245,.78,.57,.07,enamel);block(.295,.22,.289,.034,.014,.013,glow);
   const map=paintedCanvas(384,256,g=>{
     g.fillStyle='#061b1c';g.fillRect(0,0,384,256);g.fillStyle='#93c5b0';g.font='19px monospace';
-    g.fillText('KALLIO / ACCESS',24,43);g.fillStyle='#416759';g.fillRect(24,57,334,2);
-    g.fillStyle='#b8d7a8';g.font='bold 34px monospace';g.fillText('03:40:17',24,113);
-    g.font='16px monospace';g.fillText('SHIFT 04   READER ONLINE',24,158);g.fillText('LAST EXIT  04:17',24,188);
+    g.fillText('C17 / OVERWATCH',24,43);g.fillStyle='#416759';g.fillRect(24,57,334,2);
+    g.fillStyle='#b8d7a8';g.font='bold 34px monospace';g.fillText('CP / 17',24,113);
+    g.font='16px monospace';g.fillText('IDENTITY SCAN   ONLINE',24,158);g.fillText('FREIGHT 06   DETAINED',24,188);
     g.fillStyle='#00151433';for(let y=1;y<256;y+=4)g.fillRect(0,y,384,1);
   });
   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.66,.44),new THREE.MeshBasicMaterial({map}));

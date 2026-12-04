@@ -16,6 +16,9 @@ export function buildPulse(scene,world){
   let cooldown=0, age=Infinity;
 
   function target(stage){
+    if(stage===2 && world.checkpointField.active){
+      world.checkpointField.plug.root.getWorldPosition(beaconPosition);beaconPosition.y+=.32;return beaconPosition;
+    }
     if(stage===5)return freightEntrance;
     const node=world.interactables.find(item=>item.userData.kind===stageSignals[stage]);
     if(!node)return null;

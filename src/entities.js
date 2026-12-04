@@ -5,10 +5,6 @@ const flesh = makeOrganicMaterial('flesh', 0xb18a75);
 const paleFlesh = makeOrganicMaterial('flesh', 0xc19b80);
 const bone = makeOrganicMaterial('bone', 0xc2b18e);
 const darkBone = new THREE.MeshLambertMaterial({ color: 0x554b3e, flatShading: true });
-const chitin = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('leather', 1, 1, 7), color: 0x8a7960, flatShading: true });
-const chitinEdge = new THREE.MeshLambertMaterial({ color: 0x5c5142, flatShading: true });
-const eyeMat = new THREE.MeshLambertMaterial({ color: 0xffa35b, emissive: 0x7e210c, emissiveIntensity: 1.25 });
-const crawlerEye = new THREE.MeshLambertMaterial({ color: 0xb8c77b, emissive: 0x526529, emissiveIntensity: 1.05 });
 const darkWet = new THREE.MeshLambertMaterial({ color: 0x171916, flatShading: true });
 const steel = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('steel', 1, 1, 5), color: 0xa1a294 });
 const wornSteel = new THREE.MeshLambertMaterial({ color: 0x868a7f });
@@ -213,7 +209,28 @@ export function makePistol(camera) {
   return { root, basePosition: root.position.clone(), baseRotation: root.rotation.clone(), muzzle, recoil: 0 };
 }
 
-export function makeEchoStalker(scene, x, z) {
+const crabHide=makeOrganicMaterial('flesh',0xd3ad86);
+const workShirt=new THREE.MeshStandardMaterial({color:0xa8a192,roughness:.93});
+const trousers=new THREE.MeshStandardMaterial({color:0x364650,roughness:.91});
+function addHeadcrabBody(parent,size){
+  const rig=new THREE.Group();rig.scale.setScalar(size);parent.add(rig);
+  sphere(rig,[0,.39,.02],[.45,.31,.52],crabHide,20,14);
+  sphere(rig,[0,.25,-.28],[.28,.19,.25],paleFlesh,16,12);
+  sphere(rig,[0,.17,-.13],[.23,.058,.24],darkWet,16,10);
+  const legs=[];
+  for(const side of [-1,1])for(const front of [true,false]){
+    const leg=new THREE.Group();leg.position.set(side*.29,.39,front?-.24:.27);
+    rig.add(leg);legs.push(leg);
+    const knee=[side*(front?.22:.16),.14,front?-.23:.14];
+    const toe=[side*(front?.39:.24),-.34,front?-.44:.32];
+    rod(leg,[0,0,0],knee,front?.088:.083,crabHide,10,.065);
+    rod(leg,knee,toe,.064,darkBone,10,.018);
+    rod(leg,toe,[toe[0]+side*.035,-.38,toe[2]-.06],.025,bone,8,.002);
+  }
+  return legs;
+}
+
+export function makeHeadcrabZombie(scene, x, z) {
   const root = new THREE.Group();
   root.position.set(x, 0, z);
   scene.add(root);
@@ -240,27 +257,14 @@ export function makeEchoStalker(scene, x, z) {
     sphere(root, [0, .74 + i * .16, .315], [.055, .06, .075], darkBone, 6, 5);
   }
 
-  // Head with recessed eye sockets, wet mouth cavity, uneven teeth and a hanging jaw.
-  const skull = sphere(root, [0, 1.96, -.13], [.31, .36, .29], paleFlesh, 10, 8);
-  sphere(root, [0, 1.76, -.34], [.25, .13, .16], darkWet, 9, 6);
-  sphere(root, [0, 1.67, -.29], [.22, .09, .13], flesh, 8, 6);
-  for (let side of [-1, 1]) {
-    sphere(root, [side * .135, 2.04, -.375], [.105, .105, .045], darkWet, 7, 5);
-    sphere(root, [side * .135, 2.04, -.414], [.035, .035, .02], eyeMat, 7, 5);
-    rod(root, [side * .10, 1.77, -.44], [side * .08, 1.69, -.49], .022, bone, 5, .008);
-    for (let i = 0; i < 3; i++) {
-      const tx = side * (.055 + i * .062);
-      const tooth = new THREE.Mesh(new THREE.ConeGeometry(.022, .09 + (i % 2) * .025, 5), bone);
-      tooth.position.set(tx, 1.755, -.49);
-      tooth.rotation.z = Math.PI;
-      root.add(tooth);
-    }
-    const torn = new THREE.Mesh(new THREE.ConeGeometry(.07, .28, 5), darkBone);
-    torn.position.set(side * .25, 2.24, -.03);
-    torn.rotation.z = side * -.58;
-    root.add(torn);
+  // A pale headcrab folds its front legs over the host's missing face.
+  const skull=new THREE.Group();skull.position.set(0,1.90,-.12);root.add(skull);
+  addHeadcrabBody(skull,.68);
+  sphere(root,[0,1.14,.09],[.43,.57,.30],workShirt,16,12);
+  for(const side of [-1,1]){
+    const lapel=rod(root,[side*.29,1.55,-.13],[side*.12,1.09,-.26],.058,workShirt,8,.042);
+    lapel.rotation.y+=side*.12;
   }
-  sphere(root, [0, 1.62, -.39], [.15, .075, .12], darkWet, 8, 6);
 
   const armPivots = [];
   const legPivots = [];
@@ -268,8 +272,8 @@ export function makeEchoStalker(scene, x, z) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * .34, 1.46, .01);
     root.add(shoulder);
-    sphere(shoulder, [0, -.04, 0], [.19, .19, .19], flesh, 8, 6);
-    rod(shoulder, [0, -.04, 0], [side * .17, -.36, -.05], .145, flesh, 7, .11);
+    sphere(shoulder, [0, -.04, 0], [.19, .19, .19], workShirt, 8, 6);
+    rod(shoulder, [0, -.04, 0], [side * .17, -.36, -.05], .145, workShirt, 7, .11);
     sphere(shoulder, [side * .17, -.36, -.05], [.12, .12, .13], paleFlesh, 7, 5);
     rod(shoulder, [side * .17, -.36, -.05], [side * .21, -.86, -.27], .105, flesh, 7, .065);
     makeClawedHand(shoulder, side * .21, -.91, -.28, -1);
@@ -278,9 +282,9 @@ export function makeEchoStalker(scene, x, z) {
     const hip = new THREE.Group();
     hip.position.set(side * .19, .72, .08);
     root.add(hip);
-    rod(hip, [0, 0, 0], [side * .08, -.31, .06], .15, flesh, 7, .11);
+    rod(hip, [0, 0, 0], [side * .08, -.31, .06], .15, trousers, 7, .11);
     sphere(hip, [side * .08, -.31, .06], [.12, .12, .14], darkBone, 7, 5);
-    rod(hip, [side * .08, -.31, .06], [side * .11, -.62, -.13], .11, paleFlesh, 7, .075);
+    rod(hip, [side * .08, -.31, .06], [side * .11, -.62, -.13], .11, trousers, 7, .075);
     sphere(hip, [side * .11, -.62, -.13], [.13, .09, .22], darkBone, 7, 5);
     for (let i = 0; i < 2; i++) rod(hip, [side * (.08 + i * .055), -.62, -.22], [side * (.08 + i * .055), -.67, -.38], .03, bone, 5, .005);
     legPivots.push({ pivot: hip, side });
@@ -309,53 +313,12 @@ export function makeEchoStalker(scene, x, z) {
   return enemy;
 }
 
-export function makeResonanceCrawler(scene, x, z) {
+export function makeHeadcrab(scene, x, z) {
   const root = new THREE.Group();
   root.position.set(x, 0, z);
   scene.add(root);
 
-  // A broad, low alien arthropod with a plated back, exposed belly and six articulated legs.
-  sphere(root, [0, .67, .02], [.48, .29, .72], flesh, 9, 7);
-  sphere(root, [0, .87, .12], [.49, .22, .61], chitin, 10, 7);
-  sphere(root, [0, .96, .23], [.40, .15, .46], chitinEdge, 9, 6);
-  sphere(root, [0, .64, -.52], [.28, .22, .29], paleFlesh, 8, 6);
-  sphere(root, [0, .58, -.72], [.20, .12, .12], darkWet, 8, 5);
-
-  // Segmented armour plates and an uneven row of dorsal spines.
-  for (let i = 0; i < 4; i++) {
-    const zPos = -.23 + i * .22;
-    const plate = sphere(root, [0, .99, zPos], [.34 - i * .035, .11, .13], i % 2 ? chitin : chitinEdge, 8, 5);
-    plate.rotation.x = (i - 1.5) * .035;
-    const spine = new THREE.Mesh(new THREE.ConeGeometry(.075, .27 + (i % 2) * .09, 5), bone);
-    spine.position.set((i % 2 ? .09 : -.09), 1.13, zPos);
-    spine.rotation.z = i % 2 ? -.25 : .25;
-    root.add(spine);
-  }
-
-  // Six small eyes are recessed beneath the shell edge.
-  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const eye = sphere(root, [side * (.19 + i * .025), .76 - i * .035, -.64 + i * .12], [.043, .045, .032], darkWet, 6, 5);
-    sphere(root, [side * (.205 + i * .025), .765 - i * .035, -.665 + i * .12], [.019, .019, .018], crawlerEye, 6, 5);
-  }
-
-  // Mandibles and paired hooked mouthparts.
-  for (const side of [-1, 1]) {
-    rod(root, [side * .1, .62, -.68], [side * .17, .47, -.88], .065, paleFlesh, 6, .035);
-    rod(root, [side * .17, .47, -.88], [side * .08, .43, -.98], .035, darkBone, 5, .004);
-  }
-  const legs = [];
-  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const zPos = .38 - i * .38;
-    const hip = new THREE.Group();
-    hip.position.set(side * .31, .72, zPos);
-    root.add(hip);
-    sphere(hip, [side * .055, 0, 0], [.12, .13, .15], chitinEdge, 7, 5);
-    rod(hip, [0, 0, 0], [side * .43, -.16, -.04], .085, chitin, 7, .06);
-    sphere(hip, [side * .43, -.16, -.04], [.075, .075, .08], darkBone, 6, 5);
-    rod(hip, [side * .43, -.16, -.04], [side * .64, -.59, -.21], .055, chitinEdge, 6, .027);
-    rod(hip, [side * .64, -.59, -.21], [side * .72, -.69, -.36], .028, bone, 5, .004);
-    legs.push({ hip, side, index: i });
-  }
+  const legs=addHeadcrabBody(root,1);
   const halo = new THREE.PointLight(0xa8ce6d, .34, 2.8);
   halo.position.set(0, .83, -.42);
   root.add(halo);
@@ -363,11 +326,8 @@ export function makeResonanceCrawler(scene, x, z) {
     root, health: 4, alive: true, attackCooldown: 1.1, speed: 3.1, damage: 12,
     kind: 'crawler', halo, phase: Math.random() * 4, growlClock: 1.5 + Math.random() * 3,
     animate(time) {
-      legs.forEach(({ hip, side, index }) => {
-        hip.rotation.z = side * (.08 + Math.sin(time * 8 + index * 1.7) * .15);
-        hip.rotation.x = Math.sin(time * 8 + index * 1.8 + side) * .11;
-      });
-      root.position.y = Math.abs(Math.sin(time * 7 + this.phase)) * .025;
+      legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(time*8+i*1.7)*.14;});
+
     }
   };
   root.traverse(object => { if (object.isMesh) object.userData.enemy = enemy; });

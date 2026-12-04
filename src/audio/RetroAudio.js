@@ -94,6 +94,10 @@ export class RetroAudio {
     if (!this.unlocked || this.muted || !this.context) return;
     const scale = Math.max(0.15, Math.min(1.8, intensity));
     switch (name) {
+      case 'gravGrab':
+        this.tone(138,.24,'sine',.075*scale,490);this.noise(.09,.052*scale,1800,.9,340);break;
+      case 'gravLaunch':
+        this.tone(540,.25,'sawtooth',.09*scale,-465,1500);this.noise(.19,.17*scale,1800,1.3,100);break;
       case 'ringback':
         this.tone(874,.21,'sine',.065*scale,-45,8000,pan);this.tone(1312,.19,'triangle',.043*scale,-75,8000,pan);break;
       case 'relay':

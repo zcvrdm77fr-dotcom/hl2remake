@@ -240,8 +240,8 @@ export function buildChapterTwo(world,scene){
   for(const x of [-4.7,4.7])rod(g,[x,4.15,-116],[x,4.15,-151],.095,m.brick,7);
   sign(g,-7.04,3.25,-121,2.4,.85,Math.PI/2,"TRANSFER SHAFT","LOWER SERVICE / -2");
   sign(g,7.04,3.25,-145,2.4,.85,-Math.PI/2,"FREIGHT LEVEL","AUTHORIZED STAFF","#bd7e4c");
-  const shaftRecorder=terminal(world,5.65,-142.0,"shaftRecording","PLAY SHAFT LOG");
-  shaftRecorder.userData.label="LISTEN TO SHAFT LOG";
+  const shaftRecorder=terminal(world,5.65,-142.0,"shaftRecording","COPY TRANSFER ORDER");
+  shaftRecorder.userData.label="COPY TRANSFER ORDER";
 
   // Freight receiving hall: overhead gantry, cargo stacks and a shallow coolant spill.
   room(world,scene,0,-174,34,44);
@@ -287,10 +287,10 @@ export function buildChapterTwo(world,scene){
     pickupToken(world,13.7,-190.1,"ammo","TAKE 9MM AMMO",0xd8c078)
   ];
   const medkit=medkitPickup(world,5.3,-190.8);
-  const recorder=terminal(world,-14.8,-162.2,"recording","PLAY MAINTENANCE LOG");
+  const recorder=terminal(world,-14.8,-162.2,"recording","COPY WAGON LIST");
   const steamClouds=[steamCloud(world,1.5,-210.2,0),steamCloud(world,-2.8,-230.0,1)];
   const steamZones=[{x:1.5,z:-210.2,radius:1.8},{x:-2.8,z:-230.0,radius:1.7}];
-  recorder.userData.label="LISTEN TO RECORDING";
+  recorder.userData.label="COPY WAGON LIST";
   // A half-open tool locker tells the player where the replacement fuse came from.
   box(g,13.5,.95,-179.5,1.15,1.9,.82,m.steel);
   box(g,13.5,1.82,-179.05,1.0,.12,.12,m.amber);
@@ -353,8 +353,8 @@ export function buildChapterTwo(world,scene){
     box(g,0,4.55,z,28.8,.16,.35,m.lightSteel,false);
   }
   const tramConsole=terminal(world,0,-255,"tram","START SERVICE TRAM");
-  const uplink=terminal(world,5.4,-255,"uplink","TRANSMIT THE TAPES");
-  sign(g,5.4,2.8,-255.2,2.25,.78,0,"RIDGE UPLINK","TWO TAPE INPUTS","#efb563");
+  const uplink=terminal(world,5.4,-255,"uplink","SEND TRAIN RECORDS");
+  sign(g,5.4,2.8,-255.2,2.25,.78,0,"LAMBDA UPLINK","PRISONER TRANSFERS","#efb563");
   uplink.userData.statusLight.material=m.amber;
   sign(g,0,2.8,-255.2,2.25,.78,0,"DISPATCH","BOARD SERVICE TRAM","#78d5bf");
   const exitGate=box(g,0,2.25,-290,29.6,4.5,.35,m.steel);

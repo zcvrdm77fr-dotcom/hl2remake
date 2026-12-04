@@ -62,16 +62,17 @@ export function buildRailYard(world,scene){
     bulbs.push([-23.97,4.40,z,.66,.095,.34]);
   }
   batch(yard,cube,steel,[...rails,...posts]);batch(yard,cube,rubber,sleepers);batch(yard,cube,lit,bulbs);
-  const treeline=new THREE.TextureLoader().load('assets/surfaces/ridge-window.webp');
-  treeline.colorSpace=THREE.SRGBColorSpace;
-  const sky=new THREE.Mesh(new THREE.PlaneGeometry(140,32),new THREE.MeshBasicMaterial({map:treeline,color:0x9caebd}));
+  const skyline=new THREE.TextureLoader().load('aikakatkos/assets/city17.webp');
+  skyline.colorSpace=THREE.SRGBColorSpace;
+  skyline.repeat.y=(1672/941)/(140/32);skyline.offset.y=.34;
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(140,32),new THREE.MeshBasicMaterial({map:skyline,color:0x9caebd}));
   sky.rotation.y=Math.PI/2;sky.position.set(-39,9,13);yard.add(sky);
 
   const wagons=new THREE.Group();yard.add(wagons);
   const c=document.createElement('canvas');c.width=512;c.height=144;
   const g=c.getContext('2d');g.fillStyle='#d5cfb2';g.font='bold 54px monospace';
-  g.fillText('KRA   04-17',8,57);g.fillRect(8,69,443,3);
-  g.font='24px monospace';g.fillText('KALLIO   /   TARE 19.8 T',9,110);
+  g.fillText('C17   TANK 04',8,57);g.fillRect(8,69,443,3);
+  g.font='24px monospace';g.fillText('NOVA PROSPEKT   /   19.8 T',9,110);
   const lettering=new THREE.CanvasTexture(c);lettering.colorSpace=THREE.SRGBColorSpace;
   const stencil=new THREE.MeshBasicMaterial({map:lettering,transparent:true,opacity:.83,depthWrite:false});
   const markings=[];

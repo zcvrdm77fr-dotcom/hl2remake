@@ -17,10 +17,11 @@ try {
     server.once('error', (error) => { clearTimeout(timer); reject(error); });
   });
 
-  browser = await chromium.launch({
+  const launchOptions = {
     headless: true,
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
-  });
+  };
+  browser = await chromium.launch(launchOptions);
   const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
   page.on('pageerror', error => errors.push('PAGE: ' + error.stack));
   page.on('console', message => {
@@ -121,21 +122,6 @@ try {
 
   await page.keyboard.press('Escape');
   await page.locator('#resumeButton').waitFor({state:'visible'});
-  const mobile = await browser.newPage({ viewport: { width: 760, height: 430 }, hasTouch: true, isMobile: true });
-  mobile.on('pageerror', error => errors.push('TOUCH: ' + error.stack));
-  await mobile.bringToFront();
-  await mobile.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
-  await mobile.getByRole('button', { name: 'Start campaign' }).tap();
-  await mobile.waitForFunction(() => document.getElementById('hud').classList.contains('active'));
-  await mobile.locator('#movePad').waitFor({ state: 'visible' });
-  await mobile.locator('#touchPulse').tap();
-  await mobile.waitForFunction(() => document.getElementById('touchPulse').disabled);
-  await mobile.locator('#touchUse').tap();
-  await mobile.waitForFunction(() => document.querySelector('#toast').textContent === 'Nothing to use here.');
-  await mobile.locator('#touchPause').tap();
-  await mobile.locator('#resumeButton').tap();
-  await mobile.locator('#pauseScreen').waitFor({ state: 'hidden' });
-  await mobile.close();
   await page.waitForFunction(() => window.annexArtReady(), null, { timeout: 45000 });
   const views = {
     reception: [0,1.66,24,0,1.88,-1],
@@ -152,6 +138,29 @@ try {
   await page.evaluate(() => window.answerLobbyPhone());
   await page.evaluate(() => window.checkCombineField());
   console.log('Verified the Combine field, gravity gun, Resistance telephone, five material sets, eight prop models and five in-game camera positions.');
+  // The headless GPU gets one game at a time, just as on a player's device.
+  await browser.close();
+  browser=await chromium.launch(launchOptions);
+  const mobile = await browser.newPage({ viewport: { width: 760, height: 430 }, hasTouch: true, isMobile: true });
+  mobile.on('pageerror', error => errors.push('TOUCH: ' + error.stack));
+  await mobile.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
+  async function tapControl(locator){
+    await locator.waitFor({state:'visible'});
+    const rect=await locator.boundingBox();
+    if(!rect)throw Error('Touch control has no visible hit area');
+    await mobile.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
+  }
+  await tapControl(mobile.getByRole('button', { name: 'Start campaign' }));
+  await mobile.waitForFunction(() => document.getElementById('hud').classList.contains('active'));
+  await mobile.locator('#movePad').waitFor({ state: 'visible' });
+  await tapControl(mobile.locator('#touchPulse'));
+  await mobile.waitForFunction(() => document.getElementById('touchPulse').disabled);
+  await tapControl(mobile.locator('#touchUse'));
+  await mobile.waitForFunction(() => document.querySelector('#toast').textContent === 'Nothing to use here.');
+  await tapControl(mobile.locator('#touchPause'));
+  await tapControl(mobile.locator('#resumeButton'));
+  await mobile.locator('#pauseScreen').waitFor({ state: 'hidden' });
+  await mobile.close();
   if (errors.length || badResponses.length) {
     throw new Error('Browser reported errors or failed resources');
   }

@@ -3,6 +3,14 @@ export const STORY = {
     speaker: 'CONTROL / AINO',
     line: "Maintenance? It's Aino. My brother Olli clocked out at 04:17. It's only 03:40. His keycard is still on the east desk. Your suit pulse can find its transponder."
   },
+  nightCall: {
+    speaker: 'OLLI / NIGHT LINE',
+    line: "Hear the tank wagons? I used to count them until Aino picked up. I left the west lab speaker patched into this line. When the coil comes loose, it’ll ring over there. A suit pulse beside the speaker will ring it again."
+  },
+  coilRouted: {
+    speaker: 'AINO / RADIO',
+    line: "Look at its head. It's following the ringing. The generator is on the other side. Go while Olli has its ear."
+  },
   warning: {
     speaker: 'DR. LEHTO / RECORDED MESSAGE',
     line: "This is Lehto. Yesterday I unplugged the tram radio. This morning it played my instructions back to me, in my own voice. I haven't given those instructions yet."

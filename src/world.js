@@ -193,11 +193,17 @@ export function buildSector(scene) {
 
   // Area 01: arrival lobby and security office.
   shell(0,16,31,36);
-  wallSign(worldGroup,-15.34,3.28,18.2,2.9,1.12,Math.PI/2,"KALLIO ANNEX","SECTOR 09 / STAFF");
+  wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"KALLIO ANNEX","SECTOR 09 / STAFF");
   wallSign(worldGroup,15.34,3.28,18.2,2.9,1.12,-Math.PI/2,"SECURITY","ACCESS LEVEL 3","#c36e48");
-  addWallVent(worldGroup,-15.34,2.05,5.5,1.8,1.05,Math.PI/2,mats);
+  addWallVent(worldGroup,-15.34,2.05,1.4,1.8,1.05,Math.PI/2,mats);
   addWallVent(worldGroup,15.34,2.05,5.5,1.8,1.05,-Math.PI/2,mats);
-  wall(-15.7,16,0.6,36); wall(15.7,16,0.6,36); wall(0,34,31,0.6);
+  // The glazed west wall keeps a full collision boundary around the siding.
+  wall(-15.7,.5,.6,5);wall(-15.7,29.5,.6,9);
+  for(const [height,y] of [[1.32,.66],[.90,4.35]]){
+    metreUV(box(worldGroup,-15.7,y,14,.6,height,22,mats.concrete),3.7);
+  }
+  colliders.push(collider(-15.7,14,.6,22));
+  wall(15.7,16,0.6,36); wall(0,34,31,0.6);
   wall(-10,-2,11.4,0.6); wall(10,-2,11.4,0.6);
   for(const z of [6,18,30]){trim(-15.35,0.42,z,0.16,10);trim(15.35,0.42,z,0.16,10);}
   for(const z of [7,18,29]) addCeilingLamp(worldGroup,scene,0,z,mats,lights,z*.2);

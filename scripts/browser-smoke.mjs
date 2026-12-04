@@ -42,13 +42,23 @@ try {
         return models.every(name => names.has(name)) && scene.environment?.image?.width &&
           surfaces.every(name => ['map','normalMap','roughnessMap'].every(channel => world.mats[name][channel]?.image?.width));
       };
+      window.answerLobbyPhone = () => {
+        running=true;
+        const phone=nightLine.phone;
+        physics.reset(new THREE.Vector3(phone.position.x+2.25,0,phone.position.z));
+        camera.lookAt(phone.position.x,1.65,phone.position.z);scene.updateMatrixWorld(true);
+        if(getLookedAtInteractable()?.node!==phone)throw Error('Night telephone is out of reach');
+        interact();
+        if(!journal.has('nightCall'))throw Error('Night call missing from journal');
+        running=false;
+      };
       window.captureAnnex = ([x,y,z,tx,ty,tz]) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
         renderer.setPixelRatio(1);
         ui.pause.classList.add('hidden');
         camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);
-        lightFixtures(1,camera.position);scene.updateMatrixWorld(true);
+        updateYard(7,camera.position);lightFixtures(1,camera.position);scene.updateMatrixWorld(true);
         ui.subtitles.classList.remove('visible');ui.toast.classList.remove('visible');
         renderer.render(scene,camera);
       };
@@ -109,6 +119,7 @@ try {
   const views = {
     reception: [0,1.66,24,0,1.88,-1],
     security: [6,1.66,18,11,1.3,14],
+    siding: [-9.5,1.66,20,-20,2,14],
     laboratory: [4,1.66,-44,0,2,-58],
     freight: [-2,1.66,-158,1,1.7,-178]
   };
@@ -117,7 +128,8 @@ try {
     await page.screenshot({path:'artifacts/'+name+'.jpg',type:'jpeg',quality:85});
     if(name==='reception')await page.screenshot({path:'artifacts/browser-smoke.png'});
   }
-  console.log('Verified five material sets and eight prop models. Captured four in-game camera positions.');
+  await page.evaluate(() => window.answerLobbyPhone());
+  console.log('Verified the night telephone, five material sets, eight prop models and five in-game camera positions.');
   if (errors.length || badResponses.length) {
     throw new Error('Browser reported errors or failed resources');
   }

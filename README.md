@@ -87,4 +87,11 @@ The `feature/my-change` branch deploys automatically to GitHub Pages whenever a 
 
 Press **Q** or tap **Pulse** to locate the current objective for four seconds. Creatures within seven metres are briefly stunned. The pulse recharges in eight seconds. An amber glow and a growl signal an incoming creature attack. Steam vents release pressure in visible bursts and shut down when the manual valve closes.
 
-The campaign saves at backup power, the freight lift and the tram platform. Continue from the title screen, or select **Start a new campaign**. Open the radio log from the pause menu to read past transmissions. Two optional recordings and a separate uplink on the tram platform let you decide whether the ridge receives Olli’s warning.
+The campaign saves at backup power, the freight lift, the freight locker and the tram platform. Continue from the title screen, or select **Start a new campaign**. Open the radio log from the pause menu to read past transmissions. Two optional recordings and a separate uplink on the tram platform let you decide whether the ridge receives Olli’s warning.
+
+
+## The night line
+
+The west lobby windows overlook the working tank-wagon siding. The orange telephone beside the windows rings three times, pauses, then rings twice. Its lamp repeats the pattern for players using subtitles or muted audio. Answer before restoring backup power to patch Olli’s call into the west laboratory speaker. Taking the coil then draws the stalker to the speaker for eight seconds. During the generator objective, a suit pulse within seven metres of the speaker can replay the call. The main route also works if you walk past the phone.
+
+The freight locker checkpoint keeps the recovered fuse. Optional tape recordings carry forward between save points, and the platform checkpoint remembers a completed warning broadcast.

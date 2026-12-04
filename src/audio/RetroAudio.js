@@ -49,14 +49,23 @@ export class RetroAudio {
     const flicker = ctx.createOscillator(), flickerGain = ctx.createGain();
     flicker.type = 'sine'; flicker.frequency.value = 2.6; flickerGain.gain.value = 0.004;
     flicker.connect(flickerGain).connect(rumbleGain.gain); flicker.start();
-    this.ambience = { bed, rumble, harmonic, air, flicker };
+    const rainFilter=ctx.createBiquadFilter(),rainGain=ctx.createGain(),rainPan=ctx.createStereoPanner();
+    rainFilter.type='highpass';rainFilter.frequency.value=1050;rainGain.gain.value=0;
+    air.connect(rainFilter).connect(rainGain).connect(rainPan).connect(this.master);
+    this.ambience = { bed, rumble, harmonic, air, flicker, rainGain, rainPan };
+  }
+  yardRain(level,pan){
+    if(!this.ambience)return;
+    const time=this.context.currentTime;
+    this.ambience.rainGain.gain.setTargetAtTime(.095*level,time,.32);
+    this.ambience.rainPan.pan.setTargetAtTime(pan,time,.22);
   }
   envelope(gain, now, peak, duration, attack = 0.004) {
     gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   }
-  tone(frequency, duration, wave = 'triangle', volume = 0.08, slide = 0, cutoff = 8000) {
+  tone(frequency, duration, wave = 'triangle', volume = 0.08, slide = 0, cutoff = 8000, pan = 0) {
     if (!this.context || this.muted) return;
     const ctx = this.context, now = ctx.currentTime, oscillator = ctx.createOscillator();
     const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
@@ -65,7 +74,10 @@ export class RetroAudio {
     if (slide) oscillator.frequency.exponentialRampToValueAtTime(Math.max(18, frequency + slide), now + duration);
     filter.type = 'lowpass'; filter.frequency.value = cutoff;
     this.envelope(gain, now, volume, duration);
-    oscillator.connect(filter).connect(gain).connect(this.master);
+    oscillator.connect(filter).connect(gain);
+    if(pan){
+      const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo).connect(this.master);
+    }else gain.connect(this.master);
     oscillator.start(now); oscillator.stop(now + duration + 0.025);
   }
   noise(duration = 0.1, volume = 0.1, cutoff = 1800, resonance = 0.7, highpass = 30) {
@@ -78,10 +90,14 @@ export class RetroAudio {
     source.connect(high).connect(low).connect(gain).connect(this.master);
     source.start(now, Math.random() * 0.8, duration);
   }
-  play(name, intensity = 1) {
+  play(name, intensity = 1, pan = 0) {
     if (!this.unlocked || this.muted || !this.context) return;
     const scale = Math.max(0.15, Math.min(1.8, intensity));
     switch (name) {
+      case 'ringback':
+        this.tone(874,.21,'sine',.065*scale,-45,8000,pan);this.tone(1312,.19,'triangle',.043*scale,-75,8000,pan);break;
+      case 'relay':
+        this.noise(.045,.15*scale,1600,.8,100);this.tone(462,.19,'triangle',.074*scale,-125,4200,pan);break;
       case 'footstep':
         this.noise(.075, .105 * scale, 420, 1.1, 42); this.tone(91 + Math.random() * 18, .09, 'triangle', .045 * scale, -55, 240); this.noise(.035, .035 * scale, 1500, .5, 180); break;
       case 'crowbar':

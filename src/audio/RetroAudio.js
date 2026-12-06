@@ -128,6 +128,16 @@ export class RetroAudio {
         this.noise(.07,.08*scale,810,.8,100);break;
       case 'footstep':
         this.noise(.075, .105 * scale, 420, 1.1, 42); this.tone(91 + Math.random() * 18, .09, 'triangle', .045 * scale, -55, 240); this.noise(.035, .035 * scale, 1500, .5, 180); break;
+      case 'barSwing':
+        this.noise(.12,.12*scale,1860,.7,420);break;
+      case 'stoneChip':
+        this.noise(.067,.18*scale,2200,1.1,170);this.tone(169,.055,'triangle',.036*scale,-78,810,pan);break;
+      case 'emptyClick':
+        this.noise(.025,.075,1340,1.6,340);break;
+      case 'crabLand':
+        this.tone(138,.089,'triangle',.080*scale,-78,810,pan);this.noise(.045,.065*scale,700,.9,136);break;
+      case 'crabCall':
+        this.tone(630,.15,'triangle',.066*scale,395,2400,pan);this.noise(.09,.08*scale,2900,1.5,790);break;
       case 'crowbar':
         this.noise(.13, .20 * scale, 3000, 2.2, 120); this.tone(740, .23, 'metallic', .04 * scale, -260, 3400); this.tone(1180, .15, 'sine', .032 * scale, -380, 5000); this.tone(110, .11, 'triangle', .10 * scale, -80, 400); break;
       case 'pistol':

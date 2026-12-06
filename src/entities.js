@@ -1,11 +1,12 @@
+import { parasiteHide, workFabric, contactShadow } from './graphics/CreatureSkin.js';
 import * as THREE from 'three';
 import { makeGoldSrcTexture, makeOrganicMaterial } from './graphics/GoldSrcSurface.js?v=art-2';
 
 const flesh = makeOrganicMaterial('flesh', 0xb18a75);
 const paleFlesh = makeOrganicMaterial('flesh', 0xc19b80);
 const bone = makeOrganicMaterial('bone', 0xc2b18e);
-const darkBone = new THREE.MeshLambertMaterial({ color: 0x554b3e, flatShading: true });
-const darkWet = new THREE.MeshLambertMaterial({ color: 0x171916, flatShading: true });
+const darkBone=new THREE.MeshStandardMaterial({color:0x534d43,roughness:.55});
+const darkWet=new THREE.MeshStandardMaterial({color:0x312a25,roughness:.36});
 const steel = new THREE.MeshLambertMaterial({ map: makeGoldSrcTexture('steel', 1, 1, 5), color: 0xa1a294 });
 const wornSteel = new THREE.MeshLambertMaterial({ color: 0x868a7f });
 const redPaint = new THREE.MeshLambertMaterial({ color: 0x763c2d });
@@ -160,28 +161,32 @@ export function makePistol(camera) {
   root.rotation.set(-.04, -.055, -.055);
   camera.add(root);
 
-  // Late-90s service sidearm: slide, ejection port, sights, trigger and textured grip.
-  const slide = addMesh(root, new THREE.BoxGeometry(.205, .16, .49), gunmetal, [0, .055, -.28]);
-  slide.scale.set(1, 1, 1);
-  addMesh(root, new THREE.BoxGeometry(.18, .045, .27), wornSteel, [0, .145, -.30]);
-  addMesh(root, new THREE.BoxGeometry(.12, .055, .18), blackMetal, [.032, .04, -.47]);
-  addMesh(root, new THREE.BoxGeometry(.12, .035, .09), blackMetal, [-.028, .055, -.17]);
+  const slide=new THREE.Group();root.add(slide);
+  const finish=new THREE.MeshStandardMaterial({color:0x555d5d,roughness:.43,metalness:.78});
+  const outline=new THREE.Shape();
+  outline.moveTo(-.080,-.060);outline.lineTo(.080,-.060);outline.lineTo(.080,.034);
+  outline.lineTo(.061,.067);outline.lineTo(-.061,.067);outline.lineTo(-.080,.034);outline.closePath();
+  addMesh(slide,new THREE.ExtrudeGeometry(outline,{depth:.47,bevelEnabled:true,
+    bevelThickness:.004,bevelSize:.004,bevelSegments:2}),finish,[0,.066,-.54]);
+  for(const side of [-1,1])for(let i=0;i<5;i++){
+    const flute=addMesh(slide,new THREE.BoxGeometry(.003,.060,.007),blackMetal,[side*.084,.073,-.16+i*.016]);
+    flute.rotation.x=-.14;
+  }
+  addMesh(root,new THREE.BoxGeometry(.145,.076,.39),blackMetal,[0,-.013,-.27]);
   addMesh(root, new THREE.BoxGeometry(.155, .24, .18), pistolGrip, [0, -.135, -.12]).rotation.x = -.22;
   addMesh(root, new THREE.BoxGeometry(.16, .025, .19), blackMetal, [0, -.23, -.13]).rotation.x = -.22;
 
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.047, .047, .37, 9), blackMetal);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.040, .040, .30, 20), blackMetal);
   barrel.rotation.x = Math.PI / 2;
-  barrel.position.set(0, .045, -.62);
+  barrel.position.set(0, .066, -.415);
   barrel.castShadow = true;
   root.add(barrel);
-  const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(.049, .009, 5, 10), wornSteel);
-  muzzleRing.position.set(0, .045, -.80);
+  const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(.037, .006, 7, 24), wornSteel);
+  muzzleRing.position.set(0, .066, -.567);
   root.add(muzzleRing);
-  addMesh(root, new THREE.BoxGeometry(.045, .05, .055), wornSteel, [0, .16, -.48]);
-  addMesh(root, new THREE.BoxGeometry(.035, .055, .05), wornSteel, [0, .16, -.08]);
-  addMesh(root, new THREE.BoxGeometry(.13, .035, .08), blackMetal, [0, .15, -.58]);
-  addMesh(root, new THREE.BoxGeometry(.065, .12, .06), blackMetal, [.11, .04, -.22]);
-  addMesh(root, new THREE.BoxGeometry(.045, .035, .09), wornSteel, [-.104, .03, -.25]);
+  addMesh(slide,new THREE.BoxGeometry(.018,.022,.031),wornSteel,[0,.147,-.488]);
+  for(const side of [-1,1])addMesh(slide,new THREE.BoxGeometry(.018,.022,.032),wornSteel,[side*.042,.147,-.106]);
+  addMesh(slide,new THREE.BoxGeometry(.028,.015,.082),blackMetal,[.045,.130,-.326]);
 
   const trigger = new THREE.Mesh(new THREE.TorusGeometry(.074, .012, 5, 12, Math.PI), wornSteel);
   trigger.position.set(0, -.055, -.18);
@@ -203,43 +208,79 @@ export function makePistol(camera) {
   }
 
   const muzzle = new THREE.PointLight(0xffbd75, 0, 2.6);
-  muzzle.position.set(0, .05, -.84);
+  muzzle.position.set(0, .066, -.58);
   root.add(muzzle);
   lightViewmodel(camera, root);
-  return { root, basePosition: root.position.clone(), baseRotation: root.rotation.clone(), muzzle, recoil: 0 };
+  return { root, basePosition: root.position.clone(), baseRotation: root.rotation.clone(), muzzle, slide, recoil: 0 };
 }
 
-const crabHide=makeOrganicMaterial('flesh',0xd3ad86);
-const workShirt=new THREE.MeshStandardMaterial({color:0xa8a192,roughness:.93});
-const trousers=new THREE.MeshStandardMaterial({color:0x364650,roughness:.91});
-function addHeadcrabBody(parent,size){
+const crabHide=parasiteHide(0xc8aa8a);
+const workShirt=workFabric(0x707c79),trousers=workFabric(0x41494f);
+const mantle=new THREE.SphereGeometry(1,32,22);
+const hideVertices=mantle.attributes.position;
+for(let i=0;i<hideVertices.count;i++){
+  const x=hideVertices.getX(i),y=hideVertices.getY(i),z=hideVertices.getZ(i);
+  const flank=1-.16*Math.max(0,z)+.035*Math.cos(z*10)*Math.max(0,y);
+  hideVertices.setXYZ(i,x*.46*flank,.30*y+.044*(1-z*z)-.05*z+.011*Math.cos(x*13+z*4)*Math.max(0,y),z*.51);
+}
+mantle.computeVertexNormals();
+function addHeadcrabBody(parent,size,attached=false){
   const rig=new THREE.Group();rig.scale.setScalar(size);parent.add(rig);
-  sphere(rig,[0,.39,.02],[.45,.31,.52],crabHide,20,14);
+  addMesh(rig,mantle,crabHide,[0,.39,.02]);
+  for(const side of [-1,1]){
+    curvedRib(rig,[[side*.27,.54,-.27],[side*.40,.48,-.10],[side*.43,.39,.09],[side*.35,.34,.23]],.014,crabHide);
+  }
   sphere(rig,[0,.25,-.28],[.28,.19,.25],paleFlesh,16,12);
   sphere(rig,[0,.17,-.13],[.23,.058,.24],darkWet,16,10);
   const legs=[];
   for(const side of [-1,1])for(const front of [true,false]){
     const leg=new THREE.Group();leg.position.set(side*.29,.39,front?-.24:.27);
     rig.add(leg);legs.push(leg);
-    const knee=[side*(front?.22:.16),.14,front?-.23:.14];
-    const toe=[side*(front?.39:.24),-.34,front?-.44:.32];
+    const knee=attached?[side*.12,-.06,front?-.18:.08]:[side*(front?.22:.16),.14,front?-.23:.14];
+    const toe=attached?[side*-.042,-.43,front?-.24:.15]:[side*(front?.39:.24),-.34,front?-.44:.32];
     rod(leg,[0,0,0],knee,front?.088:.083,crabHide,10,.065);
     rod(leg,knee,toe,.064,darkBone,10,.018);
-    rod(leg,toe,[toe[0]+side*.035,-.38,toe[2]-.06],.025,bone,8,.002);
+    rod(leg,toe,[toe[0]+side*.035,toe[1]-.055,toe[2]-.06],.025,bone,8,.002);
   }
-  return legs;
+  return {rig,legs};
 }
 
+// A continuous open jacket wraps the shoulders and overlaps the trousers. The
+// width of the opening changes between its collar, missing buttons and hem.
+function workersJacket(root){
+  const sections=[[.68,.30,.243,.18],[.77,.325,.267,.21],[1.02,.345,.282,.39],
+    [1.22,.375,.303,.44],[1.46,.394,.267,.34],[1.54,.331,.222,.29],[1.59,.138,.119,.44]];
+  const position=[],uv=[],indices=[];
+  for(let row=0;row<sections.length;row++){
+    const [y,rx,rz,seam]=sections[row];
+    for(let i=0;i<=36;i++){
+      const u=i/36,a=seam+u*(2*Math.PI-2*seam),fold=.010*Math.cos(8*a+row*.43);
+      position.push(Math.sin(a)*(rx+fold),y+(row===0?.025*Math.sin(a*4+.4):0),-.023-Math.cos(a)*(rz+fold));
+      uv.push(u,(y-.68)/.91);
+      if(row&&i){const k=row*37+i;indices.push(k-38,k-1,k,k-38,k,k-37)}
+    }
+  }
+  const geo=new THREE.BufferGeometry();geo.setIndex(indices);geo.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+  const cloth=workShirt.clone();cloth.side=THREE.DoubleSide;
+  addMesh(root,geo,cloth,[0,0,0]);
+  const pocket=addMesh(root,new THREE.BoxGeometry(.115,.118,.016),cloth,[.206,1.30,-.269]);
+  pocket.rotation.y=-.42;
+  for(const side of [-1,1]){
+    curvedRib(root,[[side*.086,1.58,-.12],[side*.149,1.51,-.24],[side*.121,1.36,-.31]],.024,cloth);
+  }
+  for(const y of [.81,1.04,1.20])sphere(root,[.118,y,-.291],[.010,.010,.008],darkBone,8,6);
+}
 export function makeHeadcrabZombie(scene, x, z) {
   const root = new THREE.Group();
   root.position.set(x, 0, z);
   scene.add(root);
 
   // An emaciated human-shaped specimen: stretched forearms, exposed ribs and a split jaw.
-  const torso = sphere(root, [0, 1.16, .02], [.43, .64, .34], flesh, 10, 8);
+  const torso = sphere(root, [0, 1.16, .02], [.328, .52, .267], flesh, 10, 8);
   sphere(root, [0, .74, .06], [.31, .36, .29], paleFlesh, 9, 7);
   sphere(root, [0, 1.46, .1], [.35, .35, .28], flesh, 9, 7);
-  sphere(root, [0, .45, .08], [.28, .25, .24], darkWet, 8, 6);
+  sphere(root,[0,.72,.035],[.273,.175,.209],trousers,14,10);
 
   // Broken clavicle and a cage of narrow, dirty ribs, silhouetted against the chest.
   rod(root, [-.33, 1.51, -.02], [0, 1.57, -.12], .055, bone, 6);
@@ -258,13 +299,11 @@ export function makeHeadcrabZombie(scene, x, z) {
   }
 
   // A pale headcrab folds its front legs over the host's missing face.
-  const skull=new THREE.Group();skull.position.set(0,1.90,-.12);root.add(skull);
-  addHeadcrabBody(skull,.68);
-  sphere(root,[0,1.14,.09],[.43,.57,.30],workShirt,16,12);
-  for(const side of [-1,1]){
-    const lapel=rod(root,[side*.29,1.55,-.13],[side*.12,1.09,-.26],.058,workShirt,8,.042);
-    lapel.rotation.y+=side*.12;
-  }
+  sphere(root,[0,1.61,-.04],[.124,.19,.118],paleFlesh,14,12);
+  sphere(root,[.009,1.74,-.08],[.147,.169,.149],paleFlesh,16,12);
+  const skull=new THREE.Group();skull.position.set(.008,1.56,-.11);skull.rotation.z=.08;root.add(skull);
+  addHeadcrabBody(skull,.68,true);
+  workersJacket(root);
 
   const armPivots = [];
   const legPivots = [];
@@ -285,8 +324,8 @@ export function makeHeadcrabZombie(scene, x, z) {
     rod(hip, [0, 0, 0], [side * .08, -.31, .06], .15, trousers, 7, .11);
     sphere(hip, [side * .08, -.31, .06], [.12, .12, .14], darkBone, 7, 5);
     rod(hip, [side * .08, -.31, .06], [side * .11, -.62, -.13], .11, trousers, 7, .075);
-    sphere(hip, [side * .11, -.62, -.13], [.13, .09, .22], darkBone, 7, 5);
-    for (let i = 0; i < 2; i++) rod(hip, [side * (.08 + i * .055), -.62, -.22], [side * (.08 + i * .055), -.67, -.38], .03, bone, 5, .005);
+    sphere(hip,[side*.11,-.62,-.13],[.12,.10,.20],blackMetal,14,9);
+    rod(hip,[side*.11,-.55,-.06],[side*.11,-.44,-.05],.089,blackMetal,12);
     legPivots.push({ pivot: hip, side });
   }
 
@@ -295,18 +334,27 @@ export function makeHeadcrabZombie(scene, x, z) {
     const xPos = (i - 2) * .105;
     rod(root, [xPos, 1.08 + Math.sin(i) * .2, .25], [xPos + .035, 1.24 + Math.sin(i * 1.7) * .18, .52], .06, darkBone, 5, .012);
   }
-  const halo = new THREE.PointLight(0xff7135, .46, 3.3);
-  halo.position.set(0, 1.68, -.2);
-  root.add(halo);
-
+  const shadow=contactShadow(root,1.3,1.04);
   const enemy = {
-    root, health: 5, alive: true, attackCooldown: .8, speed: 2.45, halo, phase: Math.random() * 4,
-    growlClock: 2 + Math.random() * 4, kind: 'stalker',
-    animate(time) {
-      armPivots.forEach(({ pivot, side }) => { pivot.rotation.x = Math.sin(time * 5.2 + side) * .16; pivot.rotation.z = side * (.08 + Math.sin(time * 2.7) * .045); });
-      legPivots.forEach(({ pivot, side }) => { pivot.rotation.x = Math.sin(time * 5.2 + side * Math.PI) * .2; });
-      skull.rotation.x = Math.sin(time * 2.4) * .035;
-      torso.rotation.z = Math.sin(time * 3.2) * .025;
+    root,health:5,alive:true,attackCooldown:.8,speed:2.45,phase:Math.random()*4,
+    growlClock:2+Math.random()*4,kind:'stalker',
+    fall(progress,side){
+      const tilt=THREE.MathUtils.smoothstep(progress,0,.84),sink=THREE.MathUtils.smoothstep(progress,.08,1);
+      const angle=tilt*side;
+      root.rotation.z=angle*1.52;root.position.y=.28*sink;
+      legPivots.forEach(({pivot,side:leg})=>{pivot.rotation.x=sink*(leg===side?.68:-.32)});
+      armPivots.forEach(({pivot,side:arm})=>{pivot.rotation.x=-.26-sink*.27;pivot.rotation.z=arm*(.08+sink*.24)});
+      skull.rotation.x=.21*sink;shadow(0,angle);
+    },
+    animate(time,stride,travel,pose,flinch){
+      const step=Math.sin(stride);
+      armPivots.forEach(({pivot,side})=>{
+        pivot.rotation.x=-.14+side*step*.32*travel-pose*.85+flinch*.2;
+        pivot.rotation.z=side*(.10+.035*Math.sin(time*1.7)+pose*.12);
+      });
+      legPivots.forEach(({pivot,side})=>{pivot.rotation.x=-side*step*.34*travel});
+      skull.rotation.set(.03*Math.sin(time*2.7)+pose*.16-flinch*.20,.055*Math.sin(time*.82),step*.036*travel);
+      torso.rotation.z=step*.045*travel;shadow(0);
     }
   };
   root.traverse(object => { if (object.isMesh) object.userData.enemy = enemy; });
@@ -318,16 +366,26 @@ export function makeHeadcrab(scene, x, z) {
   root.position.set(x, 0, z);
   scene.add(root);
 
-  const legs=addHeadcrabBody(root,1);
-  const halo = new THREE.PointLight(0xa8ce6d, .34, 2.8);
-  halo.position.set(0, .83, -.42);
-  root.add(halo);
+  const {rig,legs}=addHeadcrabBody(root,1),shadow=contactShadow(root,1.55,1.47);
   const enemy = {
-    root, health: 4, alive: true, attackCooldown: 1.1, speed: 3.1, damage: 12,
-    kind: 'crawler', halo, phase: Math.random() * 4, growlClock: 1.5 + Math.random() * 3,
-    animate(time) {
-      legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(time*8+i*1.7)*.14;});
-
+    root,health:4,alive:true,attackCooldown:1.1,speed:3.1,damage:12,
+    kind:'crawler',phase:Math.random()*4,growlClock:1.5+Math.random()*3,
+    fall(progress,side){
+      const fold=THREE.MathUtils.smoothstep(progress,0,.85);
+      rig.position.y=-.12*fold;rig.rotation.z=side*fold*.92;
+      legs.forEach((leg,i)=>{leg.rotation.z=(i<2?1:-1)*fold*.90;leg.rotation.x=fold*(i%2?.28:-.24)});
+      shadow(root.position.y);
+    },
+    animate(time,stride,travel,pose,flinch){
+      const height=root.position.y;
+      rig.position.y=-.115*pose+.013*Math.sin(time*3.1);
+      rig.rotation.x=.22*pose-height*.18-flinch*.18;
+      legs.forEach((leg,i)=>{
+        const gait=Math.sin(stride+(i===1||i===2?Math.PI:0));
+        leg.rotation.x=gait*.23*travel+(i%2?.25:-.35)*pose;
+        leg.rotation.z=(i<2?-1:1)*(.18*pose-height*.13);
+      });
+      shadow(height);
     }
   };
   root.traverse(object => { if (object.isMesh) object.userData.enemy = enemy; });

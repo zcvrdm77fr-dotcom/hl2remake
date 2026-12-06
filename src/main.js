@@ -1,21 +1,22 @@
+import { weaponContact, contactChips } from './WeaponContact.js';
 import { suitLight } from './graphics/SuitLamp.js';
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=field-kit-1';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=parasite-1';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
 import { buildRailYard } from './graphics/RailYard.js?v=junction-1';
 import { buildNightLine } from './NightLine.js?v=station-2';
 import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=junction-1';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js?v=station-2';
+import { dressAnnex } from './annex-art.js?v=parasite-1';
 import { buildPulse } from './resonance.js?v=station-2';
 import { bindTouchControls } from './touch.js';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=siding-3';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=junction-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=field-kit-1';
-import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=station-2';
-import { STORY, OBJECTIVES } from './story.js?v=station-2';
-import { RetroAudio } from './audio/RetroAudio.js?v=field-kit-1';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=parasite-1';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=parasite-1';
+import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=parasite-1';
+import { STORY, OBJECTIVES } from './story.js?v=parasite-1';
+import { RetroAudio } from './audio/RetroAudio.js?v=parasite-1';
 
 const audio = new RetroAudio();
 const coarsePointer=matchMedia('(pointer:coarse)');
@@ -101,14 +102,14 @@ pistol.root.visible = false;
 const raycaster = new THREE.Raycaster();
 const screenCenter = new THREE.Vector2(0, 0);
 const viewDirection = new THREE.Vector3();
-const enemyMeshes = [];
 const enemies = [];
+const aimWeapon=weaponContact(world,camera,enemies),chips=contactChips(scene);
 const movementKeys = new Set();
 
 let started = false, running = false, finished = false;
 let stage = 0, hasBadge = false, hasCoil = false, hasFuse = false, hasPistol = false;
 let labStalker = null, activeWeapon = 'gravity', pistolAmmo = 18, pistolShotClock = 0;
-let lowerChapterStarted = false, tramRide = false, tramLastZ = 0;
+let lowerChapterStarted = false, tramRide = false, tramLastZ = 0, deflectHintShown=false;
 let health = 100, elapsed = 0, previousTime = performance.now();
 let attackCooldown = 0, invulnerability = 0, hitFlash = 0, footstepClock = 0;
 let subtitleClock = 0, toastClock = 0, objectiveClock = 0;
@@ -147,7 +148,6 @@ function restoreCheckpoint(c){
   world.checkpointField.disable();
   stage=c.stage;elapsed=c.elapsed;hasBadge=true;hasCoil=true;
   world.badge.visible=false;world.coil.visible=false;world.powerOn=true;
-  world.reactorCore.material.emissiveIntensity=2.1;
   for(const name of ['security','lift'])openDoor(world,name);
   world.redAlarm.visible=true;world.sideAlarm.visible=true;
   for(const id of c.journal)journal.add(id);
@@ -280,8 +280,9 @@ function updatePrompt() {
 
 function spawnEnemy(factory,x,z) {
   const created=factory(scene,x,z);
-  created.restColor=created.halo.color.clone();created.windup=0;created.stun=0;
-  enemies.push(created);enemyMeshes.push(created.root);
+  created.windup=0;created.stun=0;created.flinch=0;created.recovery=0;created.repulsion=0;created.stride=created.phase;
+  created.leap=new THREE.Vector2();created.struck=false;
+  enemies.push(created);
   return created;
 }
 
@@ -354,7 +355,6 @@ function interact() {
     if(!hasCoil||stage<3){toast('Coil missing.');return}
     if(world.powerOn){toast('Backup power is already online.');return}
     world.powerOn=true;stage=4;openDoor(world,'lift');audio.play('door');
-    world.reactorCore.material.emissiveIntensity=2.1;world.reactorLight.intensity=92;
     setObjective();toast('Game saved');say(STORY.power,8.5);saveCheckpoint();return;
   }
   if(kind==='lift') {
@@ -422,59 +422,32 @@ function interact() {
   }
 }
 
-function hasClearShot(distance){
-  const direction=camera.getWorldDirection(viewDirection);
-  for(let d=.25;d<distance-.25;d+=.22){
-    const x=camera.position.x+direction.x*d,y=camera.position.y+direction.y*d,z=camera.position.z+direction.z*d;
-    for(const c of world.colliders){
-      if(y<c.minY||y>c.maxY)continue;
-      if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ)return false;
-    }
-  }
-  return true;
-}
 function damageEnemy(target,damage){
-  target.health-=damage;target.phase+=1;target.halo.intensity=4.5;target.root.scale.setScalar(1.07);
+  target.health-=damage;target.flinch=.22;
   impactSound();
   if(target.health<=0){
-    target.alive=false;target.root.visible=false;
+    target.alive=false;target.windup=0;target.fallTime=0;
+    const pos=target.root.position,heading=target.root.rotation.y;
+    const side=pos.x>physics.feet.x?-1:1;
+    const blockedOn=s=>blockedEnemy(pos.x-s*Math.cos(heading)*1.12,pos.z+s*Math.sin(heading)*1.12,.8);
+    target.fallSide=blockedOn(side)?(blockedOn(-side)?side*.38:-side):side;
   }
   $('crosshair').classList.add('confirmed');
 }
-function hitPhysicsProp(range,force){
-  if(!world.physicsProps.length)return false;
-  raycaster.setFromCamera(screenCenter,camera);
-  const hits=raycaster.intersectObjects(world.physicsProps.map(p=>p.root),true);
-  const hit=hits.find(h=>h.distance<=range);
-  if(!hit||!hasClearShot(hit.distance))return false;
-  let root=hit.object;
-  while(root&&!root.userData.physicsProp)root=root.parent;
-  const prop=world.physicsProps.find(item=>item.root===root)||world.physicsProps.find(item=>item.root===hit.object.parent);
-  if(!prop)return false;
-  prop.velocity.addScaledVector(camera.getWorldDirection(viewDirection),force/prop.mass);
-  impactSound();return true;
+function strikeSurface(hit,force){
+  if(hit.prop&&!hit.prop.anchored)hit.prop.velocity.addScaledVector(camera.getWorldDirection(viewDirection),force/hit.prop.mass);
+  chips.emit(hit);
+  const clip=hit.surface==='steel'?'metalFall':hit.surface==='wood'?'woodFall':hit.surface==='field'?'relay':'stoneChip';
+  soundAt(clip,hit.point,.9,16);
 }
 function firePistol(){
   if(!hasPistol)return;
-  if(pistolAmmo<=0){toast('Empty',.85);radioBlip();return}
+  if(pistolAmmo<=0){attackCooldown=.22;audio.play('emptyClick');toast('Empty',.75);return}
   attackCooldown=.24;pistolAmmo--;updateAmmo();pistol.recoil=1;pistol.muzzle.intensity=3.6;
   ensureAudio();audio.play('pistol');
-  raycaster.setFromCamera(screenCenter,camera);
-  const hits=raycaster.intersectObjects(enemyMeshes,true);
-  const hit=hits.find(h=>h.distance<38&&h.object.userData.enemy?.alive&&hasClearShot(h.distance));
-  if(hit){
-    const target=hit.object.userData.enemy;
-    damageEnemy(target,1);
-    const impact=new THREE.PointLight(0xffd08a,.7,1.8);scene.add(impact);
-    impact.position.copy(hit.point);window.setTimeout(()=>scene.remove(impact),55);
-  }else{
-    const propHit=raycaster.intersectObjects(world.physicsProps.map(p=>p.root),true).find(h=>h.distance<28&&hasClearShot(h.distance));
-    if(propHit){
-      let current=propHit.object;while(current&&!current.userData.physicsProp)current=current.parent;
-      const prop=world.physicsProps.find(item=>item.root===current);
-      if(prop)prop.velocity.addScaledVector(camera.getWorldDirection(viewDirection),5.2/prop.mass);
-    }
-  }
+  const hit=aimWeapon(38);
+  if(hit?.enemy)damageEnemy(hit.enemy,1);
+  else if(hit)strikeSurface(hit,5.2);
 }
 function useGravity(launch){
   if(carry.held){
@@ -489,88 +462,134 @@ function useGravity(launch){
   }
   $('touchAttack').textContent=carry.held?'Launch':'Pull';return true;
 }
+function deflectHeadcrab(){
+  if(!enemies.some(e=>e.alive&&e.kind==='crawler'&&e.windup>0&&e.root.position.y>.1))return false;
+  const hit=aimWeapon(4.3),enemy=hit?.enemy;
+  if(enemy?.kind!=='crawler'||enemy.root.position.y<=.1||enemy.windup<=0)return false;
+  const direction=camera.getWorldDirection(viewDirection);
+  enemy.leap.set(direction.x,direction.z).normalize();
+  enemy.windup=0;enemy.stun=.85;enemy.recovery=.29;enemy.attackCooldown=1.12;enemy.repulsion=5.6;
+  manipulator.fire();audio.play('gravLaunch',.82);return true;
+}
 function attack() {
   if(!running||tramRide||attackCooldown>0)return;
   if(activeWeapon==='gravity'){
     attackCooldown=.23;
+    if(!carry.held&&deflectHeadcrab())return;
     if(!useGravity(true)){manipulator.fire();audio.play('gravGrab',.4)}
     return;
   }
   if(activeWeapon==='pistol'){firePistol();return}
-  attackCooldown=.48;weapon.swing=1;audio.play('crowbar');
-  raycaster.setFromCamera(screenCenter,camera);
-  const hits=raycaster.intersectObjects(enemyMeshes,true);
-  const hit=hits.find(h=>h.distance<=2.75&&h.object.userData.enemy?.alive&&hasClearShot(h.distance));
-  if(hit){damageEnemy(hit.object.userData.enemy,1);return}
-  hitPhysicsProp(2.8,4.6);
+  attackCooldown=.48;weapon.swing=1;weapon.contact=false;audio.play('barSwing');
+  const hit=aimWeapon(2.75);
+  if(!hit)return;
+  weapon.contact=true;
+  if(hit.enemy)damageEnemy(hit.enemy,1);
+  else strikeSurface(hit,4.6);
 }
 
-function blockedEnemy(x,z) {
-  const radius=0.34;
+function blockedEnemy(x,z,height) {
+  const radius=.34;
   for(const c of world.colliders) {
-    if(1.8<=c.minY || 0>=c.maxY) continue;
+    if(height<=c.minY || 0>=c.maxY)continue;
     const nx=THREE.MathUtils.clamp(x,c.minX,c.maxX),nz=THREE.MathUtils.clamp(z,c.minZ,c.maxZ);
-    const dx=x-nx,dz=z-nz;
-    if(dx*dx+dz*dz<radius*radius) return true;
+    if((x-nx)**2+(z-nz)**2<radius*radius)return true;
   }
   return false;
+}
+
+const enemySight=new THREE.Ray(),obstacle=new THREE.Box3(),contact=new THREE.Vector3(),chest=new THREE.Vector3();
+function clearToPlayer(creature){
+  const pos=creature.root.position;
+  enemySight.origin.copy(pos);enemySight.origin.y+=creature.kind==='crawler'?.39:1.28;
+  chest.copy(physics.feet);chest.y+=.86;
+  const length=chest.distanceTo(enemySight.origin);
+  enemySight.direction.subVectors(chest,enemySight.origin).normalize();
+  return !world.colliders.some(c=>{
+    obstacle.min.set(c.minX,c.minY,c.minZ);obstacle.max.set(c.maxX,c.maxY,c.maxZ);
+    return enemySight.intersectBox(obstacle,contact)&&contact.distanceTo(enemySight.origin)<length-.012;
+  });
+}
+
+function enemyContact(creature,radius,height){
+  const p=creature.root.position,dx=physics.feet.x-p.x,dz=physics.feet.z-p.z,d=Math.hypot(dx,dz);
+  if(d>radius||physics.feet.y>p.y+height||physics.feet.y+physics.height<p.y||invulnerability>0||!clearToPlayer(creature))return;
+  creature.struck=true;invulnerability=.7;setHealth(health-(creature.damage||16));hitFlash=.22;
+  physics.velocity.x+=dx/Math.max(.1,d)*2.8;physics.velocity.z+=dz/Math.max(.1,d)*2.8;impactSound();
 }
 
 function updateEnemies(dt){
   if(!running||tramRide)return;
   for(const creature of enemies){
-    if(!creature.alive)continue;
-    creature.attackCooldown=Math.max(0,creature.attackCooldown-dt);
-    creature.halo.intensity=1.35+Math.sin(elapsed*6.5+creature.phase)*.55;
-    const pos=creature.root.position;
-    const diverted=creature===labStalker && nightLine.active;
-    const target=diverted?nightLine.horn.position:physics.feet;
-    const dx=target.x-pos.x,dz=target.z-pos.z,distance=Math.hypot(dx,dz);
-    if(creature.stun>0){
-      if(creature.kind==='crawler')pos.y=Math.max(0,pos.y-dt*4);
-      creature.stun-=dt;creature.halo.color.setHex(0x71ffe4);creature.halo.intensity=3;continue;
-    }
-    creature.halo.color.copy(creature.restColor);
-    creature.animate?.(elapsed);
-    creature.growlClock=(creature.growlClock??4)-dt;
-    if(distance<13&&creature.growlClock<=0){audio.play('monster',Math.max(.25,1-distance/22));creature.growlClock=5+Math.random()*5}
-    // Distant chapter-one creatures stay behind instead of teleporting through
-    // a sealed bulkhead to the new level.
-    if(distance>64)continue;
-    if(creature.windup>0){
-      creature.windup=Math.max(0,creature.windup-dt);
-      creature.halo.color.setHex(0xff954f);creature.halo.intensity=5;
-      creature.root.rotation.y=Math.atan2(-dx,-dz);
-      if(creature.kind==='crawler'){
-        const arc=Math.sin(Math.PI*(1-creature.windup/.52));
-        pos.y=Math.max(0,arc)*.93;
-        const step=Math.min(distance,dt*3.0);
-        const nx=pos.x+dx/Math.max(distance,.001)*step,nz=pos.z+dz/Math.max(distance,.001)*step;
-        if(!blockedEnemy(nx,nz)){pos.x=nx;pos.z=nz}
-      }
-      if(!creature.windup){
-        creature.attackCooldown=1.12;
-        if(distance<1.95&&invulnerability<=0){
-          invulnerability=.7;setHealth(health-(creature.damage||16));hitFlash=.22;
-          physics.velocity.x+=dx/Math.max(distance,.1)*2.8;
-          physics.velocity.z+=dz/Math.max(distance,.1)*2.8;impactSound();
-        }
+    if(!creature.alive){
+      if(creature.fallTime<.72){
+        creature.fallTime=Math.min(.72,creature.fallTime+dt);
+        if(creature.kind==='crawler')creature.root.position.y=Math.max(0,creature.root.position.y-4*dt);
+        creature.fall(creature.fallTime/.72,creature.fallSide);
       }
       continue;
     }
-    if(distance>(creature.kind==='crawler'&&creature.attackCooldown<=0?2.45:1.55)){
-      const step=Math.min(creature.speed*dt,distance-1.35);
-      const nx=pos.x+dx/Math.max(.001,distance)*step,nz=pos.z+dz/Math.max(.001,distance)*step;
-      if(!blockedEnemy(nx,pos.z))pos.x=nx;
-      if(!blockedEnemy(pos.x,nz))pos.z=nz;
-      else if(!blockedEnemy(pos.x+Math.sign(dx)*step,pos.z))pos.x+=Math.sign(dx)*step;
-      creature.root.rotation.y=Math.atan2(-dx,-dz);
-      creature.root.position.y=Math.abs(Math.sin(elapsed*8+creature.phase))*.045;
-      creature.root.scale.set(1,1+Math.sin(elapsed*8+creature.phase)*.025,1);
-    }else if(!diverted&&creature.attackCooldown<=0&&invulnerability<=0){
-      creature.windup=creature.kind==='crawler'?.52:.68;
-      audio.play('monster',.6);
+    const pos=creature.root.position,crab=creature.kind==='crawler',height=crab?.73:1.82;
+    const diverted=creature===labStalker && nightLine.active;
+    const target=diverted?nightLine.horn.position:physics.feet;
+    const dx=target.x-pos.x,dz=target.z-pos.z,distance=Math.hypot(dx,dz);
+    creature.attackCooldown=Math.max(0,creature.attackCooldown-dt);
+    creature.flinch=Math.max(0,creature.flinch-dt);
+    if(creature.stun>0){
+      if(creature.repulsion>.03){
+        const drift=creature.repulsion*dt,nx=pos.x+creature.leap.x*drift,nz=pos.z+creature.leap.y*drift;
+        if(!blockedEnemy(nx,nz,height)){pos.x=nx;pos.z=nz}else creature.repulsion=0;
+        creature.repulsion*=Math.exp(-dt*5);
+      }
+      creature.stun=Math.max(0,creature.stun-dt);pos.y=Math.max(0,pos.y-dt*4);
+      creature.animate(elapsed,creature.stride,0,.85,0);continue;
     }
+    if(distance>64)continue;
+    if(crab&&distance<7&&!deflectHintShown&&activeWeapon==='gravity'&&!carry.held){
+      deflectHintShown=true;toast(touchInput?'Tap Pull when it jumps.':'Click when it jumps to knock it back.',3.1);
+    }
+    creature.growlClock-=dt;
+    if(distance<13&&creature.growlClock<=0){soundAt('monster',pos,.9,18);creature.growlClock=5+Math.random()*5}
+    let pose=0,travel=0;
+    if(creature.windup>0){
+      const remaining=creature.windup;
+      creature.windup=Math.max(0,remaining-dt);
+      if(crab){
+        const age=.77-creature.windup,flight=THREE.MathUtils.clamp((age-.24)/.53,0,1);
+        pose=age<.24?age/.24:1-flight;
+        if(age>.24){
+          const step=(Math.min(remaining,.53)-creature.windup)*5.15;
+          const nx=pos.x+creature.leap.x*step,nz=pos.z+creature.leap.y*step;
+          if(!blockedEnemy(nx,nz,height)){pos.x=nx;pos.z=nz}else creature.leap.set(0,0);
+          pos.y=4*flight*(1-flight)*1.02;
+          if(!creature.struck)enemyContact(creature,.79,.64);
+        }
+      }else{
+        pose=Math.sin(Math.PI*(1-creature.windup/.68));
+        if(creature.windup<.13&&!creature.struck)enemyContact(creature,1.92,1.72);
+      }
+      if(!creature.windup){
+        creature.attackCooldown=1.12;creature.recovery=crab?.29:.18;pos.y=0;
+        if(crab)soundAt('crabLand',pos,.68,10);
+      }
+    }else if(creature.recovery>0){
+      creature.recovery=Math.max(0,creature.recovery-dt);pose=creature.recovery*.87;
+    }else if(!diverted&&creature.attackCooldown<=0&&distance<(crab?2.75:1.74)&&
+        physics.feet.y<height+(crab?.7:0)&&clearToPlayer(creature)){
+      creature.windup=crab?.77:.68;creature.struck=false;
+      creature.leap.set(dx,dz).normalize();creature.root.rotation.y=Math.atan2(-dx,-dz);
+      soundAt(crab?'crabCall':'monster',pos,.7,15);
+    }else if(distance>1.3){
+      const step=Math.min(creature.speed*dt,distance-1.3),startX=pos.x,startZ=pos.z;
+      const nx=pos.x+dx/distance*step,nz=pos.z+dz/distance*step;
+      if(!blockedEnemy(nx,pos.z,height))pos.x=nx;
+      if(!blockedEnemy(pos.x,nz,height))pos.z=nz;
+      const moved=Math.hypot(pos.x-startX,pos.z-startZ);
+      creature.stride+=moved*(crab?5.3:3.85);
+      travel=Math.min(1,moved/Math.max(.001,creature.speed*dt));
+      creature.root.rotation.y=Math.atan2(-dx,-dz);
+    }
+    creature.animate(elapsed+creature.phase,creature.stride,travel,pose,creature.flinch/.22);
   }
 }
 
@@ -711,13 +730,15 @@ function update(dt) {
     if(footstepClock<=0){footstepClock=result.speed>7.6?.34:.48;footstepSound(result.speed)}
   }else footstepClock=Math.min(footstepClock,.08);
 
-  weapon.swing=Math.max(0,weapon.swing-dt*4.4);
-  const swing=Math.sin((1-weapon.swing)*Math.PI)*weapon.swing;
+  chips.update(dt);
+  weapon.swing=Math.max(0,weapon.swing-dt*(weapon.contact?5.5:4.4));
+  const swing=Math.sin((1-weapon.swing)*Math.PI)*weapon.swing*(weapon.contact?.66:1);
   weapon.root.position.copy(weapon.basePosition); weapon.root.rotation.copy(weapon.baseRotation);
   weapon.root.rotation.x-=swing*0.96; weapon.root.rotation.z-=swing*1.45;
   weapon.root.position.y-=swing*0.18;
   weapon.root.position.x+=Math.sin(elapsed*10)*(result.grounded?0.012:0.004);
   pistol.recoil=Math.max(0,pistol.recoil-dt*8.5);
+  pistol.slide.position.z=(pistolAmmo===0?1:pistol.recoil)*.087;
   pistol.muzzle.intensity=Math.max(0,pistol.muzzle.intensity-dt*28);
   pistol.root.position.copy(pistol.basePosition);
   pistol.root.rotation.copy(pistol.baseRotation);

@@ -137,6 +137,72 @@ try {
         if(!water.disturb(-1,-184,elapsed)||water.disturb(5,-184,elapsed)||
           water.disturb(-1,15,elapsed))throw Error('Footsteps missed the spill outline');
       };
+      window.checkHeadcrab=()=>{
+        // Use the clear centre aisle and update exactly the same enemy tick as the live game.
+        const crab=spawnEnemy(makeHeadcrab,0,20);
+        for(const e of enemies)if(e!==crab)e.alive=false;
+        running=true;invulnerability=0;setHealth(100);
+        physics.reset(new THREE.Vector3(0,0,22.4));crab.attackCooldown=0;
+        updateEnemies(1/60);
+        if(crab.windup<=0)throw Error('Headcrab failed to commit to its leap');
+        physics.reset(new THREE.Vector3(2.4,0,22.4));
+        for(let i=0;i<50;i++)updateEnemies(1/60);
+        if(health!==100||crab.root.position.x>.15||crab.root.position.z<22.4||crab.root.position.y!==0)throw Error('Headcrab homed after takeoff or failed to land');
+        crab.root.position.set(0,0,20);crab.attackCooldown=0;physics.reset(new THREE.Vector3(0,0,22.4));
+        const wall={minX:-2,maxX:2,minZ:20.9,maxZ:21.1,minY:0,maxY:3};world.colliders.push(wall);
+        for(let i=0;i<75;i++)updateEnemies(1/60);
+        if(health!==100||crab.windup||crab.root.position.z>=20.9)throw Error('Headcrab struck through a wall');
+        world.colliders.pop();crab.root.position.set(0,0,20);crab.attackCooldown=0;
+        for(let i=0;i<50;i++)updateEnemies(1/60);
+        if(health!==88)throw Error('A clear leap should connect exactly once');
+        crab.root.position.set(.13,0,18.1);crab.root.rotation.y=Math.PI;crab.animate(2,.6,1,.65,0);
+        const host=spawnEnemy(makeHeadcrabZombie,-1.23,16.9);host.root.rotation.y=Math.PI;
+        host.animate(2,.9,1,.35,0);running=false;
+      };
+      window.checkCombatTools=()=>{
+        running=true;invulnerability=0;
+        const crab=enemies.find(e=>e.kind==='crawler'&&e.alive);
+        physics.reset(new THREE.Vector3(0,0,22.4));crab.root.position.set(0,.68,20.5);
+        crab.windup=.27;crab.stun=0;camera.lookAt(0,1.08,20.5);scene.updateMatrixWorld(true);
+        setWeapon('gravity');attackCooldown=0;
+        const barrier={minX:-1,maxX:1,minY:0,maxY:3,minZ:21.35,maxZ:21.5,surface:'steel'};
+        world.colliders.push(barrier);attack();
+        if(crab.stun)throw Error('Gravity gun deflected a parasite through cover');
+        world.colliders.pop();attackCooldown=0;attack();
+        updateEnemies(.10);
+        if(crab.windup||crab.stun<=0||crab.root.position.z>=20.49)throw Error('Gravity gun did not turn an airborne parasite back');
+        scene.updateMatrixWorld(true);
+        const hp=crab.health;hasPistol=true;pistolAmmo=2;setWeapon('pistol');
+        camera.lookAt(crab.root.position.x,crab.root.position.y+.38,crab.root.position.z);
+        scene.updateMatrixWorld(true);
+        world.colliders.push(barrier);attackCooldown=0;attack();
+        if(crab.health!==hp||pistolAmmo!==1)throw Error('Pistol hit a parasite behind a steel barrier');
+        world.colliders.pop();attackCooldown=0;attack();
+        if(crab.health!==hp-1||pistolAmmo!==0)throw Error('Pistol failed to hit an exposed parasite');
+        physics.reset(new THREE.Vector3(0,0,22.4));camera.lookAt(0,1.15,21.4);
+        world.colliders.push(barrier);scene.updateMatrixWorld(true);setWeapon('crowbar');attackCooldown=0;attack();
+        if(!weapon.contact||crab.health!==hp-1)throw Error('Crowbar failed to rebound from cover');
+        update(.03);renderer.render(scene,camera);world.colliders.pop();
+        damageEnemy(crab,crab.health);
+        for(let i=0;i<60;i++)updateEnemies(1/60);
+        if(crab.alive||!crab.root.visible||crab.fallTime!==.72||aimWeapon(3)?.enemy===crab)throw Error('Defeated parasite did not settle or still takes hits');
+        setWeapon('gravity');running=false;
+      };
+      window.repairLiftSupply=()=>{
+        // Walk up to the two real interactables after the field has been disconnected.
+        running=true;stage=2;hasCoil=false;world.powerOn=false;
+        animateSector(world,1,elapsed);
+        const rotor=world.generator.rotor,rest=rotor.rotation.z;
+        animateSector(world,.1,elapsed);
+        if(rotor.rotation.z!==rest||world.installedCoil.visible)throw Error('Idle motor is already running');
+        physics.reset(new THREE.Vector3(-8,0,-58.1));
+        camera.lookAt(-8,1.52,-60.2);scene.updateMatrixWorld(true);interact();
+        if(!hasCoil||stage!==3||world.coil.visible)throw Error('Bench coil could not be collected at the bench');
+        physics.reset(new THREE.Vector3(8.2,0,-68.5));
+        camera.lookAt(8.2,1.51,-70.5);scene.updateMatrixWorld(true);interact();animateSector(world,.25,elapsed);
+        if(stage!==4||!world.powerOn||!world.installedCoil.visible||rotor.rotation.z===rest)throw Error('Refitted coil did not start lift generator');
+        running=false;
+      };
       window.captureAnnex = ([x,y,z,tx,ty,tz],includePreview) => {
         running = false;
         camera.far=126;camera.updateProjectionMatrix();
@@ -216,6 +282,13 @@ try {
   await page.evaluate(() => window.checkScanner());
   await page.evaluate(() => window.checkWaterworks());
   await page.evaluate(()=>window.checkSpill());
+  await page.evaluate(()=>window.checkHeadcrab());
+  const encounter=await page.evaluate(()=>window.captureAnnex([.39,.89,20.6,-.26,.75,17.4],false));
+  await writeFile('artifacts/headcrab.jpg',Buffer.from(encounter.jpg.split(',')[1],'base64'));
+  await page.evaluate(()=>window.checkCombatTools());
+  await page.evaluate(()=>window.repairLiftSupply());
+  const generator=await page.evaluate(()=>window.captureAnnex([3.9,1.66,-52.7,-.15,1.55,-57.3],false));
+  await writeFile('artifacts/lift-generator.jpg',Buffer.from(generator.jpg.split(',')[1],'base64'));
   const ride=await page.evaluate(()=>window.rideCanalTram(true));
   const ending=await page.evaluate(coords=>window.captureAnnex(coords,false),ride);
   await writeFile('artifacts/junction.jpg',Buffer.from(ending.jpg.split(',')[1],'base64'));
@@ -223,7 +296,7 @@ try {
   await page.reload({waitUntil:'networkidle'});
   await page.getByRole('button',{name:'Continue · Tram platform'}).click();
   await page.evaluate(()=>window.rideCanalTram(false));
-  console.log('Verified both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and eight in-game camera positions.');
+  console.log('Verified the headcrab dodge and deflection, covered shots, crowbar impacts, lift repair, both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and ten in-game camera positions.');
   // The headless GPU gets one game at a time, just as on a player's device.
   await browser.close();
   browser=await chromium.launch(launchOptions);

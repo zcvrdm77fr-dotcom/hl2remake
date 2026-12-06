@@ -1,3 +1,4 @@
+import { liftGenerator } from './graphics/LiftGenerator.js';
 import { arrivalsRoof } from './graphics/ArrivalsRoof.js';
 import { freightCrate, freightDrum } from './graphics/FreightProps.js';
 import { stationSign as wallSign } from './graphics/StationSigns.js';
@@ -37,7 +38,7 @@ function makeDoor(scene,worldGroup,colliders,name,z,width,mats) {
   const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.12,0.11),mats.redGlow);
   lamp.position.set(0,4.66,0.38); root.add(lamp);
   const light=addPoint(root,0xff513c,2.2,5,0,4.55,0.5);
-  const hitbox=collider(0,z,width,0.75,0,4.8); colliders.push(hitbox);
+  const hitbox=collider(0,z,width,0.75,0,4.8); hitbox.surface='steel';colliders.push(hitbox);
   return {name,root,panel,hitbox,light,progress:0,opening:false,open:false};
 }
 function addCeilingLamp(parent,scene,x,z,mats,lights,phase=0) {
@@ -85,16 +86,21 @@ function makeBadge(parent,x,z,mats,interactables) {
   root.userData.kind='badge'; root.userData.label='TAKE TRANSIT PASS'; interactables.push(root); return root;
 }
 function makeCoil(parent,x,z,mats,interactables) {
-  const root=new THREE.Group(); root.position.set(x,0,z); parent.add(root);
-  cylinder(root,0,0.4,0,0.42,0.42,0.8,mats.dark,9);
-  cylinder(root,0,0.86,0,0.35,0.35,0.12,mats.steel,9);
-  cylinder(root,0,1.3,0,0.23,0.23,0.78,mats.cyan,8);
-  for(let i=0;i<4;i++){
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.045,5,12),mats.lightSteel);
-    ring.rotation.x=Math.PI/2; ring.position.set(0,1.05+i*0.16,0); root.add(ring);
+  const root=new THREE.Group();root.position.set(x,1.31,z);parent.add(root);
+  const coil=new THREE.Group();root.add(coil);
+  const copper=new THREE.MeshStandardMaterial({color:0xad704e,roughness:.43,metalness:.71});
+  const ceramic=new THREE.MeshStandardMaterial({color:0xafa78c,roughness:.56});
+  cylinder(coil,0,.135,0,.165,.165,.48,ceramic,24,Math.PI/2);
+  for(const z of [-.25,.25])box(coil,0,.16,z,.42,.31,.05,mats.steel);
+  const wire=[];
+  for(let i=0;i<=160;i++){
+    const t=i/160,a=t*Math.PI*18;wire.push(new THREE.Vector3(.177*Math.cos(a),.19+.177*Math.sin(a),-.21+.42*t));
   }
-  addPoint(root,0x65dbdc,2.2,4.8,0,1.25,0.12);
-  root.userData.kind='coil'; root.userData.label='TAKE COOLANT COIL'; interactables.push(root); return root;
+  const winding=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire),180,.016,7,false),copper);
+  coil.add(winding);
+  for(const x of [-.10,.10])cylinder(coil,x,.17,.31,.029,.029,.12,copper,12,Math.PI/2);
+  root.rotation.y=.27;root.userData.kind='coil';root.userData.label='Take coil';
+  interactables.push(root);return root;
 }
 
 
@@ -215,18 +221,13 @@ export function buildSector(scene) {
   wall(-11,-80,10.6,0.6); wall(11,-80,10.6,0.6);
   box(worldGroup,-16.16,2.5,-53,0.08,2.4,7.2,mats.glass,false);
   for(const z of [-56.5,-49.5]) box(worldGroup,-16.08,2.5,z,0.18,2.8,0.18,mats.lightSteel,false);
-  const reactor=new THREE.Group(); reactor.position.set(0,0,-57.3); worldGroup.add(reactor);
-  cylinder(reactor,0,0.42,0,2.8,3.2,0.84,mats.dark,12);
-  cylinder(reactor,0,2.25,0,1.9,2.25,2.9,new THREE.MeshLambertMaterial({color:0x97e2dd,transparent:true,opacity:.16,depthWrite:false}),16);
-  cylinder(reactor,0,3.86,0,1.58,1.9,0.42,mats.dark,10);
-  for(let i=0;i<8;i++){
-    const angle=i*Math.PI/4,x=Math.cos(angle)*2.1,z=Math.sin(angle)*2.1;
-    cylinder(reactor,x,2.23,z,0.16,0.16,2.5,mats.lightSteel,7);
-    cylinder(reactor,x,3.51,z,0.22,0.22,0.16,mats.amber,7);
+  const generator=liftGenerator(worldGroup,mats);
+  colliders.push(collider(0,-57.3,5.60,5.36,0,.48));
+  for(const side of [-1,1]){
+    const rail=collider(side*2.7,-57.3,.12,5.25,0,1.64);rail.surface='steel';colliders.push(rail);
   }
-  const reactorCore=cylinder(reactor,0,2.35,0,0.72,0.72,2.1,mats.cyan,9);
-  const reactorLight=addPoint(reactor,0x52e7ed,62,18,0,2.3,0);
-  colliders.push(collider(0,-57.3,5.8,5.8,0,4.1));
+  const motor=collider(-.48,-57.3,1.95,2.72,.48,2.50);motor.surface='steel';colliders.push(motor);
+  const cabinet=collider(1.12,-57.99,1.35,1.48,.5,2.68);cabinet.surface='steel';colliders.push(cabinet);
 
   box(worldGroup,-8,0.62,-60.2,2.6,1.24,2.0,mats.dark);
   box(worldGroup,-8,1.27,-60.2,2.25,0.08,1.65,mats.lightSteel);
@@ -234,6 +235,9 @@ export function buildSector(scene) {
   const coil=makeCoil(worldGroup,-8,-60.2,mats,interactables);
 
   const powerConsole=addTerminal(worldGroup,8.2,-70.5,mats,'power');
+  const installedCoil=coil.children[0].clone(true);installedCoil.position.set(.37,1.38,.15);
+  installedCoil.rotation.y=Math.PI/2;installedCoil.scale.setScalar(.77);installedCoil.visible=false;
+  powerConsole.add(installedCoil);
   interactables.push(powerConsole); colliders.push(collider(8.2,-70.5,1.55,0.9,0,2.15));
   box(worldGroup,8.2,2.34,-70.92,1.72,0.08,0.13,mats.amber,false);
 
@@ -300,7 +304,7 @@ export function buildSector(scene) {
 
   return {
     mats,colliders,interactables,doors:[bulkhead,liftGate],lights,worldGroup,arrivalsFloor,
-    badge,coil,scanner,powerConsole,liftConsole,reactorCore,reactorLight,
+    badge,coil,scanner,powerConsole,liftConsole,generator,installedCoil,
     redAlarm,sideAlarm,enemySpawn:new THREE.Vector3(0,0,-47),powerOn:false,
     liftDoor,liftDoorCollider,liftDoorOpening:false,liftDoorProgress:0,physicsProps:freight.physicsProps
   };
@@ -333,8 +337,8 @@ export function animateSector(world,dt,elapsed) {
     world.liftDoorCollider.minY=world.liftDoorProgress*4.5;
     world.liftDoorCollider.maxY=4.5+world.liftDoorProgress*4.5;
   }
-  world.reactorCore.rotation.y=elapsed*0.62;
-  world.reactorLight.intensity=(world.powerOn?92:62)+Math.sin(elapsed*2.4)*4.8;
+  world.installedCoil.visible=world.powerOn;
+  world.generator.update(dt,world.powerOn);
   for(let i=0;i<world.lights.length;i++){
     const item=world.lights[i];
     item.light.intensity=item.base+Math.sin(elapsed*1.7+item.phase)*0.5+Math.sin(elapsed*8.1+i)*0.12;

@@ -107,7 +107,7 @@ export function dressAnnex(world){
   world.lower.sluice.attach(pumpBoard);
   const pool=lightPool(), floor=new THREE.PlaneGeometry(1,1);
   const pools=[
-    [10,14.4,8,7,0xf5b86b],[0,-1,8,5,0xe3a05d],[0,-57.3,14,14,0x55ded7],
+    [10,14.4,8,7,0xf5b86b],[0,-1,8,5,0xe3a05d],
     [-8,-60.2,6,6,0x80e9e3],[0,-133,7,16,0x7bbec9],[12,-178,7,8,0xf9af5d],
     [0,-216,12,16,0x6bbec0],[0,-255,8,12,0xffac69]
   ];
@@ -122,21 +122,6 @@ export function dressAnnex(world){
     const strip=new THREE.Mesh(floor,stripe);strip.position.set(x,-.055,z);
     strip.rotation.x=-Math.PI/2;strip.scale.set(width,depth,1);group.add(strip);
   }
-  const core=world.reactorCore.parent;
-  const coils=new THREE.Group();core.add(coils);
-  for(const [offset,color] of [[0,0xa0ffed],[Math.PI,0xee9855]]){
-    const points=[];
-    for(let i=0;i<=80;i++){
-      const a=i/80*Math.PI*4+offset;
-      points.push(new THREE.Vector3(1.38*Math.cos(a),.89+i/80*2.7,1.38*Math.sin(a)));
-    }
-    const curve=new THREE.CatmullRomCurve3(points);
-    coils.add(new THREE.Mesh(new THREE.TubeGeometry(curve,64,.055,6,false),new THREE.MeshBasicMaterial({color})));
-  }
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:pool,color:0x5ceae0,opacity:.38,
-    transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
-  glow.position.y=2.3;glow.scale.set(6,5,1);core.add(glow);
-
   const places=[];
   for(let i=0;i<420;i++){
     const z=29-((i*137.29)%350),x=Math.sin(i*17.27)*6.0;
@@ -150,8 +135,6 @@ export function dressAnnex(world){
   return function animate(time,stage,feet,journal,transmitted){
     if(feet.z>-13)tickClock(time);
     animateSignalman(time,stage,feet,journal,transmitted);
-    coils.rotation.y=time*(world.powerOn?.46:.18);
-    glow.material.opacity=(world.powerOn?.53:.31)+.06*Math.sin(time*2.4);
     dust.position.x=.16*Math.sin(time*.28);dust.position.y=.12*Math.sin(time*.36);
   };
 }

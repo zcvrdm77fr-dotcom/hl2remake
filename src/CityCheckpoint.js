@@ -247,7 +247,7 @@ export function installCheckpoint(world){
     }`
   }));
   screen.position.set(0,2.24,-13);hall.add(screen);
-  const seal={minX:-6.2,maxX:6.2,minZ:-13.15,maxZ:-12.85,minY:0,maxY:4.8};
+  const seal={surface:'field',minX:-6.2,maxX:6.2,minZ:-13.15,maxZ:-12.85,minY:0,maxY:4.8};
   world.colliders.push(seal);
   const stand=new THREE.Group();stand.position.set(4.6,0,-10.65);hall.add(stand);
   block(stand,0,.72,0,.30,1.5,.32,dark);block(stand,0,1.42,0,.80,.62,.46,steel);

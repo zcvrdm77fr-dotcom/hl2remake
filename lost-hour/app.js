@@ -35,7 +35,7 @@ function footstep(){
   source.buffer=footBuffer;filter.type='lowpass';filter.frequency.value=game?.encounter?620:950;
   gain.gain.value=.105;source.connect(filter).connect(gain).connect(master);source.start();
 }
-function reflectSound(){const on=prefs.sound;$('soundIcon').setAttribute('href',on?'#sound':'#mute');$('soundName').textContent=on?'Äänet päällä':'Äänet pois';$('soundBtn').setAttribute('aria-pressed',String(on));$('soundBtn').setAttribute('aria-label',on?'Mykistä äänet':'Ota äänet käyttöön');if($('soundToggle')){$('soundToggle').textContent=on?'Päällä':'Pois';$('soundToggle').setAttribute('aria-pressed',String(on))}}
+function reflectSound(){const on=prefs.sound;$('soundIcon').setAttribute('href',on?'#sound':'#mute');$('soundName').textContent=on?'Sound on':'Sound off';$('soundBtn').setAttribute('aria-pressed',String(on));$('soundBtn').setAttribute('aria-label',on?'Mute sound':'Enable sound');if($('soundToggle')){$('soundToggle').textContent=on?'On':'Off';$('soundToggle').setAttribute('aria-pressed',String(on))}}
 function toggleSound(){prefs.sound=!prefs.sound;if(prefs.sound){soundInit();tone(240)}else if(master)master.gain.setTargetAtTime(0,audioCtx.currentTime,.025);radio.playClip();reflectSound();write('lambda.settings',prefs)}
 function toast(text){$('toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3200)}
 function choice(id,title,sub,primary=false,icon=''){return '<button class="choice '+(primary?'primary':'')+'" id="'+id+'"><span><strong>'+title+'</strong><small>'+sub+'</small></span>'+icons(icon||'play')+'</button>'}
@@ -48,43 +48,43 @@ function row(label,keys){return '<div class="row"><span>'+label+'</span><span>'+
 function renderPanel(){
   const name=view;let html='',heading='';
   if(name==='original'){
-    heading='Half-Life 2';html='<p class="helper">Pelaa alkuperäistä kampanjaa selaimella. Avaa GeForce NOW, kirjaudu sisään ja hae peli nimellä Half-Life 2. Tarvitset pelin Steam-kirjastoosi.</p><a class="choice primary" href="https://play.geforcenow.com/" target="_blank" rel="noopener"><span><strong>Avaa GeForce NOW</strong><small>Pilvipeli · Avautuu uuteen välilehteen</small></span>'+icons('play')+'</a><a class="choice" href="steam://rungameid/220"><span><strong>Käynnistä Steamissa</strong><small>Avaa tietokoneelle asennettu peli</small></span>'+icons('play')+'</a><a class="textlink" href="https://store.steampowered.com/app/220/HalfLife_2/" target="_blank" rel="noopener">Half-Life 2 Steam-kaupassa</a>';
+    heading='Original release';html='<p class="helper">The following links open Valve’s original game. You will need a copy in your Steam library.</p><a class="choice primary" href="https://play.geforcenow.com/" target="_blank" rel="noopener"><span><strong>Open GeForce NOW</strong><small>Cloud gaming · Opens in a new tab</small></span>'+icons('play')+'</a><a class="choice" href="steam://rungameid/220"><span><strong>Launch with Steam</strong><small>Open the installed game</small></span>'+icons('play')+'</a><a class="textlink" href="https://store.steampowered.com/app/220/HalfLife_2/" target="_blank" rel="noopener">View the original on Steam</a>';
   }else if(name==='controls'){
-    heading='Ohjaimet';html='<p class="fieldlabel">CITY 17 · FANITEHTÄVÄ</p>'+row('Liiku',['W','A','S','D'])+row('Katso ympärillesi',['Hiiri'])+row('Käänny',['←','→'])+row('Juokse',['Shift'])+row('Tartu, vapauta tai käytä',['E','Hiiren 1'])+row('Ammu pulssikiväärillä',['Hiiren 1','F'])+row('Lataa kivääri',['R'])+row('Syöksy ja väistä',['Välilyönti'])+row('Tauko',['Esc'])+'<p class="helpfooter">Kosketusnäytöllä liikut vasemmalla ohjaimella ja katsot ympärillesi pyyhkäisemällä. λ-painikkeella voit käyttää esineitä ja siepata tai palauttaa energiapallon. Ratapihalla pidä ampumapainiketta pohjassa. Tyhjä lipas latautuu automaattisesti. Syöksy liikesuuntaan omalla painikkeellaan.</p>';
+    heading='Controls';html='<p class="fieldlabel">THE LOST HOUR</p>'+row('Move',['W','A','S','D'])+row('Look around',['Mouse'])+row('Turn',['←','→'])+row('Sprint',['Shift'])+row('Pick up, release or interact',['E','Left click'])+row('Fire Switchback',['Left click','F'])+row('Reload',['R'])+row('Dash and dodge',['Space'])+row('Pause',['Esc'])+'<p class="helpfooter">Use the left pad to move and swipe to look. Tap the diamond to interact or catch an orb. In the yard, hold the action button. Dash in the direction you are moving.</p>';
   }else if(name==='settings'){
-    heading='Asetukset';html='<div class="row"><span>Äänet</span><button id="soundToggle" class="toggle"></button></div><div class="row"><label for="volume">Äänenvoimakkuus<small id="volumeValue"></small></label><input id="volume" type="range" min="0" max="100" value="'+Number(prefs.volume)+'"></div><div class="row"><label for="sensitivity">Hiiren herkkyys<small id="sensValue"></small></label><input id="sensitivity" type="range" min="1" max="100" value="'+Number(prefs.sensitivity)+'"></div><p class="helpfooter">Asetukset tallentuvat tähän selaimeen.</p>';
+    heading='Settings';html='<div class="row"><span>Sound</span><button id="soundToggle" class="toggle"></button></div><div class="row"><label for="volume">Volume<small id="volumeValue"></small></label><input id="volume" type="range" min="0" max="100" value="'+Number(prefs.volume)+'"></div><div class="row"><label for="sensitivity">Mouse sensitivity<small id="sensValue"></small></label><input id="sensitivity" type="range" min="1" max="100" value="'+Number(prefs.sensitivity)+'"></div><p class="helpfooter">Settings are saved in this browser.</p>';
   }else if(name==='pause'){
-    heading='Peli tauolla';html='<p class="fieldlabel">'+(game?.relay?'KAIKUKUILU · RELE '+(game.relay.reached+1):game?.encounter?'TERMINAALI 00 · G-MAN':game?.yard?'RATAPIHA 09 · VASTARINTA':'CITY 17 · ASEMA-AUKIO')+'</p>'+choice('continue','Jatka peliä','Palaa käynnissä olevaan peliin',true)+choice('pauseControls','Ohjaimet','Liikkuminen, aseet ja vuorovaikutus',false,'keys')+choice('pauseSettings','Asetukset','Äänet ja hiiren herkkyys',false,'gear')+'<button id="toMenu" class="closealt">'+(practice?'Lopeta harjoittelu':'Tallenna ja palaa päävalikkoon')+'</button>';
-    if(game.relay?.trial)html+=choice('trialAgain','Aloita aikakoe alusta','Palaa lähtöviivalle');
-    if(!practice)html+='<button id="restartStory" class="closealt">Aloita kampanja alusta</button>';
+    heading='Paused';html='<p class="fieldlabel">'+(game?.relay?'ECHO SHAFT · RELAY '+(game.relay.reached+1):game?.encounter?'PLATFORM ZERO · WATCHMAKER':game?.yard?'BELL YARD · NIGHT CREW':'GREYWICK · STATION SQUARE')+'</p>'+choice('continue','Resume','Return to the current chapter',true)+choice('pauseControls','Controls','Movement and actions',false,'keys')+choice('pauseSettings','Settings','Sound and mouse sensitivity',false,'gear')+'<button id="toMenu" class="closealt">'+(practice?'End practice':'Save and return to menu')+'</button>';
+    if(game.relay?.trial)html+=choice('trialAgain','Restart trial','Return to the start');
+    if(!practice)html+='<button id="restartStory" class="closealt">Restart campaign</button>';
   }else if(name==='restartStory'){
-    heading='Palataanko asemalle?';
-    html='<p class="helper">Uusi kampanja korvaa tämän selaimen tallennuksen. Tapaat junanlähettäjän ensimmäisellä laiturilla.</p>'+choice('newGame','Aloita alusta','Asema-aukio · Luku 1',true)+'<button id="cancelRestart" class="closealt">Takaisin taukovalikkoon</button>';
+    heading='Return to Greywick?';
+    html='<p class="helper">Starting over replaces your save in this browser. You’ll meet the dispatcher on the first platform.</p>'+choice('newGame','Start over','Station Square · Chapter 1',true)+'<button id="cancelRestart" class="closealt">Back to pause menu</button>';
   }else if(name==='defeat'){
-    heading='Aika pysähtyi.';
+    heading='Time stands still.';
     if(game.yard){
       const num=game.yard.wave+1;
-      html='<p class="fieldlabel">RATAPIHA 09 · PARTIO '+num+'/3</p><p class="helper">Kajo pitää vaihteen auki. Palaa radalle täydellä kunnolla ja ladatulla kiväärillä.</p>'+choice('retry','Yritä uudelleen','Aloita partio '+num+' uudelleen',true)+'<button id="toMenu" class="closealt">Päävalikkoon</button>';
+      html='<p class="fieldlabel">BELL YARD · WAVE '+num+'/3</p><p class="helper">Piper is holding the points. Return to the yard at full health.</p>'+choice('retry','Try again','Restart wave '+num,true)+'<button id="toMenu" class="closealt">Main menu</button>';
     }else{
     const phase=game.encounter.phase+1;
-    html='<p class="fieldlabel">G-MAN · VAIHE '+phase+'/3</p><p class="helper">Sieppaa sininen pallo läheltä ja palauta se kohti kultaista kehää. Syöksyllä pääset aikarepeämän ulottumattomiin.</p>'+choice('retry','Yritä uudelleen','Jatka vaiheesta '+phase+' täydellä kunnolla',true)+'<button id="toMenu" class="closealt">Päävalikkoon</button>';
+    html='<p class="fieldlabel">WATCHMAKER · PHASE '+phase+'/3</p><p class="helper">Catch the blue orb up close. Return it to the golden ring. Dash clear of the fracture.</p>'+choice('retry','Try again','Retry phase '+phase+' at full health',true)+'<button id="toMenu" class="closealt">Main menu</button>';
     }
   }else if(name==='trialResult'){
     const run=game.relay;
-    heading=run.record?'Uusi ennätys!':'Kuilu läpäisty';
+    heading=run.record?'New record!':'Echo Shaft cleared';
     const comparison=run.previousBest;
-    html='<p class="fieldlabel">KAIKUKUILU · AIKAKOE</p><p class="finishTime">'+runTime(run.splits.at(-1))+'</p>';
+    html='<p class="fieldlabel">ECHO SHAFT · TIME TRIAL</p><p class="finishTime">'+runTime(run.splits.at(-1))+'</p>';
     html+='<ol class="splits">'+run.splits.map((time,i)=>{
       const delta=comparison ? time-comparison[i] : 0;
-      const diff=comparison ? '<small class="'+(delta<=0?'faster':'slower')+'">'+(delta<=0?'−':'+')+Math.abs(delta).toFixed(2).replace('.',',')+' s</small>' : '';
-      return '<li><span>Rele 0'+(i+1)+'</span><b>'+runTime(time)+'</b>'+diff+'</li>';
+      const diff=comparison ? '<small class="'+(delta<=0?'faster':'slower')+'">'+(delta<=0?'−':'+')+Math.abs(delta).toFixed(2)+' s</small>' : '';
+      return '<li><span>Relay 0'+(i+1)+'</span><b>'+runTime(time)+'</b>'+diff+'</li>';
     }).join('')+'</ol>';
-    if(comparison)html+='<p class="helpfooter">Erot edellisen ennätyskierroksen väliaikoihin.</p>';
-    html+=choice('trialAgain','Aja uudelleen','Kello käynnistyy liikkeestä',true)+'<button id="toMenu" class="closealt">Päävalikkoon</button>';
+    if(comparison)html+='<p class="helpfooter">Splits compared with your previous best.</p>';
+    html+=choice('trialAgain','Run again','The clock starts when you move',true)+'<button id="toMenu" class="closealt">Main menu</button>';
   }else if(name==='winner'){
-    heading='Aika liikkuu taas.';
+    heading='The clock ticks on.';
     const seconds=Math.floor(game.elapsed);
-    html='<p class="fieldlabel">G-MAN KUKISTETTU</p><p class="helper">Viimeinen pallo rikkoo aikasilmukan. Salkku putoaa laiturille. Viimeinen juna ylittää vaihteen, ja junanlähettäjän lyhty sammuu.</p>'+row(practice?'Harjoitteluaika':'Kampanjan kesto',[Math.floor(seconds/60)+' min '+seconds%60+' s'])+choice('replay',practice?'Harjoittele uudelleen':'Uusi kampanja',practice?'Palaa ensimmäiseen vaiheeseen':'Palaa asema-aukiolle',true)+'<button id="toMenu" class="closealt">Päävalikkoon</button>';
+    html='<p class="fieldlabel">THE WATCHMAKER FALLS</p><p class="helper">The last orb breaks the loop. A briefcase hits the platform. As the train clears the points, the dispatcher puts out his lamp.</p>'+row(practice?'Practice time':'Campaign time',[Math.floor(seconds/60)+' min '+seconds%60+' s'])+choice('replay',practice?'Practise again':'New campaign',practice?'Return to phase one':'Return to Station Square',true)+'<button id="toMenu" class="closealt">Main menu</button>';
   }
   content.innerHTML='<h2 id="panelTitle" tabindex="-1">'+heading+'</h2>'+html;
   const bind=(id,fn)=>{if($(id))$(id).onclick=fn};
@@ -134,10 +134,10 @@ function begin(mode='continue'){
   else if(practice)g.openTerminal();
   else if(mode==='continue'&&progress)g.restore(progress);
   g.start();$('world').focus();
-  if(g.relay)g.tell('Kulje kolmen releen luo. Syöksy oranssin verhon läpi tai odota aukkoa.');
-  else if(g.encounter)g.tell('Sieppaa lähestyvä pallo ja palauta se G-Maniin.');
-  else if(g.yard)g.tell(g.yard.armed?'Seuraa ratapihan opastinta.':'Kajo viittoo sinua lähemmäs.');
-  else g.tell(g.held>=0?'Vie kenno siniselle releelle.':g.done===2?'Kulje vihreälle portille.':'Etsi oranssit kennot ja vie ne siniselle releelle.');
+  if(g.relay)g.tell('Reach all three relays. Dash through the orange curtain or wait for a gap.');
+  else if(g.encounter)g.tell('Catch the orb and return it to the Watchmaker.');
+  else if(g.yard)g.tell(g.yard.armed?'Follow the yard signal.':'Piper is waving you over.');
+  else g.tell(g.held>=0?'Take the cell to the blue relay.':g.done===2?'Head for the green gate.':'Bring both orange cells to the blue relay.');
   checkpoint();lock();
 }
 function retry(){
@@ -145,9 +145,9 @@ function retry(){
 }
 function defeat(){checkpoint();unlock();openPanel('defeat')}
 function updatePlayLabel(){
-  $('playText').textContent=progress?'Jatka kampanjaa':'Aloita kampanja';
+  $('playText').textContent=progress?'Continue campaign':'Start campaign';
   const best=readBestSplits();
-  $('trialBest').textContent=best?'Oma ennätys  '+runTime(best.at(-1)):'Kolme relettä · Pelaa aikaa vastaan';
+  $('trialBest').textContent=best?'Personal best  '+runTime(best.at(-1)):'Three relays · Race the clock';
 }
 function pause(){if(!game?.running)return;game.stop();drag=null;releasePad();checkpoint();unlock();openPanel('pause')}
 function resume(){closePanel();game.start();$('world').focus();soundInit();lock()}
@@ -156,8 +156,8 @@ function win(){if(!practice){progress=null;write('lambda.progress',null)}tone(54
 $('playBtn').onclick=()=>begin();$('trialBtn').onclick=()=>begin('trial');$('yardBtn').onclick=()=>begin('yardPractice');$('practiceBtn').onclick=()=>begin('practice');$('originalBtn').onclick=()=>openPanel('original');$('settingsBtn').onclick=()=>{parentView='home';openPanel('settings')};$('controlsBtn').onclick=()=>{parentView='home';openPanel('controls')};$('soundBtn').onclick=toggleSound;$('closePanel').onclick=back;$('pauseBtn').onclick=pause;
 panel.addEventListener('cancel',e=>{e.preventDefault();back()});
 panel.addEventListener('click',e=>{if(e.target!==panel)return;const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)back()});
-$('fullBtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Selain ei tue koko näytön tilaa.')}catch{toast('Koko näytön tila ei ole käytettävissä tässä näkymässä.')}};
-document.addEventListener('fullscreenchange',()=>{let label=document.fullscreenElement?'Poistu koko näytöstä':'Koko näyttö';$('fullBtn').setAttribute('aria-label',label);$('fullBtn').title=label;$('fullIcon').setAttribute('href',document.fullscreenElement?'#shrink':'#full')});
+$('fullBtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('This browser does not support fullscreen.')}catch{toast('Fullscreen is unavailable in this view.')}};
+document.addEventListener('fullscreenchange',()=>{let label=document.fullscreenElement?'Exit fullscreen':'Fullscreen';$('fullBtn').setAttribute('aria-label',label);$('fullBtn').title=label;$('fullIcon').setAttribute('href',document.fullscreenElement?'#shrink':'#full')});
 document.addEventListener('keydown',e=>{
   if(panel.open)return;
   if(game?.running){

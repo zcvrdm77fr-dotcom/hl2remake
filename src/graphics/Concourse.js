@@ -92,7 +92,7 @@ function discardedPaper(g){
   const c=document.createElement('canvas');c.width=384;c.height=512;
   const ink=c.getContext('2d');
   ink.fillStyle='#b8ad96';ink.fillRect(0,0,384,512);
-  ink.fillStyle='#4b4339';ink.font='bold 43px Georgia';ink.fillText('The Messenger',25,58,327);
+  ink.fillStyle='#4b4339';ink.font='bold 43px Georgia';ink.fillText('Greywick Post',25,58,327);
   ink.fillRect(18,70,348,6);ink.fillRect(18,82,348,2);
   ink.font='bold 31px Georgia';ink.fillText('LAST TRAIN WEST',21,122,337);
   ink.fillStyle='#635e52';ink.fillRect(24,134,212,137);

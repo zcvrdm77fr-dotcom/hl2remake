@@ -14,7 +14,7 @@ const terminalMap = [
 const rifts = [
   {x:14.6,y:8.15},{x:14.2,y:4.55},{x:15.1,y:10.95},{x:17.2,y:7.55}
 ];
-const phaseTitles = ['Haastattelu','Aikavirhe','Kaksoisolento'];
+const phaseTitles = ['The Interview','Missing Seconds','The Double'];
 const clamp = (value,min,max)=>Math.min(max,Math.max(min,value));
 const distanceBetween = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function closestOnSegment(start,end,target){
@@ -23,7 +23,7 @@ function closestOnSegment(start,end,target){
   return Math.hypot(start.x+dx*t-target.x,start.y+dy*t-target.y);
 }
 
-class GManEncounter {
+class WatchmakerEncounter {
   constructor(game, checkpointHits=0) {
     this.game=game;
     this.hits=[0,2,4].includes(checkpointHits)?checkpointHits:0;
@@ -56,8 +56,8 @@ class GManEncounter {
   }
   hint(){
     if(this.result)return '';
-    if(this.holding)return 'Palauta pallo G-Maniin';
-    if(this.catchable())return 'Sieppaa energiapallo';
+    if(this.holding)return 'Return the orb';
+    if(this.catchable())return 'Catch the orb';
     return '';
   }
   burst(pos,kind){this.bursts.push({x:pos.x,y:pos.y,z:pos.z??1.0,age:0,kind})}
@@ -76,8 +76,8 @@ class GManEncounter {
     }
     const shot=this.catchable();
     if(shot){this.shots.splice(this.shots.indexOf(shot),1);this.holding=true;g.beam=1;
-      this.burst(shot,'catch');g.ui.tone(390);g.tell('Pallo kiinni. Tähtää G-Maniin ja palauta se.');g.updateUI()}
-    else {g.ui.tone(105);g.tell('Odota sinistä palloa. Sieppaa se, kun se on lähellä.')}
+      this.burst(shot,'catch');g.ui.tone(390);g.tell('Orb caught. Return it to the Watchmaker.');g.updateUI()}
+    else {g.ui.tone(105);g.tell('Wait for the blue orb to come close.')}
   }
   emit(){
     const pos=this.target,g=this.game;
@@ -90,7 +90,7 @@ class GManEncounter {
     this.health=Math.max(0,this.health-damage);this.playerGrace=.85;this.impact=.48;
     const g=this.game;g.ui.tone(58);g.updateUI();
     if(this.health===0){this.result='lost';g.stop();g.ui.lose();return}
-    g.tell('Puku vaurioitui · Kunto '+this.health+' %');
+    g.tell('Suit damaged · Health '+this.health+' %');
   }
   strike(){
     if(this.result)return;
@@ -101,9 +101,9 @@ class GManEncounter {
     this.decoyGone=false;this.nextOrb=2.15;this.nextTrap=Math.max(3.1,this.nextTrap);this.shots=[];
     if(this.phase!==previous){
       g.ui.radio.say(this.phase===1?'fracture':'decoy');this.phaseIntro=3;this.traps=[];this.health=Math.min(100,this.health+25);
-      this.nextOrb=2.9;this.nextTrap=4;g.tell(this.phase===1?'G-Man murtaa lattian. Väistä merkitty alue.':'Kopio hehkuu sinisenä. Etsi oikean G-Manin kultainen kehä.');
+      this.nextOrb=2.9;this.nextTrap=4;g.tell(this.phase===1?'The floor is breaking. Leave the marked area.':'The double glows blue. Look for the golden ring.');
       g.ui.save();
-    }else g.tell('Osuma. Seuraa siirtyvää G-Mania.');
+    }else g.tell('Contact. Keep the Watchmaker in sight.');
     g.updateUI();
   }
   update(dt){
@@ -134,7 +134,7 @@ class GManEncounter {
       if(s.returned){
         if(closestOnSegment(start,s,this.target)<.61){this.strike();return}
         if(this.decoy&&closestOnSegment(start,s,this.decoy)<.61){
-          this.burst(this.decoy,'cast');this.decoyGone=true;remove=true;g.tell('Pelkkä kaiku. Tähtää kultaiseen kehään.');
+          this.burst(this.decoy,'cast');this.decoyGone=true;remove=true;g.tell('Just an echo. Find the golden ring.');
         }
       }else if(closestOnSegment(start,s,g)<.34){remove=true;this.burst(s,'cast');this.hurt(20)}
       if(remove)this.shots=this.shots.filter(item=>item!==s);
@@ -147,7 +147,7 @@ class GManEncounter {
     if(this.result==='won')items.push({...this.target,type:'case',height:.47,aspect:1.5});
     if(this.result!=='won'){
       items.push({...this.target,type:'realHalo',height:2.55,aspect:.75,alpha:Math.min(1,.55+.2*Math.sin(t*3)+this.hitGlow)});
-      items.push({...this.target,type:'gman',height:2.35,aspect:.49,z:.06+.035*Math.sin(t*2)});
+      items.push({...this.target,type:'watchmaker',height:2.35,aspect:.49,z:.06+.035*Math.sin(t*2)});
       if(this.nextOrb<1.2)items.push({...this.target,y:this.target.y-.32,type:'orb',height:.26+(1.2-this.nextOrb)*.19,aspect:1,z:.93});
       if(this.decoy)items.push({...this.decoy,type:'ghost',height:2.35,aspect:.49,z:.08,alpha:.82});
       if(this.afterimage>0&&this.oldPosition)items.push({...this.oldPosition,type:'ghost',height:2.35,aspect:.49,alpha:this.afterimage*.65});

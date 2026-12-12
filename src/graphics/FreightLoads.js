@@ -29,9 +29,9 @@ function wood(){
       g.fillStyle='#483c31';g.beginPath();g.arc(x,y+dy,2.4,0,Math.PI*2);g.fill();
     }
   }
-  g.fillStyle='#302c27c9';g.font='bold 44px monospace';g.fillText('K / 06',320,391);
+  g.fillStyle='#302c27c9';g.font='bold 44px monospace';g.fillText('R / 06',320,391);
   g.fillStyle='#c2baa4';g.fillRect(308,114,142,107);g.fillStyle='#34312c';
-  g.font='bold 29px monospace';g.fillText('W. YARD',319,148);
+  g.font='bold 29px monospace';g.fillText('BELL YARD',319,148,122);
   for(let x=318;x<441;x+=4)g.fillRect(x,163,1+2*random(),39);
   const map=new THREE.CanvasTexture(c);map.anisotropy=4;map.colorSpace=THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0018,roughness:.89});

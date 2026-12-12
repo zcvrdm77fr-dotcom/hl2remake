@@ -128,7 +128,7 @@ export function buildRailYard(world,scene){
   const wagons=new THREE.Group();yard.add(wagons);
   const c=document.createElement('canvas');c.width=512;c.height=144;
   const g=c.getContext('2d');g.fillStyle='#d5cfb2';g.font='bold 54px monospace';
-  g.fillText('C17    TANK CAR',8,57);g.fillRect(8,69,443,3);
+  g.fillText('GR    TANK CAR',8,57);g.fillRect(8,69,443,3);
   g.font='24px monospace';g.fillText('TARE 19.8 t    48 000 l',9,110);
   const lettering=new THREE.CanvasTexture(c);lettering.colorSpace=THREE.SRGBColorSpace;
   const stencil=new THREE.MeshBasicMaterial({map:lettering,transparent:true,opacity:.83,depthWrite:false});

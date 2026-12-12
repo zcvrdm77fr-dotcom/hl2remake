@@ -2,7 +2,7 @@
 
 function railArt(game) {
   const assets=game.sprites;
-  for(const name of ['kajo','saro','soul']){
+  for(const name of ['piper','finch','arthur']){
     const img=new Image();img.onload=()=>assets[name]=img;img.src='assets/'+name+'.webp';
   }
   const make=(w,h,paint)=>{
@@ -60,7 +60,7 @@ function railArt(game) {
     p('M21 56H26V152H21Z M99 56H104V152H99Z','#47575b');
     p('M4 9H123V82H4Z','#202d31','#acaa96',3);
     g.fillStyle='#ecdcad';g.font='bold 39px sans-serif';g.fillText('09',36,49);
-    g.textAlign='center';g.font='bold 11px monospace';g.fillText('VAIHDE  /  YARD',64,67);
+    g.textAlign='center';g.font='bold 11px monospace';g.fillText('BELL YARD',64,67);
   });
   for(const [name,color] of [['signalRed','#ff9a64'],['signalGreen','#aaffc6']]){
     assets[name]=make(58,110,(g,p)=>{

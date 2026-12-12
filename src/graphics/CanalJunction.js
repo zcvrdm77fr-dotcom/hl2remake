@@ -84,7 +84,7 @@ function wagon(world){
   }
   const c=document.createElement('canvas');c.width=256;c.height=128;
   const g=c.getContext('2d');g.fillStyle='#252b28';g.fillRect(0,0,256,128);g.fillStyle='#d9d4bf';
-  g.font='bold 80px monospace';g.fillText('06',17,79);g.font='23px monospace';g.fillText('C17 / GOODS',19,109);
+  g.font='bold 80px monospace';g.fillText('06',17,79);g.font='23px monospace';g.fillText('GR / GOODS',19,109);
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.33,.67),new THREE.MeshStandardMaterial({map,roughness:.75}));
   plate.position.set(-2.31,2.38,1.52);car.add(plate);return {car,door};

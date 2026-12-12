@@ -1,29 +1,29 @@
 'use strict';
 
 const speakers = {
-  soul: {name:'Laiturin kaiku', channel:'ASEMAN KUULUTUS', color:'#90e4d9'},
-  kajo: {name:'Kajo', channel:'VASTARINTA · 09', color:'#f4ba70'},
-  saro: {name:'Särö', channel:'VASTARINTA · 09', color:'#bedb94'},
-  combine: {name:'Combine', channel:'SIEPATTU LÄHETYS', color:'#ff9879'},
-  gman: {name:'G-Man', channel:'TUNTEMATON TAAJUUS', color:'#adc4ed'}
+  arthur: {name:'Arthur Bell', channel:'STATION ARCHIVE', color:'#90e4d9'},
+  piper: {name:'Piper', channel:'NIGHT CREW · 09', color:'#f4ba70'},
+  finch: {name:'Finch', channel:'NIGHT CREW · 09', color:'#bedb94'},
+  control: {name:'Rail Control', channel:'INTERCEPT', color:'#ff9879'},
+  watchmaker: {name:'The Watchmaker', channel:'UNLISTED FREQUENCY', color:'#adc4ed'}
 };
 
 const dialogue = {
-  arrival: ['soul','Kuuletko kuulutuksen? Minä lähetin sen kaksikymmentä vuotta sitten. Kukaan muu ei enää vastaa.'],
-  station: ['soul','Kun seitsemän tunnin sota päättyi, Combine vei asemalta kellot. Kaksi kennoa pitää vielä viimeistä junaa paikallaan.'],
-  firstCell: ['soul','Kuuletko kiskot? Nyt muistan. Olin junanlähettäjä. Vaunuissa oli ihmisiä, kun mies salkkuineen astui laiturille.'],
-  secondCell: ['soul','Ratapihan radio heräsi. Kajo ja Särö jäivät sinne odottamaan junaa. Etsi heidät portin takaa.'],
-  greeting: ['kajo','Hei, tänne! Kuulitko sinäkin sen kuulutuksen? Meidän radio toisti tähän asti vain samaa sekuntia.'],
-  weapon: ['saro','Ota tämä pulssikivääri. Kajo ja minä avaamme vaihteen. Pidä partio loitolla, kunnes valo vaihtuu.'],
-  incoming: ['combine','Valvontakeskus yksiköille. Ratapihalla on luvaton lähetys. Katkaiskaa yhteys.'],
-  drones: ['kajo','Kuuntele tuota sirinää. Manhackit tulevat nyt molempia raiteita pitkin!'],
-  lastWave: ['saro','Sain vaihteen liikkeelle! Vielä yksi partio. Näen jo junan valot.'],
-  clear: ['kajo','Vihreä valo! Me pidämme tämän pään auki. Vie kuulutus terminaalin toiselle puolelle.'],
-  gate: ['soul','Laskin aina vaunut, kun juna lähti. Tänään pääsen viimein viimeiseen asti.'],
-  boss: ['gman','Junan piti jäädä asemalle, herra Freeman. Kuka antoi teille luvan vaihtaa raidetta?'],
-  fracture: ['gman','Kuulitteko? Aseman kello löi juuri saman lyönnin kahdesti.'],
-  decoy: ['soul','Katselin häntä silloin laiturilla. Vain oikean miehen ympärillä valo oli kultainen.'],
-  goodbye: ['soul','Viimeinen vaunu ohitti merkin. Kiitos, Freeman. Täällä junanlähettäjä. Kuittaan.']
+  arrival: ['arthur','You heard it too? I made that announcement twenty years ago. You are the first person to answer.'],
+  station: ['arthur','The Authority took the clocks. Two cells under the platform are still holding the last train here.'],
+  firstCell: ['arthur','I remember that sound. I was the dispatcher. The train was full when a man with a briefcase stepped onto the platform.'],
+  secondCell: ['arthur','That is Bell Yard on the radio. Piper and Finch are still waiting for the train. Go through the gate.'],
+  greeting: ['piper','Over here! Is that Arthur on your radio? Ours has been playing the same second over and over.'],
+  weapon: ['finch','Take the Switchback. Piper and I will get the points moving. Give us until the light turns green.'],
+  incoming: ['control','Rail Control to all units. Someone is broadcasting from Bell Yard. Cut the line.'],
+  drones: ['piper','Hear that buzzing? Rattlers on both tracks!'],
+  lastWave: ['finch','The points are moving! One more patrol. I can see the headlights.'],
+  clear: ['piper','Green light! We will hold this end. Get Arthur across the yard.'],
+  gate: ['arthur','I used to count the wagons as they passed my window. Today I might just finish.'],
+  boss: ['watchmaker','That train was meant to stay here, Mister Mercer. Who gave you permission to change the points?'],
+  fracture: ['watchmaker','Listen carefully. The station clock just struck the same second twice.'],
+  decoy: ['arthur','I saw him on that platform. Only the real one had a ring of gold around him.'],
+  goodbye: ['arthur','The last wagon is past the signal. Thank you, Jack. This is Arthur Bell, signing off.']
 };
 
 class CampaignRadio {
@@ -41,7 +41,7 @@ class CampaignRadio {
     if(!ctx||!output)return;
     this.ctx=ctx;this.output=output;
     if(!this.loading){
-      this.loading=fetch('assets/radio.mp3').then(r=>{
+      this.loading=fetch('assets/radio.mp3?v=freight-2').then(r=>{
         if(!r.ok)throw Error('radio');
         return r.arrayBuffer();
       }).then(data=>ctx.decodeAudioData(data)).then(buffer=>{this.buffer=buffer;this.playClip()}).catch(()=>{this.fallback=true;this.playClip()});
@@ -65,7 +65,7 @@ class CampaignRadio {
       this.source=clip;this.started=true;
     }else if(this.fallback&&window.speechSynthesis){
       const u=new SpeechSynthesisUtterance(dialogue[this.current][1]);
-      u.lang='fi-FI';u.volume=this.prefs.volume/100;window.speechSynthesis.speak(u);this.utterance=u;
+      u.lang='en-GB';u.volume=this.prefs.volume/100;window.speechSynthesis.speak(u);this.utterance=u;
     }
   }
   clear() {this.stopClip();this.queue=[];this.current=null;this.box.hidden=true}

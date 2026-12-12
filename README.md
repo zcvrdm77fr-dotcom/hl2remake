@@ -1,12 +1,12 @@
-# Half-Life 2: Remake
+# Night Freight
 
-An unofficial, two-chapter Half-Life 2 fan campaign built for the browser. Play as Gordon Freeman in City 17. A Combine train carrying twenty-three prisoners is approaching Canal Junction. Alyx can get you onto the line, but Barney needs to know which wagon to uncouple.
+Two connected railway campaigns for the browser. Play as Jack Mercer in Greywick. A Rail Authority train carrying twenty-three prisoners is approaching Lock Nine. Eve can get you onto the line, but Frank needs to know which wagon to uncouple.
 
 [Play the campaign on GitHub Pages](https://zcvrdm77fr-dotcom.github.io/hl2remake/)
 
 ![Skylight reflected on the arrivals floor, with the ticket kiosk on the right](docs/entry.webp)
 
-## Last Crossing
+## Wagon Six
 
 The station clock reads 07.12. Somewhere on the freight line, a clerk has changed a head count in pencil. The correction matters when the last wagon reaches the points.
 
@@ -14,26 +14,34 @@ Follow the window light to the ticket office. The illuminated gate reader shows 
 
 ## From the station to the canals
 
-At City 17 station, find the transit pass on the ticket desk underneath the clock. A City Scanner circles the concourse. Step behind cover or pulse the suit while it focuses to interrupt its photograph. Beyond the checkpoint, a cable runs from a blue Combine field to an orange power cell. Use the gravity gun to pull it free. The gravity gun can lift the power cell, freight cases and steel drums. The needle rises with the load. Heavy cases travel a shorter distance, and you can jump onto a case and use it as a step.
+At Greywick station, find the transit pass on the ticket desk underneath the clock. A Watchlight circles the concourse. Step behind cover or pulse the suit while it focuses to interrupt its photograph. Beyond the checkpoint, a cable runs from a blue Authority gate to an orange power cell. Use the Loadstar to pull it free. The Loadstar can lift the power cell, freight cases and steel drums. The needle rises with the load. Heavy cases travel a shorter distance, and you can jump onto a case and use it as a step.
 
-A headcrab folds its legs under its shell before it leaps. It commits to the direction it was facing. Dodge sideways or aim the empty gravity gun at it in midair and click to knock it back. Concrete sheds dust when the crowbar hits it, metal rings, and freight cases splinter. The pistol slide stays back after the last round.
+![The Loadstar holding a freight case at Greywick station](docs/held.webp)
 
-The orange phone by the west windows connects to Barney. Answering links the confiscation lab speaker to your suit and gives you a way to draw the zombie away while you restart the freight lift. Carry the spare coil from the workbench to the switchboard by the lift door. The flywheel starts turning when the lift has power.
+A skitter folds its legs under its shell before it leaps. It commits to the direction it was facing. Dodge sideways or aim the empty Loadstar at it in midair and click to knock it back. Concrete sheds dust when Breakiron hits it, metal rings, and freight cases splinter. The Rook slide stays back after the last round.
+
+The orange phone by the west windows connects to Frank. Answering links the confiscation lab speaker to your suit and gives you a way to draw the hollow away while you restart the freight lift. Carry the spare coil from the workbench to the switchboard by the lift door. The flywheel starts turning when the lift has power.
 
 Downstairs, recover the fuse, restart the canal pumps and reach the service tram. Watch the settling tank empty through the grating. Closing the hand valve takes the pressure off the main and raises the sluice. You can leave as soon as the track opens. To intercept the prisoner transport, find the transfer order at the lift shaft and the wagon list at the west freight desk. Send both from the dispatch terminal before boarding. From the cab, you can see whether the last wagon stops at the tunnel mouth.
 
-## Olli’s night trolley
+## Ned’s night trolley
 
-![The Kallio scale between the striped drums in the goods yard](docs/freight.webp)
+![The Redbank scale between the striped drums in the goods yard](docs/freight.webp)
 
-Olli is stuck in the flood cut. His route is optional and independent of the prisoner train.
+Ned is stuck in the flood cut. His route is optional and independent of the prisoner train.
 
-1. Find a striped steel drum in the goods yard. Pull it onto the round scale beneath the **Kallio** sign and drop it. Give the scale a moment to turn green. The points latch and the pump room steam shuts off. You can pick the drum up again.
+1. Find a striped steel drum in the goods yard. Pull it onto the round scale beneath the **Redbank** sign and drop it. Give the scale a moment to turn green. The points latch and the pump room steam shuts off. You can pick the drum up again.
 2. Board the tram. Press **E** or tap **Bell** once when the first white lamp comes on and once at the second. A green lens confirms each ring. Watch the left side of the junction.
 
 The latch survives a reload. If you miss a signal, the tram keeps moving and the wagon still follows your dispatch decision.
 
 ![The service tram and illuminated dispatch cabinets on the canal platform](docs/platform.webp)
+
+## The Lost Hour
+
+[Play The Lost Hour](https://zcvrdm77fr-dotcom.github.io/hl2remake/lost-hour/) from the title screen. An old signal from dispatcher Arthur Bell leads Jack to Piper and Finch in Bell Yard. Run the three relays in Echo Shaft, then confront the Watchmaker at Platform Zero. The practice modes and timed run are also available directly from the menu.
+
+Both campaigns use English text and retain their existing browser save slots. The Lost Hour has 15 English radio clips synthesised with Flite. To regenerate the reel and its cue sheet after editing the dialogue, run `node scripts/voice-track.mjs` with FFmpeg built with libflite and libmp3lame.
 
 ## Controls
 
@@ -46,13 +54,13 @@ The latch survives a reload. If you miss a signal, the tram keeps moving and the
 | Crouch or slide from a sprint | Hold C |
 | Ring the tram bell | E or right mouse |
 | Use an object or drop a held prop | E or right mouse |
-| Pull or launch with gravity gun, swing crowbar or fire pistol | Left mouse or F |
-| Equip crowbar / 9 mm pistol / gravity gun | 1 / 2 / 3 |
+| Pull or launch with Loadstar, swing Breakiron or fire Rook | Left mouse or F |
+| Equip Breakiron / Rook / Loadstar | 1 / 2 / 3 |
 | Locate the objective and briefly stun nearby creatures | Q |
 | Toggle suit light | L |
 | Pause and read the radio log | Esc |
 
-On a touchscreen, use the left pad to move and swipe the scene to aim. Push the pad to the edge to sprint. Hold **Crouch** during a sprint to slide under a rising gate. **Swap** cycles available weapons. **Pull** picks up the object under the crosshair and becomes **Launch** while holding it. The pistol is in the goods yard.
+On a touchscreen, use the left pad to move and swipe the scene to aim. Push the pad to the edge to sprint. Hold **Crouch** during a sprint to slide under a rising gate. **Swap** cycles available weapons. **Pull** picks up the object under the crosshair and becomes **Launch** while holding it. The Rook is in the goods yard.
 
 The game saves in this browser at the generator, freight lift, fuse locker and tram platform. Choose **Continue** to resume or **Start a new campaign** to return to the station.
 
@@ -64,7 +72,7 @@ Open **Graphics** in the pause menu. The browser remembers the setting.
 - **High** keeps the effects enabled when floating-point render targets are available. Wet patches in arrivals and freight reflect the room from a second, low-resolution camera. The renderer reuses that view between updates.
 - **Performance** keeps the weathered glass, stained walls, prop shadows and projected window light. It approximates the roof reflection without rendering a second view.
 
-The field of view is 68° vertically on foot. The instrument rests low while walking and rises to show the gauge under load.
+The field of view is 68° vertically on foot. The Loadstar rests low while walking. Its gyroscope lifts under load and the gauge and five lamps indicate the load.
 
 ## Run locally
 

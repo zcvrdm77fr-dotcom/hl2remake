@@ -12,8 +12,8 @@ const yardMap=[
   '4444444444444444444444','4444444444444444444444'
 ];
 const rebels=[
-  {x:5.45,y:7.55,type:'kajo',height:1.71,aspect:.64},
-  {x:5.58,y:8.99,type:'saro',height:1.7,aspect:.49}
+  {x:5.45,y:7.55,type:'piper',height:1.71,aspect:.64},
+  {x:5.58,y:8.99,type:'finch',height:1.7,aspect:.49}
 ];
 const yardGate={x:19.72,y:8.17,height:2.2,aspect:.75};
 const manifests=[
@@ -50,13 +50,13 @@ class RailYard {
   get nearGate(){return this.game.distance(yardGate)<2}
   get contact(){return this.enemies.reduce((best,e)=>!best||this.game.distance(e)<this.game.distance(best)?e:best,null)}
   get objective(){
-    if(!this.armed)return 'Hae pulssikivääri Kajolta ja Säröltä.';
-    if(this.clear)return 'Kulje vihreästä portista Kaikukuiluun.';
-    return 'Suojaa vaihdetta · Partio '+(this.wave+1)+'/3'+(this.enemies.length?' · Jäljellä '+this.enemies.length:'');
+    if(!this.armed)return 'Meet Piper and Finch to collect the Switchback.';
+    if(this.clear)return 'Go through the green gate to Echo Shaft.';
+    return 'Hold the points · Wave '+(this.wave+1)+'/3'+(this.enemies.length?' · Remaining '+this.enemies.length:'');
   }
   get hint(){
-    if(!this.armed&&this.nearFriends)return 'Ota pulssikivääri';
-    if(this.clear&&this.nearGate)return 'Siirry Kaikukuiluun';
+    if(!this.armed&&this.nearFriends)return 'Take Switchback';
+    if(this.clear&&this.nearGate)return 'Enter Echo Shaft';
     return '';
   }
   checkpoint(){return {stage:'yard',armed:this.armed,wave:this.wave,elapsed:this.game.elapsed}}
@@ -65,7 +65,7 @@ class RailYard {
     if(this.over)return;
     if(!this.armed&&this.nearFriends){
       this.armed=true;this.delay=6;g.ui.radio.say('weapon');g.ui.tone(390);
-      g.tell('Pulssikivääri saatu · Hiiren 1 tai F ampuu');g.updateUI();g.ui.save();return;
+      g.tell('Switchback ready · Left click or F');g.updateUI();g.ui.save();return;
     }
     if(this.clear&&this.nearGate){g.openRelay();return}
     if(this.armed&&fire)this.fire();
@@ -101,8 +101,8 @@ class RailYard {
         this.enemies=this.enemies.filter(e=>e!==hit);
         if(!this.enemies.length){
           this.wave++;this.delay=3.7;
-          if(this.clear){g.ui.radio.say('clear','gate');g.ui.tone(570);g.tell('Vaihde auki. Seuraa vihreää porttia.')}
-          else {this.health=Math.min(100,this.health+18);g.tell('Partio pysäytetty · Suojapuku palautuu')}
+          if(this.clear){g.ui.radio.say('clear','gate');g.ui.tone(570);g.tell('Points unlocked. Follow the green signal.')}
+          else {this.health=Math.min(100,this.health+18);g.tell('Wave clear · Suit recovering')}
           g.ui.save();
         }
       }

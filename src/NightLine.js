@@ -43,7 +43,7 @@ export function buildNightLine(world) {
   const phone=new THREE.Group();
   phone.name='night-phone';phone.position.set(-13.95,0,17);phone.rotation.y=Math.PI/2;
   world.worldGroup.add(phone);world.interactables.push(phone);
-  phone.userData.kind='nightPhone';phone.userData.label='ANSWER RESISTANCE PHONE';
+  phone.userData.kind='nightPhone';phone.userData.label='ANSWER LINEMAN’S PHONE';
   world.colliders.push({minX:-14.27,maxX:-13.70,minZ:16.48,maxZ:17.52,minY:0,maxY:2.55});
   block(phone,0,.62,0,.19,1.36,.18,metal);block(phone,0,.02,0,.66,.16,.44,metal);
   block(phone,0,1.65,0,.88,1.12,.33,amber);
@@ -77,7 +77,7 @@ export function buildNightLine(world) {
   const bell=part(horn,new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),40),metal,0,2.84,.06);
   bell.rotation.x=Math.PI*.57;
   block(horn,0,1.72,.02,1.12,.60,.15,metal);
-  plate(horn,0,1.72,.103,1.05,.49,'WEST ANNEX','LOUDSPEAKER 2');
+  plate(horn,0,1.72,.103,1.05,.49,'BELL WORKS','LOUDSPEAKER 2');
   const hornLamp=lamp(horn,0,2.19,.13);
   let lureRemaining=0,previousBeat=-1,weatherClock=0,lastAxle=-1;
   function route(){lureRemaining=8;previousBeat=-1}

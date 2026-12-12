@@ -56,9 +56,9 @@ function display(root,station,index){
 export function dispatchScreens(world){
   const l=world.lower;
   const entries=[
-    [world.scanner,'GATE 02'],[world.powerConsole,'GENERATOR'],[world.liftConsole,'GOODS LIFT'],
-    [l.shaftRecorder,'DISPATCH'],[l.recorder,'FREIGHT'],[l.pumpConsole,'DRAINAGE'],
-    [l.uplink,'WEST POINTS'],[l.tramConsole,'PLATFORM 1']
+    [world.scanner,'NORTH GATE'],[world.powerConsole,'GENERATOR'],[world.liftConsole,'WEST SHAFT'],
+    [l.shaftRecorder,'DISPATCH'],[l.recorder,'BELL YARD'],[l.pumpConsole,'DRAINAGE'],
+    [l.uplink,'LOCK NINE'],[l.tramConsole,'FEN LINE']
   ].map(([node,label],i)=>display(node,label,i));
   let revision='';
   return (stage,journal,sent)=>{

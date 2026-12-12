@@ -25,7 +25,7 @@ const curtains = [{x:8.5,y:5.5,offset:0}, {x:14.5,y:10.5,offset:2.1}];
 function runTime(seconds) {
   const ticks = Math.floor(seconds * 100);
   return Math.floor(ticks / 6000) + ':' + String(Math.floor(ticks / 100) % 60).padStart(2,'0') +
-    ',' + String(ticks % 100).padStart(2,'0');
+    '.' + String(ticks % 100).padStart(2,'0');
 }
 
 class RelayRun {
@@ -45,10 +45,10 @@ class RelayRun {
     return gate && this.game.x < gate.x - .1 ? gate : this.target;
   }
   get hint() {
-    if (!this.started && this.trial) return 'Kello käynnistyy, kun liikut';
+    if (!this.started && this.trial) return 'Move to start the clock';
     const gate = curtains.find(p => this.game.distance(p) < 3.3);
     if (!gate) return '';
-    return this.sealed(gate) ? 'Verho kiinni · Syöksy tai odota' : 'Verho auki · Kulje läpi';
+    return this.sealed(gate) ? 'Curtain closed · Dash or wait' : 'Curtain open · Cross now';
   }
   respawn() {
     const g = this.game, point = relays[this.reached - 1] || relayStart;
@@ -72,7 +72,7 @@ class RelayRun {
       if (this.sealed(gate) && !dashing) {
         this.respawn();
         g.ui.tone(80);
-        g.tell('Verho palautti sinut. Odota aukkoa tai syöksy läpi.');
+        g.tell('The curtain sent you back. Wait for a gap or dash through.');
         return;
       }
     }
@@ -90,7 +90,7 @@ class RelayRun {
       return;
     }
     g.dashCooldown = 0;
-    g.tell('Rele ' + this.reached + '/3 tahdistettu · Syöksy valmis');
+    g.tell('Relay ' + this.reached + '/3 linked · Dash ready');
     g.updateUI();
     g.ui.save();
   }

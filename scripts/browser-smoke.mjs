@@ -127,7 +127,7 @@ try {
       };
       window.checkCombineField = () => {
         const {plug,screen}=world.checkpointField;
-        if(activeWeapon!=='gravity'||!physics.blocked(0,-13))throw Error('Missing starter gravity gun or closed Combine field');
+        if(activeWeapon!=='gravity'||!physics.blocked(0,-13))throw Error('Missing starter Loadstar or closed Authority gate');
         running=true;stage=2;
         physics.reset(new THREE.Vector3(4.6,0,-15));
         camera.lookAt(4.6,1.43,-10.20);scene.updateMatrixWorld(true);
@@ -137,10 +137,10 @@ try {
         interact();
         if(screen.visible||physics.blocked(0,-13)||carry.held!==plug)throw Error('Pulling the power cell did not open the checkpoint');
         attackCooldown=0;attack();
-        if(carry.held||!plug.launched||plug.velocity.z>=-10)throw Error('Gravity gun did not launch the held cell');
+        if(carry.held||!plug.launched||plug.velocity.z>=-10)throw Error('Loadstar did not launch the held cell');
         const zombie=spawnEnemy(makeHeadcrabZombie,4.6,-12.1),healthBefore=zombie.health;
         for(let i=0;i<30;i++)carry.update(1/60,enemies,damageEnemy);
-        if(zombie.health!==healthBefore-3||!zombie.stun)throw Error('Launched cell did not strike the zombie once');
+        if(zombie.health!==healthBefore-3||!zombie.stun)throw Error('Launched cell did not strike the hollow once');
         running=false;
       };
       window.checkFreightFooting=()=>{
@@ -162,7 +162,7 @@ try {
           return count;
         };
         scanner.blind();world.colliders.push(wall);
-        if(observe(390))throw Error('Scanner photographed Gordon through cover');
+        if(observe(390))throw Error('Scanner photographed Jack through cover');
         world.colliders.pop();
         if(observe(32))throw Error('Scanner skipped focusing');
         scanner.blind();
@@ -258,10 +258,10 @@ try {
         setWeapon('gravity');attackCooldown=0;
         const barrier={minX:-1,maxX:1,minY:0,maxY:3,minZ:21.35,maxZ:21.5,surface:'steel'};
         world.colliders.push(barrier);attack();
-        if(crab.stun)throw Error('Gravity gun deflected a parasite through cover');
+        if(crab.stun)throw Error('Loadstar deflected a parasite through cover');
         world.colliders.pop();attackCooldown=0;attack();
         updateEnemies(.10);
-        if(crab.windup||crab.stun<=0||crab.root.position.z>=20.49)throw Error('Gravity gun did not turn an airborne parasite back');
+        if(crab.windup||crab.stun<=0||crab.root.position.z>=20.49)throw Error('Loadstar did not turn an airborne parasite back');
         scene.updateMatrixWorld(true);
         const hp=crab.health;hasPistol=true;pistolAmmo=2;setWeapon('pistol');
         camera.lookAt(crab.root.position.x,crab.root.position.y+.38,crab.root.position.z);
@@ -312,7 +312,7 @@ try {
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
   if (!response || !response.ok()) throw new Error('Index did not load successfully');
   await page.waitForFunction(() => typeof window.__startGame === 'function', null, { timeout: 15000 });
-  await page.getByRole('heading', { name: 'Half-Life 2: Remake' }).waitFor();
+  await page.getByRole('heading', { name: 'Night Freight' }).waitFor();
   await page.waitForFunction(()=>document.querySelector('.title-landscape img').naturalWidth===1800);
   const boot = await page.evaluate(() => ({
     startType: typeof window.__startGame,
@@ -337,6 +337,7 @@ try {
   if (!game.hudActive || !game.startHidden || game.canvasCount !== 1) {
     throw new Error('Start-game transition did not activate the game HUD');
   }
+  if(await page.locator('#weaponName').textContent()!=='Loadstar')throw Error('Wrong starting instrument');
   await page.keyboard.press('KeyL');
   if(await page.evaluate(()=>window.currentLight())!==0)throw Error('Suit light did not switch off');
   await page.keyboard.press('KeyL');
@@ -345,7 +346,7 @@ try {
   await page.waitForFunction(() => /[0-9]+ m/.test(document.getElementById('pulseState').textContent));
   await page.keyboard.press('Escape');
   await page.locator('#journal summary').click();
-  await page.waitForFunction(() => document.getElementById('radioLog').textContent.includes('Gordon'));
+  await page.waitForFunction(() => document.getElementById('radioLog').textContent.includes('Jack'));
   await page.locator('#resumeButton').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.locator('#pauseScreen').waitFor({ state: 'hidden' });
@@ -389,9 +390,9 @@ try {
   await writeFile('artifacts/junction.jpg',Buffer.from(ending.jpg.split(',')[1],'base64'));
   await page.evaluate(()=>localStorage.setItem('helix.checkpoint.v1',JSON.stringify({stage:9,elapsed:110,ammo:18,journal:[],transmitted:false})));
   await page.reload({waitUntil:'networkidle'});
-  await page.getByRole('button',{name:'Continue · Tram platform'}).click();
+  await page.getByRole('button',{name:'Continue · Fen Line'}).click();
   await page.evaluate(()=>window.rideCanalTram(false));
-  console.log('Verified graphics mode switching, pillar collisions, open aisles, the ticket desk, gate, slide, drum latch, crossing bells, headcrab dodge and deflection, covered shots, crowbar impacts, lift repair, both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and eleven in-game camera positions.');
+  console.log('Verified graphics mode switching, pillar collisions, open aisles, the ticket desk, gate, slide, drum latch, crossing bells, headcrab dodge and deflection, covered shots, crowbar impacts, lift repair, both wagon endings from dispatch, the Authority gate, Loadstar, crew telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and eleven in-game camera positions.');
   // The headless GPU gets one game at a time, just as on a player's device.
   await browser.close();
   browser=await chromium.launch(launchOptions);
@@ -418,6 +419,29 @@ try {
   await tapControl(mobile.locator('#resumeButton'));
   await mobile.locator('#pauseScreen').waitFor({ state: 'hidden' });
   await mobile.close();
+
+  // Exercise the alternate campaign and the compatibility redirect, including
+  // a pre-rename save slot. Check the actual decoded reel against every cue.
+  const hour=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  hour.on('pageerror',error=>errors.push('HOUR: '+error.stack));
+  hour.on('response',response=>{if(response.status()>=400)badResponses.push(response.url())});
+  await hour.addInitScript(()=>localStorage.setItem('lambda.progress',JSON.stringify({stage:'yard',armed:false,wave:0,elapsed:92})));
+  await hour.goto('http://127.0.0.1:4173/aikakatkos/',{waitUntil:'commit'});
+  await hour.waitForURL('**/lost-hour/');
+  await hour.getByRole('heading',{name:'The Lost Hour'}).waitFor();
+  await hour.getByRole('button',{name:/Continue campaign/}).tap();
+  await hour.waitForFunction(()=>radio.buffer||radio.fallback);
+  const english=await hour.evaluate(()=>{
+    const clips=Object.keys(dialogue);
+    return document.documentElement.lang==='en' && document.getElementById('sectionName').textContent==='BELL YARD' &&
+      document.getElementById('mission').textContent.includes('Piper and Finch') &&
+      clips.length===15 && radio.buffer && clips.every(id=>{
+        const [start,length]=radioClips[id];
+        return start>=0 && length>0 && start+length<radio.buffer.duration;
+      });
+  });
+  if(!english)throw Error('The Lost Hour failed its dialogue or save compatibility check');
+  await hour.close();
   if (errors.length || badResponses.length) {
     throw new Error('Browser reported errors or failed resources');
   }

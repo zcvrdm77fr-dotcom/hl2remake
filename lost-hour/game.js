@@ -41,7 +41,7 @@ class CityGame {
   clear(x,y,r=.19){return !this.value(x-r,y-r)&&!this.value(x+r,y-r)&&!this.value(x-r,y+r)&&!this.value(x+r,y+r)}
   get spirit(){
     const pos=[{x:6.62,y:7.65},{x:11.7,y:7.15},{x:16.8,y:4.5}][this.done];
-    return {...pos,type:'soul',height:1.88,aspect:.427,z:.06+.055*Math.sin(this.elapsed*2.6),alpha:.92};
+    return {...pos,type:'arthur',height:1.88,aspect:.427,z:.06+.055*Math.sin(this.elapsed*2.6),alpha:.92};
   }
   get nearSpirit(){return this.distance(this.spirit)<3.8&&this.visible(this.spirit)&&Math.cos(Math.atan2(this.spirit.y-this.y,this.spirit.x-this.x)-this.angle)>.82}
   openYard(checkpoint={}){
@@ -55,16 +55,16 @@ class CityGame {
     this.yard=null;this.encounter=null;this.held=-1;this.beam=0;
     this.ui.radio.clear();
     this.relay=new RelayRun(this,reached,trial);
-    this.tell('Kulje numeroitujen releiden luo. Syöksy suljetun verhon läpi.');
+    this.tell('Reach the numbered relays. Dash through a closed curtain.');
     this.updateUI();this.ui.save();
   }
   openTerminal(checkpoint=0){
     this.relay=null;
     this.yard=null;this.ui.radio.clear();
     this.ui.radio.say(checkpoint===4?'decoy':checkpoint===2?'fracture':'boss');
-    this.encounter=new GManEncounter(this,checkpoint);this.dashTime=0;this.dashCooldown=0;
+    this.encounter=new WatchmakerEncounter(this,checkpoint);this.dashTime=0;this.dashCooldown=0;
     this.beam=0;this.ui.tone(95);this.updateUI();
-    this.tell('Sieppaa sininen pallo painovoima-aseella.');this.ui.save();
+    this.tell('Catch the blue orb with the Loadstar.');this.ui.save();
   }
   dash(){
     if(!this.running||this.dashCooldown>0||this.encounter?.result)return;
@@ -144,11 +144,11 @@ class CityGame {
       const glow=g.createLinearGradient(27,0,101,0);glow.addColorStop(0,'#b96230');glow.addColorStop(.32,'#ffad55');glow.addColorStop(.67,'#f39442');glow.addColorStop(1,'#a4542b');rect(glow,32,53,64,90);
       for(let i=61;i<143;i+=17){rect('#70482f',34,i,60,4);rect('#ffc176',36,i+4,56,2)}
       rect('#3a4242',28,43,72,10);rect('#9e9a83',31,43,65,3);rect('#474d47',28,144,72,16);rect('#a4a18d',30,143,67,4);
-      rect('#303b3b',50,78,28,25);g.fillStyle='#fac07c';g.font='bold 21px Arial';g.fillText('λ',57,98);
+      rect('#303b3b',50,78,28,25);g.fillStyle='#fac07c';g.font='bold 21px Arial';g.fillText('◇',57,98);
     } else if(type==='station'){
       rect('#263231',6,145,117,20);rect('#67706a',10,143,109,5);rect('#485457',21,85,88,58);rect('#2b383a',27,89,72,46);
       for(let x=35;x<95;x+=10)rect('#53625f',x,98,5,30);
-      rect('#2e3d40',26,32,77,58);rect('#72827e',24,30,81,5);rect('#1e585e',31,40,66,35);rect('#86ddd8',34,43,60,26);g.fillStyle='#255454';g.font='bold 19px monospace';g.fillText('RELE',40,63);
+      rect('#2e3d40',26,32,77,58);rect('#72827e',24,30,81,5);rect('#1e585e',31,40,66,35);rect('#86ddd8',34,43,60,26);g.fillStyle='#255454';g.font='bold 19px monospace';g.fillText('RELAY',40,63);
       rect('#3d4746',35,15,4,16);rect('#a7ece1',34,9,6,7);
     } else {
       rect('#252c2c',10,6,108,159);rect('#6c736c',15,9,98,155);rect('#333e3e',22,16,83,144);rect('#4b5553',26,19,34,139);rect('#48514e',65,19,35,139);
@@ -180,37 +180,37 @@ class CityGame {
     if(this.done===2&&this.distance(this.exit)<1.8){this.openYard();return}
     if(this.held>=0){
       const c=this.cells[this.held];
-      if(this.distance(this.station)<2.4&&this.visible(this.station)){c.inPlace=true;c.x=this.station.x;c.y=this.station.y;this.held=-1;this.done++;this.ui.radio.say(this.done===1?'firstCell':'secondCell');this.ui.tone(330);this.tell(this.done===2?'Portti avattu. Seuraa vihreää merkkiä.':'Releessä on virtaa. Etsi toinen kenno.')}
-      else{let dx=Math.cos(this.angle),dy=Math.sin(this.angle),range=.3;while(range<3.6&&this.clear(this.x+dx*(range+.15),this.y+dy*(range+.15),.22))range+=.15;c.x=this.x+dx*(range-.15);c.y=this.y+dy*(range-.15);this.held=-1;this.ui.tone(120);this.tell('Kenno vapautettu.')}
-    } else {let i=this.nearbyCell();if(i<0){if(this.nearSpirit){if(!this.ui.radio.current)this.ui.radio.say(['station','firstCell','secondCell'][this.done]);return}this.tell(this.done===2?'Kulje vihreälle uloskäynnille.':'Tähtää läheiseen oranssiin kennoon.');return}this.held=i;this.ui.tone(205);this.tell('Kenno kiinni. Vie se siniselle releelle.')}
+      if(this.distance(this.station)<2.4&&this.visible(this.station)){c.inPlace=true;c.x=this.station.x;c.y=this.station.y;this.held=-1;this.done++;this.ui.radio.say(this.done===1?'firstCell':'secondCell');this.ui.tone(330);this.tell(this.done===2?'Gate open. Follow the green signal.':'Relay online. Find the second cell.')}
+      else{let dx=Math.cos(this.angle),dy=Math.sin(this.angle),range=.3;while(range<3.6&&this.clear(this.x+dx*(range+.15),this.y+dy*(range+.15),.22))range+=.15;c.x=this.x+dx*(range-.15);c.y=this.y+dy*(range-.15);this.held=-1;this.ui.tone(120);this.tell('Cell released.')}
+    } else {let i=this.nearbyCell();if(i<0){if(this.nearSpirit){if(!this.ui.radio.current)this.ui.radio.say(['station','firstCell','secondCell'][this.done]);return}this.tell(this.done===2?'Head for the green exit.':'Look at an orange cell nearby.');return}this.held=i;this.ui.tone(205);this.tell('Cell secured. Take it to the blue relay.')}
     this.beam=1;this.updateUI();this.ui.save();
   }
   updateUI(){
     const e=this.encounter;
-    this.ui.section.textContent=e?'TERMINAALI 00':this.relay?'KAIKUKUILU':this.yard?'RATAPIHA 09':'ASEMA-AUKIO';
+    this.ui.section.textContent=e?'PLATFORM ZERO':this.relay?'ECHO SHAFT':this.yard?'BELL YARD':'STATION SQUARE';
     this.ui.arena.classList.toggle('yard',!!this.yard);
     this.ui.arena.classList.toggle('relay',!!this.relay);
-    this.ui.kind.textContent=this.relay?(this.relay.trial?'AIKAKOE':'SIGNAALIKETJU'):this.yard?.armed?'PULSSIKIVÄÄRI':'PAINOVOIMA-ASE';
-    this.ui.act.textContent=this.yard?.armed&&!this.yard.clear?'◎':'λ';
-    this.ui.act.setAttribute('aria-label',this.yard?.armed&&!this.yard.clear?'Ammu pulssikiväärillä':'Käytä tai keskustele');
+    this.ui.kind.textContent=this.relay?(this.relay.trial?'TIME TRIAL':'SIGNAL CHAIN'):this.yard?.armed?'SWITCHBACK':'LOADSTAR';
+    this.ui.act.textContent=this.yard?.armed&&!this.yard.clear?'◎':'◇';
+    this.ui.act.setAttribute('aria-label',this.yard?.armed&&!this.yard.clear?'Fire Switchback':'Interact or talk');
     this.ui.bossHud.hidden=!e;this.ui.vitals.hidden=!e&&!this.yard?.armed;this.ui.arena.classList.toggle('terminal',!!e);
     if(e){
-      this.ui.mission.textContent='Sieppaa sininen pallo ja palauta se G-Maniin.';
-      this.ui.weapon.textContent=e.holding?'PALLO LADATTU':'SIEPPAAJA';
+      this.ui.mission.textContent='Return the blue orb to the Watchmaker.';
+      this.ui.weapon.textContent=e.holding?'ORB HELD':'CATCHER';
       this.ui.health.textContent=e.health+' %';this.ui.healthBar.value=e.health;
       this.ui.bossBar.value=6-e.hits;
-      this.ui.bossStage.textContent='VAIHE '+(e.phase+1)+'/3 · '+phaseTitles[e.phase].toLocaleUpperCase('fi');
+      this.ui.bossStage.textContent='PHASE '+(e.phase+1)+'/3 · '+phaseTitles[e.phase].toUpperCase();
     }else if(this.relay){
-      this.ui.mission.textContent='Kulje releelle 0'+(this.relay.reached+1)+' · '+this.relay.reached+'/3 tahdistettu';
-      this.ui.weapon.textContent=this.relay.trial?runTime(this.relay.clock):'RELE 0'+(this.relay.reached+1);
+      this.ui.mission.textContent='Reach relay 0'+(this.relay.reached+1)+' · '+this.relay.reached+'/3 linked';
+      this.ui.weapon.textContent=this.relay.trial?runTime(this.relay.clock):'RELAY 0'+(this.relay.reached+1);
     }else if(this.yard){
       const y=this.yard;
       this.ui.mission.textContent=y.objective;
-      this.ui.weapon.textContent=y.armed?(y.reloadTime>0?'LATAUTUU':String(y.ammo).padStart(2,'0')+' / 12'):'VALMIS';
+      this.ui.weapon.textContent=y.armed?(y.reloadTime>0?'CHARGING':String(y.ammo).padStart(2,'0')+' / 12'):'READY';
       this.ui.health.textContent=y.health+' %';this.ui.healthBar.value=y.health;
     }else{
-      this.ui.mission.textContent=this.done===2?'Avaa portti ratapihalle.':'Vie energiakennot siniselle releelle · '+this.done+'/2';
-      this.ui.weapon.textContent=this.held<0?'VALMIS':'KENNO KIINNI';
+      this.ui.mission.textContent=this.done===2?'Open the gate to Bell Yard.':'Bring cells to the blue relay · '+this.done+'/2';
+      this.ui.weapon.textContent=this.held<0?'READY':'CELL HELD';
     }
   }
   frame(time){
@@ -249,7 +249,7 @@ class CityGame {
     this.footstep-=dt;
     if(Math.hypot(f,s)>.3&&this.footstep<=0){this.ui.footstep?.();this.footstep=speed/dt>3?.29:.45}
     this.render(time);
-    const dashLabel=this.dashCooldown>0?this.dashCooldown.toFixed(1)+' s':'VALMIS';
+    const dashLabel=this.dashCooldown>0?this.dashCooldown.toFixed(1)+' s':'READY';
     if(this.ui.dash.textContent!==dashLabel)this.ui.dash.textContent=dashLabel;
     this.ui.aim.classList.toggle('locked',this.encounter?!!(this.encounter.catchable()||this.encounter.holding&&this.encounter.alignment(this.encounter.target)>.971):this.yard?!!this.yard.target():!this.relay&&this.nearbyCell()>=0);
     this.ui.aim.classList.toggle('hit',!!this.yard?.hit);
@@ -258,8 +258,8 @@ class CityGame {
     this.ui.warning.hidden=!trap;
     this.ui.phaseSplash.hidden=!this.encounter||this.encounter.phaseIntro<=0;
     if(!this.ui.phaseSplash.hidden){const title=phaseTitles[this.encounter.phase];if(this.ui.phaseSplash.textContent!==title)this.ui.phaseSplash.textContent=title}
-    let keyName=this.coarse.matches?'λ':'E';
-    const hint=this.relay?this.relay.hint:this.encounter?this.encounter.hint():this.yard?this.yard.hint:this.done===2&&this.distance(this.exit)<1.8?'Siirry ratapihalle':this.held>=0&&this.distance(this.station)<2.4?'Kytke kenno':this.held<0&&this.nearbyCell()>=0?'Tartu kennoon' :this.held<0&&this.nearSpirit?'Kuuntele kaikua':'';
+    let keyName=this.coarse.matches?'◇':'E';
+    const hint=this.relay?this.relay.hint:this.encounter?this.encounter.hint():this.yard?this.yard.hint:this.done===2&&this.distance(this.exit)<1.8?'Enter Bell Yard':this.held>=0&&this.distance(this.station)<2.4?'Connect cell':this.held<0&&this.nearbyCell()>=0?'Take cell' :this.held<0&&this.nearSpirit?'Listen to the echo':'';
     const prompt=this.relay?hint:hint?'[ '+keyName+' ]  '+hint:'';
     if(this.ui.interact.textContent!==prompt)this.ui.interact.textContent=prompt;
     this.frameId=requestAnimationFrame(t=>this.frame(t));
@@ -333,7 +333,7 @@ class CityGame {
     }
     if(!this.layer||this.layer.width!==W||this.layer.height!==H){this.layer=this.makeCanvas(W,H);this.layerCtx=this.layer.getContext('2d')}
     this.layerCtx.putImageData(this.buf,0,0);g.drawImage(this.layer,0,0);
-    const objs=fight?fight.sprites():this.relay?this.relay.sprites():this.yard?this.yard.sprites():[this.spirit,...stationProps,...(this.done===0?[{x:13.6,y:5.48,type:'gman',height:1.87,aspect:.46}]:[]),this.station,{...this.exit,type:this.done===2?'exitOpen':'exit'},...this.cells.filter((c,i)=>!c.inPlace&&i!==this.held)];
+    const objs=fight?fight.sprites():this.relay?this.relay.sprites():this.yard?this.yard.sprites():[this.spirit,...stationProps,...(this.done===0?[{x:13.6,y:5.48,type:'watchmaker',height:1.87,aspect:.46}]:[]),this.station,{...this.exit,type:this.done===2?'exitOpen':'exit'},...this.cells.filter((c,i)=>!c.inPlace&&i!==this.held)];
     if(fight)this.drawTraps(g,fight,W,mid,focal,co,si,eye);
     objs.sort((a,b)=>this.distance(b)-this.distance(a));
     for(const o of objs){
@@ -384,7 +384,7 @@ class CityGame {
     const obj=e?e.target:this.relay?this.relay.guide:this.yard?(this.yard.clear?yardGate:this.yard.contact||(!this.yard.armed?rebels[1]:yardGate)):this.held>=0?this.station:this.done===2?this.exit:this.cells.filter(c=>!c.inPlace).sort((a,b)=>this.distance(a)-this.distance(b))[0];
     if(!obj)return;
     const angle=Math.atan2(obj.y-this.y,obj.x-this.x)-this.angle,relative=Math.atan2(Math.sin(angle),Math.cos(angle));
-    const name=e?'G-MAN':this.relay?(obj===this.relay.target?'RELE 0'+(this.relay.reached+1):'VERHO'):this.yard?(this.yard.clear?'PORTTI':this.yard.armed?'PARTIO':'VASTARINTA'):this.held>=0?'RELE':this.done===2?'PORTTI':'KENNO';
+    const name=e?'WATCHMAKER':this.relay?(obj===this.relay.target?'RELAY 0'+(this.relay.reached+1):'CURTAIN'):this.yard?(this.yard.clear?'GATE':this.yard.armed?'WAVE':'NIGHT CREW'):this.held>=0?'RELAY':this.done===2?'GATE':'CELL';
     const label=(relative<-.65?'◀  ':'')+name+'  '+Math.round(this.distance(obj)*2.3)+' m'+(relative>.65?'  ▶':'');
     if(this.ui.bearing.textContent!==label)this.ui.bearing.textContent=label;
   }

@@ -2,28 +2,28 @@ import { reflectedHalls } from './graphics/FloorReflection.js';
 import { weatherWalls } from './graphics/Patina.js';
 import { depotLight } from './graphics/DepotLight.js?v=patina-1';
 import { Crossing } from './Crossing.js';
-import { crossingWorks } from './graphics/CrossingWorks.js?v=patina-1';
-import { dispatchScreens } from './graphics/DispatchScreens.js';
-import { detailStation } from './graphics/StationDetails.js?v=patina-1';
+import { crossingWorks } from './graphics/CrossingWorks.js?v=freight-2';
+import { dispatchScreens } from './graphics/DispatchScreens.js?v=freight-2';
+import { detailStation } from './graphics/StationDetails.js?v=freight-2';
 import { atmosphere } from './graphics/Atmosphere.js?v=patina-1';
 import { weaponContact, contactChips } from './WeaponContact.js';
 import { suitLight } from './graphics/SuitLamp.js';
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=patina-1';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=freight-2';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
-import { buildRailYard } from './graphics/RailYard.js?v=patina-1';
-import { buildNightLine } from './NightLine.js?v=patina-1';
-import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=crossing-1';
+import { buildRailYard } from './graphics/RailYard.js?v=freight-2';
+import { buildNightLine } from './NightLine.js?v=freight-2';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=freight-2';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js?v=patina-1';
+import { dressAnnex } from './annex-art.js?v=freight-2';
 import { buildPulse } from './resonance.js?v=crossing-1';
 import { bindTouchControls } from './touch.js?v=crossing-1';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=crossing-1';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=patina-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=patina-1';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=freight-2';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=freight-2';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=crossing-1';
-import { STORY, OBJECTIVES } from './story.js?v=crossing-1';
+import { STORY, OBJECTIVES } from './story.js?v=freight-2';
 import { RetroAudio } from './audio/RetroAudio.js?v=crossing-1';
 
 const audio = new RetroAudio();
@@ -156,7 +156,7 @@ let muted = false;
 let transmitted=false, coilMessageDelay=0, heardLobbyRing=false;
 const journal=new Set();
 const saveKey='helix.checkpoint.v1';
-const checkpointNames={4:'Lift bay',5:'Freight lift',7:'Freight locker',9:'Tram platform'};
+const checkpointNames={4:'Bell Works',5:'West Shaft',7:'Bell Yard',9:'Fen Line'};
 function readCheckpoint(){
   try{
     const c=JSON.parse(localStorage.getItem(saveKey));
@@ -246,14 +246,14 @@ function setObjective() {
   objectiveClock=9;ui.detail.hidden=false;
   const item = OBJECTIVES[Math.max(0, Math.min(OBJECTIVES.length - 1, stage))];
   if(stage===2 && world.checkpointField.active){
-    ui.objective.textContent='Checkpoint field';
-    ui.detail.textContent='Pull the orange plug with the gravity gun.';
+    ui.objective.textContent='North Gate';
+    ui.detail.textContent='Pull the orange plug with the Loadstar.';
   }else{
     ui.objective.textContent=item[0];
-    ui.detail.textContent=stage===9 && transmitted?'Barney has the records. Board at dispatch.':item[1];
+    ui.detail.textContent=stage===9 && transmitted?'Frank has the records. Board at dispatch.':item[1];
   }
   $('pauseObjective').textContent=ui.objective.textContent+' — '+ui.detail.textContent;
-  $('chapterLabel').textContent=stage===10?'Canal Junction':stage>=5?'02  /  Goods yard':'01  /  Central station';
+  $('chapterLabel').textContent=stage===10?'Lock Nine':stage>=5?'02  /  Bell Yard':'01  /  Greywick Central';
 }
 function toast(message, seconds = 2.4) {
   ui.toast.textContent = message; ui.toast.classList.add('visible'); toastClock = seconds;
@@ -311,7 +311,7 @@ function updatePrompt() {
   if(target.node.userData.kind==='power') label=world.powerOn?'Power on':hasCoil?'Fit coil':'Coil missing';
   if(target.node.userData.kind==='lift') label=world.powerOn?'Call lift':'Lift power off';
   if(target.node.userData.kind==='fuse') label=hasFuse?'Fuse collected':'Take fuse';
-  if(target.node.userData.kind==='pistol') label=hasPistol?'Pistol collected':'Take pistol';
+  if(target.node.userData.kind==='pistol') label=hasPistol?'Rook collected':'Take Rook';
   if(target.node.userData.kind==='ammo') label='Take magazine';
   if(target.node.userData.kind==='pump') label=world.lower.pumpOn?'Pump running':hasFuse?'Start pump':'Fuse missing';
   if(target.node.userData.kind==='valve') label=world.lower.valveClosed?'Valve shut':world.lower.pumpOn?'Shut valve':'Pump off';
@@ -321,7 +321,7 @@ function updatePrompt() {
   if(target.node.userData.kind==='shaftRecording') label=journal.has('shaftLog')?'Read order':'Copy order';
   if(target.node.userData.kind==='uplink'){
     const tapes=Number(journal.has('shaftLog'))+Number(journal.has('freightLog'));
-    label=transmitted?'Records sent':stage<9?'Power off':tapes<2?'Records: '+tapes+'/2':'Send to Barney';
+    label=transmitted?'Records sent':stage<9?'Power off':tapes<2?'Records: '+tapes+'/2':'Send to Frank';
   }
   ui.promptLabel.textContent=label; ui.prompt.classList.add('visible');
 }
@@ -336,7 +336,7 @@ function spawnEnemy(factory,x,z) {
 
 function setWeapon(type) {
   if(tramRide)return;
-  if(type==='pistol' && !hasPistol){toast('No pistol.');return}
+  if(type==='pistol' && !hasPistol){toast('Rook unavailable.');return}
   if(type!=='gravity')carry.release();
   activeWeapon=type;
   manipulator.root.visible=type==='gravity';
@@ -344,7 +344,7 @@ function setWeapon(type) {
   pistol.root.visible=type==='pistol';
   $('touchAttack').textContent=type==='gravity'?(carry.held?'Launch':'Pull'):type==='pistol'?'Fire':'Strike';
   $('touchSwitch').hidden=false;
-  ui.weaponName.textContent=type==='gravity'?'Gravity gun':type==='pistol'?'9 mm pistol':'Crowbar';
+  ui.weaponName.textContent=type==='gravity'?'Loadstar':type==='pistol'?'Rook':'Breakiron';
   ui.ammoReadout.classList.toggle('hidden',type!=='pistol');
   updateAmmo();
 }
@@ -399,7 +399,7 @@ function interact() {
   }
   if(kind==='coil') {
     if(stage<2){toast('The door is still locked.');return}
-    if(world.checkpointField.active){toast('Disconnect the Combine field first.');return}
+    if(world.checkpointField.active){toast('Disconnect the Authority gate first.');return}
     if(hasCoil){toast('The coolant coil is already secured.');return}
     hasCoil=true;world.coil.visible=false;stage=3;setObjective();audio.play('pickup');
     world.redAlarm.visible=true;world.sideAlarm.visible=true;
@@ -427,12 +427,12 @@ function interact() {
     toast('Game saved');say(STORY.fuseFound,7.8);saveCheckpoint();return;
   }
   if(kind==='pistol') {
-    if(hasPistol){toast('The pistol is already secured.');return}
+    if(hasPistol){toast('The Rook is already secured.');return}
     hasPistol=true;world.lower.pistolPickup.visible=false;pistolAmmo=Math.max(pistolAmmo,18);audio.play('pickup');
     setWeapon('pistol');say(STORY.pistolFound,6.5);return;
   }
   if(kind==='ammo') {
-    if(!hasPistol){toast('Find the pistol first.');return}
+    if(!hasPistol){toast('Find the Rook first.');return}
     node.visible=false;pistolAmmo=Math.min(60,pistolAmmo+12);updateAmmo();audio.play('pickup');
     toast('+12 rounds');return;
   }
@@ -460,7 +460,7 @@ function interact() {
     toast('Game saved');say(STORY.valveClosed,8.0);saveCheckpoint();return;
   }
   if(kind==='uplink'){
-    if(transmitted){toast('Barney has both records. Board at dispatch.');return}
+    if(transmitted){toast('Frank has both records. Board at dispatch.');return}
     if(stage!==9){toast('The platform needs power.');return}
     if(!journal.has('shaftLog')||!journal.has('freightLog')){
       toast(!journal.has('shaftLog')?'Transfer order missing. Check by the lift.':'Wagon list missing. Check the west desk.',4);return;
@@ -482,7 +482,7 @@ function interact() {
     $('touchUse').hidden=!crossing.latched;
     if(crossing.latched){
       ui.detail.textContent='Ring once at each white signal.';
-      $('pauseObjective').textContent='Kallio crossing — '+ui.detail.textContent;
+      $('pauseObjective').textContent='Redbank crossing — '+ui.detail.textContent;
     }
     say(crossing.latched?STORY.bellRun:transmitted?STORY.boarding:STORY.tramStarted,4);
     tramEndingClock=12;outroSpoken=false;
@@ -681,12 +681,12 @@ function finishGame(won) {
   ui.hud.classList.remove('active'); ui.weaponLabel.classList.remove('active');
   ui.end.classList.remove('hidden');
   ui.subtitles.classList.remove('visible');ui.prompt.classList.remove('visible');
-  $('endTitle').textContent=won?(transmitted?'Canal Junction':'Route Kanal'):'Signal lost';
+  $('endTitle').textContent=won?(transmitted?'Lock Nine':'The Empty Line'):'Signal lost';
   $('endDescription').textContent=won
-    ? (transmitted?'The freight train leaves wagon six behind. Barney counts twenty-three people off the ladder.':'The tram clears the points. On the other track, wagon six keeps going.')
+    ? (transmitted?'The freight train leaves wagon six behind. Frank counts twenty-three people off the ladder.':'The tram clears the points. On the other track, wagon six keeps going.')
     : (checkpoint?'Checkpoint available at '+checkpointNames[checkpoint.stage]+'.':'Restart at the station.');
-  if(won && crossing.rescued)$('endDescription').textContent+=' Olli rolls in alongside you. Two bells answer from the yellow cab.';
-  else if(won && crossing.latched)$('endDescription').textContent+=' Olli leaves his trolley and climbs out on foot.';
+  if(won && crossing.rescued)$('endDescription').textContent+=' Ned rolls in alongside you. Two bells answer from the yellow cab.';
+  else if(won && crossing.latched)$('endDescription').textContent+=' Ned leaves his trolley and climbs out on foot.';
   else if(won && (journal.has('nightShift')||journal.has('recognized')))$('endDescription').textContent+=' The night trolley is still in the flood cut.';
   if(won)clearCheckpoint();
   $('retryButton').textContent=won?'Play again':'Back to menu';
@@ -767,7 +767,7 @@ function updateCrossing(dt){
       say(journal.has('nightCall')?STORY.recognized:STORY.nightShift,7.2);
       saveJournalProgress();
     }
-    line=crossing.pressure>0?'Kallio scale · '+Math.floor(100*crossing.pressure)+'%':'Optional · Drop a striped drum on the lit scale.';
+    line=crossing.pressure>0?'Redbank scale · '+Math.floor(100*crossing.pressure)+'%':'Optional · Drop a striped drum on the lit scale.';
   }
   if(!crossing.latched && stage>=6 && !tramRide && crossing.weigh(world.physicsProps,dt)){
     world.lower.bypass=true;
@@ -775,7 +775,7 @@ function updateCrossing(dt){
     saveJournalProgress();
     toast('Points locked · Steam diverted',3);
   }
-  if(crossing.latched && (inYard||stage===9))line='Kallio crossing · Bell circuit ready';
+  if(crossing.latched && (inYard||stage===9))line='Redbank crossing · Bell circuit ready';
   if(tramRide){
     crossing.distance=-273-world.lower.tram.position.z;
     if(crossing.rescued && replyBells<2 && crossing.distance>=39+replyBells*2.15){

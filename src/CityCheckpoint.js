@@ -1,7 +1,7 @@
 import { rubbedMetal } from './graphics/Patina.js';
 import { looseProp, freightCrate } from './graphics/FreightProps.js?v=crossing-1';
 import * as THREE from 'three';
-import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=art-2';
+import { loadstarModel } from './graphics/Loadstar.js';
 
 const steel=new THREE.MeshStandardMaterial({color:0x6a6e6c,roughness:.55,metalness:.68});
 const dark=new THREE.MeshStandardMaterial({color:0x292d2c,roughness:.72,metalness:.27});
@@ -21,94 +21,16 @@ function tube(parent,points,r,m){
 }
 
 export function gravityViewmodel(camera,materials){
-  const shell=steel.clone();shell.map=materials.steel.map;shell.color.setHex(0x9a9e99);shell.roughnessMap=materials.steel.roughnessMap;
-  shell.normalMap=materials.steel.normalMap;shell.normalScale.set(.27,.27);
-  const woundCopper=copper.clone();woundCopper.roughnessMap=materials.steel.roughnessMap;
-  const core=orange.clone();core.emissiveIntensity=.9;
-  const tips=orange.clone();tips.emissiveIntensity=.7;
-  const root=new THREE.Group();root.name='Zero Point Energy Field Manipulator';camera.add(root);
-  root.position.set(.355,-.444,-.77);root.rotation.set(-.31,.24,-.14);
-  const chamber=(z,r,length,mat)=>{
-    const part=mesh(root,new THREE.CylinderGeometry(r,r,length,24),mat,0,0,z);
-    part.rotation.x=Math.PI/2;return part;
-  };
-  chamber(.13,.129,.26,dark);chamber(-.04,.134,.18,woundCopper);chamber(-.18,.107,.18,core);
-  for(const z of [-.30,-.25,-.20,-.15,-.10,.02,.22])chamber(z,.143,.018,shell);
-  const winding=[];
-  for(let i=0;i<=120;i++){
-    const t=i/120,a=t*Math.PI*14;
-    winding.push(new THREE.Vector3(.137*Math.cos(a),.137*Math.sin(a),.012-.107*t));
-  }
-  mesh(root,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(winding),144,.004,5,false),woundCopper,0,0,0);
-  block(root,0,-.12,.13,.14,.12,.19,dark).rotation.x=.20;
-  const glove=new THREE.MeshStandardMaterial({map:makeGoldSrcTexture('leather',1,1,4),color:0xab9987,roughness:.88});
-  const housing=new THREE.MeshStandardMaterial({map:materials.steel.map,normalMap:materials.steel.normalMap,
-    normalScale:new THREE.Vector2(.29,.29),color:0xafa290,roughnessMap:materials.steel.roughnessMap,roughness:.72,metalness:.32});
-  for(const m of [steel,dark,copper,shell,woundCopper,housing])rubbedMetal(m);
-  // The welded side handle sits between the user's supporting hand and the hot coil.
-  tube(root,[[-.085,-.055,-.13],[-.18,-.055,-.13],[-.18,-.005,.055],[-.095,.035,.075]],.021,steel);
-  const palm=mesh(root,new THREE.SphereGeometry(1,16,12),glove,-.178,-.057,-.014);
-  palm.scale.set(.061,.060,.105);
-  for(let i=0;i<4;i++){
-    const finger=mesh(root,new THREE.CapsuleGeometry(.017,.036,4,8),glove,-.184,-.011,.038-i*.029);
-    finger.rotation.z=-1.05;
-  }
-  tube(root,[[-.15,-.075,.03],[-.17,-.135,.12],[-.18,-.19,.25]],.061,glove);
-  tube(root,[[-.18,-.20,.24],[-.19,-.25,.33],[-.22,-.32,.42]],.077,housing);
-  const shroud=mesh(root,new THREE.CylinderGeometry(.123,.14,.18,12,1,false,.07,Math.PI*1.52),housing,0,.001,.115);
-  shroud.rotation.x=Math.PI/2;shroud.rotation.z=-.27;
-  block(root,0,.10,.018,.12,.065,.13,dark);
-  tube(root,[[.07,.08,.23],[.10,.18,.18],[.075,.19,.015],[.04,.105,-.015]],.015,steel);
-  // The rear plate faces the operator. Its single instrument measures the load on the coil.
-  chamber(.253,.132,.022,shell);
-  mesh(root,new THREE.TorusGeometry(.117,.006,8,36),dark,0,0,.266);
-  const dialCase=mesh(root,new THREE.CylinderGeometry(.069,.075,.015,32),woundCopper,-.018,.027,.275);
-  dialCase.rotation.x=Math.PI/2;
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-  const g=canvas.getContext('2d');g.translate(128,128);
-  const paper=g.createRadialGradient(0,0,20,0,0,130);
-  paper.addColorStop(0,'#e1d7ad');paper.addColorStop(.83,'#d7cba3');paper.addColorStop(1,'#96896a');
-  g.fillStyle=paper;g.fillRect(-128,-128,256,256);
-  const gaugeAngle=value=>2.79-value*2.39;
-  g.strokeStyle='#9b4a30';g.lineWidth=7;g.beginPath();g.arc(0,0,94,-gaugeAngle(.78),-gaugeAngle(1));g.stroke();
-  g.lineWidth=2;g.fillStyle=g.strokeStyle='#37362b';g.textAlign='center';g.textBaseline='middle';
-  for(let i=0;i<=24;i++){
-    const a=gaugeAngle(i/24),dx=Math.cos(a),dy=-Math.sin(a),major=i%4===0;
-    g.beginPath();g.moveTo(100*dx,100*dy);g.lineTo((major?79:90)*dx,(major?79:90)*dy);g.stroke();
-    if(major){g.font='17px monospace';g.fillText(String(i/4),dx*66,dy*66)}
-  }
-  g.font='bold 15px sans-serif';g.fillText('FIELD LOAD',0,40);
-  const dialMap=new THREE.CanvasTexture(canvas);dialMap.colorSpace=THREE.SRGBColorSpace;
-  const dial=mesh(root,new THREE.CircleGeometry(.060,36),new THREE.MeshStandardMaterial({
-    map:dialMap,roughness:.54,emissive:0x362b18,emissiveIntensity:.23
-  }),-.018,.027,.284);
-  const needle=block(dial,0,0,.0018,.053,.0037,.001,dark);
-  needle.geometry.translate(.017,0,0);needle.rotation.z=2.8;
-  mesh(dial,new THREE.CircleGeometry(.006,14),woundCopper,0,0,.0027);
-  for(const a of [.39,2.38,4.24,5.08]){
-    const x=.104*Math.cos(a),y=.104*Math.sin(a);
-    const bolt=mesh(root,new THREE.CylinderGeometry(.010,.012,.007,6),shell,x,y,.270);
-    bolt.rotation.x=Math.PI/2;
-    const slot=block(root,x,y,.274,.012,.002,.001,dark);slot.rotation.z=a*.7;
-  }
-  for(const x of [-.04,-.020,0,.02,.04])block(root,x,-.074,.271,.010,.030,.003,dark);
-  const prongs=new THREE.Group(),emitters=[];root.add(prongs);
-  for(let i=0;i<3;i++){
-    const fork=new THREE.Group();fork.rotation.z=i*Math.PI*2/3+.28;prongs.add(fork);
-    tube(fork,[[.09,0,-.03],[.18,0,-.17],[.25,0,-.32],[.255,0,-.49],[.177,0,-.64]],.024,steel);
-    const jaw=block(fork,.219,0,-.568,.049,.043,.165,dark);jaw.rotation.y=.47;
-    const hinge=mesh(fork,new THREE.CylinderGeometry(.040,.040,.050,12),copper,.25,0,-.46);
-    hinge.rotation.x=Math.PI/2;
-    tube(fork,[[.11,.025,-.03],[.144,.035,-.15],[.19,.025,-.29]],.011,copper);
-    emitters.push(mesh(fork,new THREE.SphereGeometry(.029,12,8),tips,.178,0,-.64));
-  }
-  tube(root,[[-.10,.05,.22],[-.16,.11,.08],[-.13,.14,-.13],[-.09,.09,-.24]],.012,copper);
-  root.traverse(part=>{if(part.isMesh)part.layers.enable(1)});
+  for(const m of [steel,dark,copper])rubbedMetal(m);
+  const root=new THREE.Group();root.name='Loadstar';camera.add(root);
+  root.position.set(.352,-.395,-.787);root.rotation.set(-.26,.31,-.105);
+  const instrument=loadstarModel(root,materials);
+  const emitters=instrument.tips;
   const segments=9,wire=new THREE.BufferGeometry();
   const coords=new THREE.Float32BufferAttribute(new Float32Array(emitters.length*segments*6),3);
   coords.setUsage(THREE.DynamicDrawUsage);wire.setAttribute('position',coords);
   const arcs=new THREE.LineSegments(wire,new THREE.LineBasicMaterial({
-    color:0xffae65,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending
+    color:0x8ffff0,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending
   }));
   arcs.frustumCulled=false;arcs.visible=false;root.add(arcs);
   const tip=new THREE.Vector3(),end=new THREE.Vector3(),sample=new THREE.Vector3();
@@ -122,13 +44,9 @@ export function gravityViewmodel(camera,materials){
     kick=Math.max(0,kick-dt*4);
     // Lower the instrument while walking. Bring the dial up into view under load.
     lift=THREE.MathUtils.damp(lift,held||kick>0?1:0,held||kick>0?14:4,dt);
-    root.position.set(.355-sway*.009,-.444+.192*lift+bob*.33-load*.008,-.77+kick*.08+.055*lift);
-    root.rotation.set(-.31+.35*lift,.24,-.14+.09*lift-sway*.027);
-    needle.rotation.z=2.8-2.36*load-.22*kick;
-    core.emissiveIntensity=.75+load*.85+kick*.65;
-    tips.emissiveIntensity=.6+load*1.6;
-    prongs.scale.setScalar(1+load*.12+kick*.055);
-    prongs.rotation.z=.017*Math.sin(t*(held?9:2));
+    root.position.set(.352-sway*.009,-.395+.144*lift+bob*.33-load*.008,-.787+kick*.05+.033*lift);
+    root.rotation.set(-.26+.26*lift,.31,-.105+.074*lift-sway*.027);
+    instrument.animate(t,load,kick);
     arcs.visible=!!held;if(!held)return;
     held.root.getWorldPosition(end);end.y+=held.height*.52;root.worldToLocal(end);
     let at=0;
@@ -149,7 +67,7 @@ export function gravityViewmodel(camera,materials){
 
 function patrolScanner(world){
   const hall=world.worldGroup;
-  const rig=new THREE.Group();rig.name='City Scanner';rig.rotation.order='YXZ';hall.add(rig);
+  const rig=new THREE.Group();rig.name='Watchlight';rig.rotation.order='YXZ';hall.add(rig);
   const carapace=mesh(rig,new THREE.SphereGeometry(1,16,12),steel,0,0,0);carapace.scale.set(.36,.22,.33);
   block(rig,0,-.045,.22,.41,.19,.28,dark);
   const optic=mesh(rig,new THREE.CylinderGeometry(.114,.129,.15,18),copper,0,.03,.35);
@@ -210,12 +128,15 @@ function hangTransitBanners(hall){
   g.fillStyle='#283e50';g.fillRect(0,0,256,512);
   g.fillStyle='#1a2c3b';g.fillRect(17,0,16,512);g.fillRect(223,0,16,512);
   g.fillStyle='#c1beac';g.fillRect(46,45,165,3);
-  // A cutout in the angular security insignia leaves the fabric visible at its centre.
-  g.beginPath();g.moveTo(60,102);g.lineTo(129,68);g.lineTo(198,107);g.lineTo(168,144);
-  g.lineTo(140,126);g.lineTo(155,113);g.lineTo(126,100);g.lineTo(91,119);
-  g.lineTo(91,164);g.lineTo(159,201);g.lineTo(128,223);g.lineTo(60,182);g.closePath();g.fill();
-  g.textAlign='center';g.font='bold 112px sans-serif';g.fillText('17',128,356);
-  g.font='bold 17px sans-serif';g.fillText('CIVIL PROTECTION',128,396);
+  // The Greywick rail mark is also stamped on the dispatcher's banner.
+  g.strokeStyle='#c1beac';g.lineWidth=16;
+  g.beginPath();g.moveTo(61,221);g.lineTo(107,73);g.moveTo(195,221);g.lineTo(149,73);
+  for(const y of [145,188]){g.moveTo(92-(y-145)*.32,y);g.lineTo(164+(y-145)*.32,y)}
+  g.stroke();
+  g.fillStyle='#ca8e50';g.beginPath();g.arc(128,97,19,0,Math.PI*2);g.fill();
+  g.fillStyle='#c1beac';
+  g.textAlign='center';g.font='bold 112px sans-serif';g.fillText('GR',128,356);
+  g.font='bold 17px sans-serif';g.fillText('RAIL AUTHORITY',128,396);
   g.fillStyle='#c4894d';g.fillRect(46,415,165,5);
   for(let y=0;y<512;y+=3){g.fillStyle='rgba(0,0,0,.1)';g.fillRect(0,y,256,1)}
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
@@ -265,7 +186,7 @@ export function installCheckpoint(world){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
     const g=canvas.getContext('2d');g.strokeStyle='#e99a46';g.lineWidth=11;
     g.beginPath();g.arc(128,128,95,.12,Math.PI*1.93);g.stroke();
-    g.fillStyle='#efa452';g.font='bold 191px sans-serif';g.textAlign='center';g.fillText('λ',127,192);
+    g.fillStyle='#efa452';g.font='bold 191px sans-serif';g.textAlign='center';g.fillText('N',127,192);
     const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
     const tag=mesh(hall,new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}),x,y,z);
     tag.rotation.y=yaw;

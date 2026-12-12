@@ -27,8 +27,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .title-menu{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:24px;padding:clamp(24px,6vh,75px) clamp(22px,6vw,104px);max-width:100%;margin-top:auto}
 .title-copy{width:max-content;max-width:100%}
 .title-copy h1{white-space:nowrap;font:500 clamp(40px,6.7vw,98px)/.99 Arial,sans-serif;letter-spacing:.085em;color:#f1eee0;margin:6px 0 16px}
-.title-copy h1 sup{font-size:.39em;vertical-align:top;letter-spacing:0;border:1px solid currentColor;padding:0 .09em;margin-left:.06em}
-.title-copy h1 em{display:block;color:#ffaf59;text-transform:uppercase;font:500 .21em/1.5 Arial,sans-serif;letter-spacing:.44em;margin-top:3px}
+.title-copy h1 b{font-weight:800;color:#f5eede}
+.title-copy h1{font-size:clamp(28px,6.65vw,96px);letter-spacing:.018em;font-weight:300}
 .title-actions{display:grid;gap:8px;align-items:flex-start;max-width:min(100%,360px)}
 .menu-start-button{min-height:48px;padding:12px 30px;border:1px solid;font-weight:700;font-size:18px;background:#e5a054;color:#241e17;border-color:#ffc47b;text-align:left}
 .title-actions .menu-start-button:hover,.title-actions .menu-start-button:focus-visible{background:#ffc47b;color:#15110c}
@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .menu-start-button:disabled{opacity:.7;cursor:wait}
 #bootMessage:empty,.touch-guide{display:none}
 @media(max-width:720px){.title-copy span{font-size:13px}}
-@media(max-height:520px){.title-menu{gap:7px;padding:12px 5vw}.title-copy h1{font-size:38px;margin:2px 0 6px}.title-copy span{font-size:12px}.title-actions{gap:3px}.title-actions .campaign-link{min-height:33px}}
+@media(max-height:520px){.title-menu{gap:7px;padding:12px 5vw}.title-copy h1{font-size:min(38px,8vw);margin:2px 0 6px}.title-copy span{font-size:12px}.title-actions{gap:3px}.title-actions .campaign-link{min-height:33px}}
 
 /* In-game overlay: only a few small labels, anchored to screen edges. */
 .hud{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s}

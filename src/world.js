@@ -75,11 +75,11 @@ function makeBadge(parent,x,z,mats,interactables) {
   box(root,0,.002,0,.247,.009,.162,mats.dark,true,false);
   const c=document.createElement('canvas');c.width=384;c.height=240;
   const g=c.getContext('2d');g.fillStyle='#ded9bf';g.fillRect(0,0,384,240);
-  g.fillStyle='#464e48';g.fillRect(0,0,384,53);g.fillStyle='#f0ecdd';g.font='600 25px Arial';g.fillText('CITY 17   /   TRANSIT',17,35);
+  g.fillStyle='#464e48';g.fillRect(0,0,384,53);g.fillStyle='#f0ecdd';g.font='600 25px Arial';g.fillText('GREYWICK   /   RAIL',17,35);
   g.fillStyle='#373c3b';g.font='17px monospace';g.fillText('STAFF PASS',19,83);
-  g.font='bold 34px monospace';g.fillText('B. CALHOUN',17,137);
+  g.font='bold 34px monospace';g.fillText('F. DOYLE',17,137);
   g.strokeStyle='#827d6a';g.strokeRect(17,154,349,1);
-  g.font='21px monospace';g.fillText('GATE 02     0138',17,195);
+  g.font='21px monospace';g.fillText('NORTH GATE   0138',17,195);
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.155),new THREE.MeshStandardMaterial({map,roughness:.72}));
   face.rotation.x=-Math.PI/2;face.position.y=.0075;root.add(face);
@@ -166,7 +166,7 @@ export function buildSector(scene) {
   // Area 01: arrival lobby and security office.
   const arrivalsFloor=shell(0,16,31,36,false);
   arrivalsRoof(worldGroup,mats);
-  wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"City 17 Central","Passenger entrance");
+  wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"Greywick Central","Passenger entrance");
   wallSign(worldGroup,15.34,3.28,20.2,2.9,1.12,-Math.PI/2,"Pass office","Staff entrance","#c36e48");
   addWallVent(worldGroup,-15.34,2.05,1.4,1.8,1.05,Math.PI/2,mats);
   addWallVent(worldGroup,15.34,2.05,5.5,1.8,1.05,-Math.PI/2,mats);
@@ -208,7 +208,7 @@ export function buildSector(scene) {
 
   // Area 02: service corridor.
   shell(0,-18,12.8,32);
-  wallSign(worldGroup,-6.17,3.15,-20.5,2.6,0.92,Math.PI/2,"Service passage","Staff only");
+  wallSign(worldGroup,-6.17,3.15,-20.5,2.6,0.92,Math.PI/2,"Porter’s Walk","Staff only");
   wallSign(worldGroup,6.17,3.15,-9.6,2.6,0.92,-Math.PI/2,"Live equipment","Isolate before servicing","#c36e48");
   addWallVent(worldGroup,-6.17,2.0,-29.0,1.9,1.12,Math.PI/2,mats);
   addWallVent(worldGroup,6.17,2.0,-14.0,1.9,1.12,-Math.PI/2,mats); wall(-6.5,-18,0.6,32); wall(6.5,-18,0.6,32);

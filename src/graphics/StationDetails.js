@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { concourse } from './Concourse.js';
+import { concourse } from './Concourse.js?v=freight-2';
 import { rubbedMetal } from './Patina.js';
 import { metreUV } from './IndustrialSurfaces.js';
 import { placeProp } from './SurveyProps.js?v=survey-3';
@@ -78,11 +78,11 @@ function kiosk(world){
   // A timetable behind glass and a small stack of tickets by the radio.
   print(g,9.12,2.04,z+.22,1.05,1.37,(ctx,w,h)=>{
     ctx.fillStyle='#e7d6b3';ctx.fillRect(0,0,w,h);
-    ctx.fillStyle='#263a39';ctx.font='bold 65px sans-serif';ctx.fillText('WEST LINE',34,94);
+    ctx.fillStyle='#263a39';ctx.font='bold 65px sans-serif';ctx.fillText('FEN LINE',34,94);
     for(let i=0;i<13;i++){
       ctx.fillStyle=i===3?'#ae4728':i%2?'#d8c8a9':'#bcb8a1';ctx.fillRect(25,139+i*51,590,49);
       ctx.fillStyle='#242e29';ctx.font='29px monospace';
-      ctx.fillText(String(6+Math.floor(i/3)).padStart(2,'0')+'.'+['18','32','44'][i%3]+'   '+['CANAL JCT','NORTH','DEPOT'][i%3]+'   '+(i===3?2:i%4+1),44,175+i*51,545);
+      ctx.fillText(String(6+Math.floor(i/3)).padStart(2,'0')+'.'+['18','32','44'][i%3]+'   '+['LOCK NINE','NORTHAM','EASTMERE'][i%3]+'   '+(i===3?2:i%4+1),44,175+i*51,545);
     }
   });
   // The teller kept the envelopes behind the bars, beside the timetable.
@@ -145,9 +145,9 @@ export function detailStation(world){
   for(const mat of [brass,enamel,charcoal])rubbedMetal(mat);
   concourse(world);
   kiosk(world);
-  poster(g,1,16.1,{ink:'#202f36',sun:'#feaa47',sky:'#ba653f',title:'KALLIO'});
-  poster(g,1,9.6,{ink:'#252c38',sun:'#F0BC7D',sky:'#62958a',title:'CANAL'});
-  poster(g,-1,27.1,{ink:'#173337',sun:'#eee0a1',sky:'#d38148',title:'KALLIO'});
+  poster(g,1,16.1,{ink:'#202f36',sun:'#feaa47',sky:'#ba653f',title:'REDBANK'});
+  poster(g,1,9.6,{ink:'#252c38',sun:'#F0BC7D',sky:'#62958a',title:'LOCKS'});
+  poster(g,-1,27.1,{ink:'#173337',sun:'#eee0a1',sky:'#d38148',title:'REDBANK'});
   // Close the returns at changes in room width. Otherwise one can simply
   // walk into the empty space outside the shell and around the sluice.
   for(const [z,from,to] of [[-34,6.18,16.5],[-80,6,7.5],[-152,7.03,17],[-198,11.9,17],[-242,11.85,15.2],[-112,0,7.4]]){

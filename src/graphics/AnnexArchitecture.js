@@ -124,7 +124,7 @@ function screenAndKeyboard(group,glow) {
   block(0,.45,.245,.78,.57,.07,enamel);block(.295,.22,.289,.034,.014,.013,glow);
   const map=paintedCanvas(384,256,g=>{
     g.fillStyle='#061b1c';g.fillRect(0,0,384,256);g.fillStyle='#93c5b0';g.font='19px monospace';
-    g.fillText('GATE 2 / LAST ENTRY',24,43);g.fillStyle='#416759';g.fillRect(24,57,334,2);
+    g.fillText('NORTH GATE / LAST ENTRY',24,43);g.fillStyle='#416759';g.fillRect(24,57,334,2);
     g.fillStyle='#b8d7a8';g.font='bold 34px monospace';g.fillText('07:11:52',24,113);
     g.font='16px monospace';g.fillText('Credential     0426',24,158);g.fillText('Reader         ready',24,188);
     g.fillStyle='#00151433';for(let y=1;y<256;y+=4)g.fillRect(0,y,384,1);

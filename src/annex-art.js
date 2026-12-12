@@ -20,7 +20,7 @@ function lightPool(){
   return new THREE.CanvasTexture(c);
 }
 
-// Resistance spotters point out the route through the occupied station.
+// Night crew spotters point out the route through the occupied station.
 function signalman(parent){
   const rig=new THREE.Group();parent.add(rig);
   const coat=new THREE.MeshStandardMaterial({color:0x575f55,roughness:.94});
@@ -92,7 +92,7 @@ export function dressAnnex(world){
     g.strokeStyle='#686963';g.lineWidth=4;g.strokeRect(3,3,762,250);
     g.textAlign='left';g.fillStyle='#ddd7c3';g.font='26px Arial';g.fillText('Departures',24,39);
     g.font='15px Arial';g.fillText('TRACK',568,40);g.fillText('STATUS',646,40);
-    const rows=[['07.10','EAST DEPOT','3','GONE'],['07.18','CANAL JCT','2','HELD'],['07.42','SOUTH YARD','1','']];
+    const rows=[['07.10','EASTMERE','3','GONE'],['07.18','LOCK NINE','2','HELD'],['07.42','BELL YARD','1','']];
     rows.forEach(([time,place,track,status],i)=>{
       const y=54+i*63;
       g.fillStyle='#222522';g.fillRect(16,y,735,52);g.font='30px monospace';g.fillStyle='#d6d1bc';

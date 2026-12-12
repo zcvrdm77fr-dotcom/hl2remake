@@ -58,7 +58,7 @@ function weighbridge(world){
   }
   block(g,x,3.62,z,2.52,.47,.47,paint);
   block(g,x,2.99,z,2.68,.82,.16,iron);
-  label(g,x,2.99,z+.084,2.64,.8,'KALLIO','LOAD ONE DRUM');
+  label(g,x,2.99,z+.084,2.64,.8,'REDBANK','LOAD ONE DRUM');
   block(g,x,3.41,z+.134,2.76,.062,.243,iron);
   block(g,x,3.38,z+.185,2.17,.029,.067,bulb);
   const lamp=bulb.clone();
@@ -84,7 +84,7 @@ function weighbridge(world){
     for(const y of [.34,.68]){
       part(p.root,0,y,0,new THREE.CylinderGeometry(.421,.421,.084,36,1,true),drumPaint);
     }
-    label(p.root,0,.51,.43,.45,.144,'K / 02','COUNTERWEIGHT');
+    label(p.root,0,.51,.43,.45,.144,'R / 02','COUNTERWEIGHT');
   }
   return (state,time)=>{
     const on=state.latched;
@@ -116,7 +116,7 @@ function inspectionCar(world){
   block(body,0,1.73,.95,.084,1.02,.08,paint);
   block(body,0,2.22,0,3.2,.17,2.29,iron);
   block(body,0,2.121,0,2.38,.043,.15,bulb);
-  label(body,0,1.03,1.014,.9,.29,'KALLIO','NIGHT CREW');
+  label(body,0,1.03,1.014,.9,.29,'REDBANK','NIGHT CREW');
   part(body,0,2.46,0,new THREE.CylinderGeometry(.104,.156,.3,14),bulb);
   // A driver seen in silhouette through the warm cab.
   const jacket=new THREE.MeshStandardMaterial({color:0x544d37,roughness:.91});

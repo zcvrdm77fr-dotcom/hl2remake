@@ -1,7 +1,7 @@
 import { platform } from './graphics/Platform.js';
-import { stackFreight } from './graphics/FreightLoads.js';
+import { stackFreight } from './graphics/FreightLoads.js?v=freight-2';
 import { freightWater } from './graphics/FreightWater.js';
-import { buildCanalJunction } from './graphics/CanalJunction.js';
+import { buildCanalJunction } from './graphics/CanalJunction.js?v=freight-2';
 import { buildPumpSump, pressureDial } from './graphics/PumpSump.js';
 import { freightDrum } from './graphics/FreightProps.js?v=crossing-1';
 import { stationSign as sign } from './graphics/StationSigns.js';
@@ -205,7 +205,7 @@ export function buildChapterTwo(world,scene){
   for(const z of [-120,-132,-144])lamp(world,scene,0,z,0xd5c18f);
   for(const x of [-4.7,4.7])rod(g,[x,4.15,-116],[x,4.15,-151],.095,m.brick,7);
   sign(g,-7.04,3.25,-121,2.4,.85,Math.PI/2,"Goods lift","Lower landing");
-  sign(g,7.04,3.25,-145,2.4,.85,-Math.PI/2,"Goods yard","Staff only","#bd7e4c");
+  sign(g,7.04,3.25,-145,2.4,.85,-Math.PI/2,"Bell Yard","Staff only","#bd7e4c");
   const shaftRecorder=terminal(world,5.65,-142.0,"shaftRecording","COPY TRANSFER ORDER");
   shaftRecorder.userData.label="COPY TRANSFER ORDER";
 
@@ -231,10 +231,10 @@ export function buildChapterTwo(world,scene){
   for(const z of [-158,-173,-189])lamp(world,scene,0,z,0xe0bc7d);
   workerCorpse(world,-7.4,-163.2);
   const fuse=fusePickup(world,12.6,-178.5);
-  const pistolPickup=pickupToken(world,-12.6,-174.2,"pistol","TAKE 9MM PISTOL",0x87908a);
+  const pistolPickup=pickupToken(world,-12.6,-174.2,"pistol","TAKE ROOK",0x87908a);
   const ammoPickups=[
-    pickupToken(world,-9.2,-185.7,"ammo","TAKE 9MM AMMO",0xd8c078),
-    pickupToken(world,13.7,-190.1,"ammo","TAKE 9MM AMMO",0xd8c078)
+    pickupToken(world,-9.2,-185.7,"ammo","TAKE ROOK MAGAZINE",0xd8c078),
+    pickupToken(world,13.7,-190.1,"ammo","TAKE ROOK MAGAZINE",0xd8c078)
   ];
   const medkit=medkitPickup(world,5.3,-190.8);
   const recorder=terminal(world,-14.8,-162.2,"recording","COPY WAGON LIST");
@@ -249,7 +249,7 @@ export function buildChapterTwo(world,scene){
   // Pump gallery: broad pipes, pressure tanks, paired gauges and a hand valve.
   room(world,scene,0,-220,24,44);
   wall(world,-12.25,-220,.6,44);wall(world,12.25,-220,.6,44);
-  sign(g,-11.9,3.3,-207,2.8,1.0,Math.PI/2,"Pump room","Canal drainage");
+  sign(g,-11.9,3.3,-207,2.8,1.0,Math.PI/2,"Pump room","Lock Nine drainage");
   sign(g,11.9,3.3,-232,2.8,1.0,-Math.PI/2,"Pressure main","Isolation valve","#bd7e4c");
   for(const x of [-8.6,-6.9,6.9,8.6]){
     const z=-220;
@@ -286,7 +286,7 @@ export function buildChapterTwo(world,scene){
   // Tram hall and a battered electric service car.
   room(world,scene,0,-268,30,52,true);
   wall(world,-15.25,-268,.6,52);wall(world,15.25,-268,.6,52);
-  sign(g,-14.9,3.35,-254,3.0,1.05,Math.PI/2,"Canal service","Platform 1");
+  sign(g,-14.9,3.35,-254,3.0,1.05,Math.PI/2,"Fen Line service","Platform 1");
   sign(g,14.9,3.35,-283,3.0,1.05,-Math.PI/2,"Track access","Watch for trams","#bd7e4c");
   const tram=buildTram(world);
   const tramCollider=boundsCollider(0,-273,9.1,15.2,0,3.35);tramCollider.surface='steel';world.colliders.push(tramCollider);
@@ -297,7 +297,7 @@ export function buildChapterTwo(world,scene){
   wall(world,-15.25,-310,.6,32);wall(world,15.25,-310,.6,32);
   for(const x of [-10.15,10.15])wall(world,x,-326,10.3,.6);
   const junction=buildCanalJunction(world);
-  sign(g,-14.9,3.3,-302,3.0,1.0,Math.PI/2,"Tunnel 4","Service access");
+  sign(g,-14.9,3.3,-302,3.0,1.0,Math.PI/2,"Mill Tunnel","Service access");
   sign(g,14.9,3.3,-319,3.0,1.0,-Math.PI/2,"Street exit","Closed","#bd7e4c");
   platform(world);
   for(const z of [-300,-311,-322])lamp(world,scene,0,z,0xd2b887);
@@ -309,7 +309,7 @@ export function buildChapterTwo(world,scene){
   const uplink=terminal(world,5.4,-255,"uplink","SEND TRAIN RECORDS");
   sign(g,5.4,2.8,-255.2,2.25,.78,0,"Yard telephone","Dispatch extension 12","#efb563");
   uplink.userData.statusLight.material=m.amber;
-  sign(g,0,2.8,-255.2,2.25,.78,0,"Tram control","Canal line","#78d5bf");
+  sign(g,0,2.8,-255.2,2.25,.78,0,"Tram control","Fen Line","#78d5bf");
   const exitGate=box(g,0,2.25,-290,29.6,4.5,.35,m.steel);
   const exitCollider=boundsCollider(0,-290,29.7,.6,0,4.7);exitCollider.surface='steel';world.colliders.push(exitCollider);
   for(let x=-5;x<=5;x+=1.25)box(exitGate,x,0,.205,.05,4.0,.05,m.amber,false);

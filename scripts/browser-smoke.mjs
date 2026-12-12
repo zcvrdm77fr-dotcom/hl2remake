@@ -44,12 +44,50 @@ try {
         return models.every(name => names.has(name)) && scene.environment?.image?.width &&
           surfaces.every(name => ['map','normalMap','roughnessMap'].every(channel => world.mats[name][channel]?.image?.width));
       };
+      window.checkFinishes=()=>{
+        // Force both paths even on machines that have already reduced resolution.
+        const saved=quality.value;
+        const draw=renderer.render;
+        const before=manipulator.root.visible;
+        const views=[];
+        // Count only renders of the game scene. WebGL also uses render targets
+        // for its internal shadow and environment maps in every quality mode.
+        renderer.render=function(object,view){
+          if(object===scene)views.push({view,target:renderer.getRenderTarget()});
+          return draw.call(this,object,view);
+        };
+        function direct(){
+          views.length=0;quality.value='lean';renderFrame();
+          if(views.length!==1||views[0].view!==camera||views[0].target)
+            throw Error('Performance mode must draw the main view directly');
+        }
+        try{
+          camera.position.set(0,1.66,24);camera.lookAt(0,1.66,0);
+          direct();
+          if(optics.available){
+            views.length=0;quality.value='high';renderFrame();
+            if(!views.some(({view,target})=>view!==camera&&view.position.y<0&&target))
+              throw Error('Missing floor reflection');
+            if(manipulator.root.visible!==before||!world.arrivalsFloor.visible||renderer.getRenderTarget())
+              throw Error('Reflection did not restore the main view');
+            direct();
+          }
+        }finally{
+          quality.value=saved;renderer.render=draw;
+        }
+      };
       window.checkStation = () => {
         running=true;
         const aim=(x,z,tx,ty,tz)=>{
           physics.reset(new THREE.Vector3(x,0,z));camera.lookAt(tx,ty,tz);scene.updateMatrixWorld(true);
           interact();
         };
+        for(const [x,z] of [[6.6,12.4],[-6.6,19.6],[-9.65,-175.5],[9.65,-160.8]]){
+          if(!physics.blocked(x,z))throw Error('Missing column collision at '+x+', '+z);
+        }
+        for(const [x,z] of [[0,12.4],[8.3,17.1],[9.87,16.3],[0,-160.8],[5.6,-168.7]]){
+          if(physics.blocked(x,z))throw Error('Blocked aisle at '+x+', '+z);
+        }
         aim(9.87,16.3,9.87,1.02,14.86);
         if(stage!==1||!hasBadge)throw Error('Kiosk blocks collection of the transit pass');
         aim(-5.1,.98,-5.1,1.79,-1.21);
@@ -315,6 +353,7 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#resumeButton').waitFor({state:'visible'});
   await page.waitForFunction(() => window.annexArtReady(), null, { timeout: 45000 });
+  await page.evaluate(()=>window.checkFinishes());
   const views = {
     reception: [0,1.66,24,0,1.88,-1],
     security: [6,1.66,18,11,1.3,14],
@@ -352,7 +391,7 @@ try {
   await page.reload({waitUntil:'networkidle'});
   await page.getByRole('button',{name:'Continue · Tram platform'}).click();
   await page.evaluate(()=>window.rideCanalTram(false));
-  console.log('Verified the ticket desk, gate, slide, drum latch, crossing bells, headcrab dodge and deflection, covered shots, crowbar impacts, lift repair, both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and eleven in-game camera positions.');
+  console.log('Verified graphics mode switching, pillar collisions, open aisles, the ticket desk, gate, slide, drum latch, crossing bells, headcrab dodge and deflection, covered shots, crowbar impacts, lift repair, both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and eleven in-game camera positions.');
   // The headless GPU gets one game at a time, just as on a player's device.
   await browser.close();
   browser=await chromium.launch(launchOptions);

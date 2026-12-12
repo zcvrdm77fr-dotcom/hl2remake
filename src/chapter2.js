@@ -1,3 +1,5 @@
+import { platform } from './graphics/Platform.js';
+import { stackFreight } from './graphics/FreightLoads.js';
 import { freightWater } from './graphics/FreightWater.js';
 import { buildCanalJunction } from './graphics/CanalJunction.js';
 import { buildPumpSump, pressureDial } from './graphics/PumpSump.js';
@@ -104,16 +106,6 @@ function valveWheel(world,x,z){
   world.colliders.push(boundsCollider(x,z,.95,.65,0,2.2));
   return root;
 }
-function staticCrate(world,x,z,w=1.35,h=1.25){
-  const m=world.mats,g=world.worldGroup;
-  box(g,x,h/2,z,w,h,w,m.wood);
-  for(const y of [.12,h-.12])box(g,x,y,z,w+.06,.09,w+.06,m.lightSteel,false);
-  for(const side of [-1,1]){
-    box(g,x+side*w*.32,h/2,z,w*.09,h*.72,w+.08,m.dark,false);
-    box(g,x,h/2,z+side*w*.32,w+.08,h*.72,w*.09,m.dark,false);
-  }
-  world.colliders.push(boundsCollider(x,z,w+.1,w+.1,0,h));
-}
 function pickupToken(world,x,z,kind,label,color=0xd59b4e){
   const root=new THREE.Group();root.position.set(x,0,z);world.worldGroup.add(root);
   const m=world.mats;
@@ -192,12 +184,6 @@ function buildTram(world){
     box(root,x,1.1,0,.12,.08,8,m.amber,false);
     for(const z of [-4,-2,0,2,4])box(root,x,1.7,z,.1,.9,.1,m.dark);
   }
-  // Platform guide rails and sleeper plates.
-  for(const x of [-2.7,2.7]){
-    const rail=cylinder(g,x,.08,-273,.07,.07,52,m.lightSteel,8,Math.PI/2);
-    rail.rotation.set(Math.PI/2,0,0);rail.scale.set(1,1,1);
-  }
-  for(let z=-293;z<=-247;z+=2.2)box(g,0,.035,z,6.8,.08,.18,m.dark,false);
   return root;
 }
 
@@ -238,10 +224,7 @@ export function buildChapterTwo(world,scene){
   }
   box(g,-1.7,3.55,-177,1.45,.13,1.45,m.amber);
   rod(g,[-1.7,3.5,-177],[-1.7,2.5,-177],.045,m.dark,6);
-  for(const [x,z] of [[-13,-166],[-13,-170],[-10,-166],[12,-165],[12,-169],[9,-190],[-14,-190]])staticCrate(world,x,z,1.35,1.3);
-  staticCrate(world,11,-182,1.75,1.7);
-  staticCrate(world,13,-185,1.35,1.3);
-  staticCrate(world,-13,-185,1.5,1.45);
+  stackFreight(world);
   freightDrum(world,-4.7,-184);
   freightDrum(world,5.6,-167);
   const spills=freightWater(g);
@@ -316,11 +299,7 @@ export function buildChapterTwo(world,scene){
   const junction=buildCanalJunction(world);
   sign(g,-14.9,3.3,-302,3.0,1.0,Math.PI/2,"Tunnel 4","Service access");
   sign(g,14.9,3.3,-319,3.0,1.0,-Math.PI/2,"Street exit","Closed","#bd7e4c");
-  for(const x of [-2.7,2.7]){
-    const rail=cylinder(g,x,.08,-310,.07,.07,31,m.lightSteel,8,Math.PI/2);
-    rail.rotation.set(Math.PI/2,0,0);
-  }
-  for(let z=-295;z>=-324;z-=2.2)box(g,0,.035,z,6.8,.08,.18,m.dark,false);
+  platform(world);
   for(const z of [-300,-311,-322])lamp(world,scene,0,z,0xd2b887);
   for(const z of [-299,-309,-319]){
     for(const x of [-14.5,14.5])box(g,x,2.25,z,.18,4.2,.5,m.dark);

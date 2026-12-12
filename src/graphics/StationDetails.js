@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { concourse } from './Concourse.js';
+import { rubbedMetal } from './Patina.js';
 import { metreUV } from './IndustrialSurfaces.js';
 import { placeProp } from './SurveyProps.js?v=survey-3';
 
-const brass=new THREE.MeshStandardMaterial({color:0xba8849,roughness:.36,metalness:.64});
-const enamel=new THREE.MeshStandardMaterial({color:0x274448,roughness:.47,metalness:.32});
+const brass=new THREE.MeshStandardMaterial({color:0x908061,roughness:.57,metalness:.64});
+const enamel=new THREE.MeshStandardMaterial({color:0x334748,roughness:.65,metalness:.32});
 const charcoal=new THREE.MeshStandardMaterial({color:0x222a2c,roughness:.58,metalness:.37});
 const opal=new THREE.MeshStandardMaterial({color:0xffe6ad,emissive:0xffba70,emissiveIntensity:2.6});
 const paper=new THREE.MeshStandardMaterial({color:0xe9d7b6,roughness:.87,side:THREE.DoubleSide});
@@ -31,8 +33,12 @@ function kiosk(world){
   world.colliders.push({minX:x-2.95,maxX:x+2.95,minY:0,maxY:3.3,minZ:z-.18,maxZ:z+.18});
   back.castShadow=true;
   const glass=new THREE.MeshStandardMaterial({
-    color:0x8db7ab,metalness:.15,roughness:.27,emissive:0x436358,emissiveIntensity:.65
+    map:world.mats.concrete.map,color:0x96a9a4,metalness:.21,roughness:.46,
+    normalMap:world.mats.dado.normalMap,normalScale:new THREE.Vector2(.21,.21),emissive:0x32443e,emissiveIntensity:.31
   });
+  // Narrow glazing beads, an iron kick rail and recessed sill.
+  part(g,x,.021,z+.18,5.86,.19,.28,charcoal);
+  for(const y of [1.01,2.88,3.075])part(g,x,y,z+.204,5.84,.045,.112,charcoal);
   for(const s of [-1,0,1]){
     const a=x+s*1.87;
     part(g,a,1.98,z+.141,1.71,1.76,.04,glass);
@@ -55,10 +61,20 @@ function kiosk(world){
     world.colliders.push({minX:pole-.1,maxX:pole+.1,minY:0,maxY:3.27,minZ:14.3,maxZ:14.5});
   }
   print(g,x,3.39,14.585,5.54,.291,(ctx,w,h)=>{
-    ctx.fillStyle='#192e2a';ctx.fillRect(0,0,w,h);
-    ctx.font='bold 22px Arial';ctx.textAlign='center';ctx.fillStyle='#ffda91';
+    ctx.fillStyle='#212f2e';ctx.fillRect(0,0,w,h);
+    ctx.font='bold 22px Arial';ctx.textAlign='center';ctx.fillStyle='#d5c6a9';
     ctx.fillText('0 2       /       T I C K E T S      &      P A R C E L S',w/2,h*.75);
-  },true);
+  });
+  for(const a of [x-2.85,x+2.85]){
+    const dir=Math.sign(a-x);
+    for(const z of [14.4,12.0]){
+      const brace=part(g,a-dir*.33,2.95,z,.071,.85,.063,enamel);
+      brace.rotation.z=dir*.91;
+    }
+    part(g,a,3.19,13.13,.14,.08,2.79,charcoal);
+    part(g,a,2.95,14.4,.175,.064,.175,charcoal);
+  }
+  for(const y of [3.214,3.56])part(g,x,y,14.55,6.27,.043,.144,charcoal);
   // A timetable behind glass and a small stack of tickets by the radio.
   print(g,9.12,2.04,z+.22,1.05,1.37,(ctx,w,h)=>{
     ctx.fillStyle='#e7d6b3';ctx.fillRect(0,0,w,h);
@@ -69,6 +85,15 @@ function kiosk(world){
       ctx.fillText(String(6+Math.floor(i/3)).padStart(2,'0')+'.'+['18','32','44'][i%3]+'   '+['CANAL JCT','NORTH','DEPOT'][i%3]+'   '+(i===3?2:i%4+1),44,175+i*51,545);
     }
   });
+  // The teller kept the envelopes behind the bars, beside the timetable.
+  for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+    const a=11.94+col*.409,y=1.28+row*.36;
+    part(g,a,y,z+.242,.398,.347,.15,charcoal);
+    part(g,a,y,z+.322,.369,.309,.021,enamel);
+    part(g,a,y+.045,z+.341,.18,.082,.022,brass);
+    part(g,a,y+.045,z+.354,.156,.054,.009,paper);
+    part(g,a,y-.065,z+.36,.118,.043,.051,brass);
+  }
   for(let i=0;i<4;i++){
     const leaf=part(g,11.02,1.014+i*.002,14.86,.34,.002,.25,paper);
     leaf.rotation.y=.27+i*.055;
@@ -117,6 +142,8 @@ function poster(g,side,z,palette){
 
 export function detailStation(world){
   const g=world.worldGroup;
+  for(const mat of [brass,enamel,charcoal])rubbedMetal(mat);
+  concourse(world);
   kiosk(world);
   poster(g,1,16.1,{ink:'#202f36',sun:'#feaa47',sky:'#ba653f',title:'KALLIO'});
   poster(g,1,9.6,{ink:'#252c38',sun:'#F0BC7D',sky:'#62958a',title:'CANAL'});

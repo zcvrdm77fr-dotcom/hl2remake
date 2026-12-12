@@ -1,25 +1,27 @@
-import { depotLight } from './graphics/DepotLight.js';
+import { reflectedHalls } from './graphics/FloorReflection.js';
+import { weatherWalls } from './graphics/Patina.js';
+import { depotLight } from './graphics/DepotLight.js?v=patina-1';
 import { Crossing } from './Crossing.js';
-import { crossingWorks } from './graphics/CrossingWorks.js';
+import { crossingWorks } from './graphics/CrossingWorks.js?v=patina-1';
 import { dispatchScreens } from './graphics/DispatchScreens.js';
-import { detailStation } from './graphics/StationDetails.js';
-import { atmosphere } from './graphics/Atmosphere.js';
+import { detailStation } from './graphics/StationDetails.js?v=patina-1';
+import { atmosphere } from './graphics/Atmosphere.js?v=patina-1';
 import { weaponContact, contactChips } from './WeaponContact.js';
 import { suitLight } from './graphics/SuitLamp.js';
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=crossing-1';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=patina-1';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
-import { buildRailYard } from './graphics/RailYard.js?v=crossing-1';
-import { buildNightLine } from './NightLine.js?v=crossing-1';
+import { buildRailYard } from './graphics/RailYard.js?v=patina-1';
+import { buildNightLine } from './NightLine.js?v=patina-1';
 import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=crossing-1';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js?v=crossing-1';
+import { dressAnnex } from './annex-art.js?v=patina-1';
 import { buildPulse } from './resonance.js?v=crossing-1';
 import { bindTouchControls } from './touch.js?v=crossing-1';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=crossing-1';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=crossing-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=crossing-1';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=patina-1';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=patina-1';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=crossing-1';
 import { STORY, OBJECTIVES } from './story.js?v=crossing-1';
 import { RetroAudio } from './audio/RetroAudio.js?v=crossing-1';
@@ -87,12 +89,14 @@ new THREE.TextureLoader().load('assets/surfaces/workshop-light.webp',texture=>{
   texture.colorSpace=THREE.SRGBColorSpace;
   scene.environment=texture;
 });
-scene.environmentIntensity=.43;
+scene.environmentIntensity=.36;
+weatherWalls(world.mats);
 const animateAnnex=dressAnnex(world);
 batchArchitecture(world);
 const pulse=buildPulse(scene,world);
 const lightFixtures=poolFixtures(scene);
-const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 126);
+const walkFov=68;
+const camera = new THREE.PerspectiveCamera(walkFov, window.innerWidth / window.innerHeight, 0.08, 126);
 const optics=atmosphere(renderer,scene,camera);
 const quality=$('quality');
 let economy=false;
@@ -105,9 +109,13 @@ quality.onchange=()=>{
   try{localStorage.setItem('helix.graphics',quality.value)}catch{}
 };
 function renderFrame(){
+  // Fade the outdoor key into the corridor once the roof is out of sight.
+  world.keyLight.intensity=.82+1.88*THREE.MathUtils.smoothstep(camera.position.z,-10,1);
   if(resolutionScale<.62) economy=true;
   else if(resolutionScale>.85) economy=false;
-  optics.render(quality.value==='high' || (quality.value==='auto' && !touchInput && !economy));
+  const enhanced=quality.value==='high' || (quality.value==='auto' && !touchInput && !economy);
+  reflectFloor(optics.available && enhanced && (quality.value==='high'||resolutionScale>=.85));
+  optics.render(enhanced);
 }
 camera.rotation.order = 'YXZ';
 scene.add(camera);
@@ -118,7 +126,8 @@ const physics = new SourceMovement(camera, world.colliders);
 const weapon = makeCrowbar(camera);
 const pistol = makePistol(camera);
 const manipulator=gravityViewmodel(camera,world.mats);
-manipulator.root.scale.setScalar(.85);
+manipulator.root.scale.setScalar(.72);
+const reflectFloor=reflectedHalls(renderer,scene,camera,world);
 function soundAt(name,position,level,range){
   const distance=position.distanceTo(camera.position);if(distance>=range)return;
   const dx=position.x-camera.position.x,dz=position.z-camera.position.z;
@@ -859,7 +868,7 @@ function update(dt) {
   if(tramRide){
     const z=world.lower.tram.position.z;
     physics.feet.z+=z-tramLastZ;tramLastZ=z;physics.syncCamera();
-    const fov=76-20*THREE.MathUtils.smoothstep(-273-z,28,43);
+    const fov=walkFov-(walkFov-56)*THREE.MathUtils.smoothstep(-273-z,28,43);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   }
   updateCrossing(dt);

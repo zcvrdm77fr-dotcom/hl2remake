@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { rubbedMetal } from './graphics/Patina.js';
 
 const knockTimes=[0,.24,.48,1.22,1.46];
 const metal=new THREE.MeshStandardMaterial({color:0x43545a,metalness:.65,roughness:.43});
 const faceplate=new THREE.MeshStandardMaterial({color:0x39454a,roughness:.87,metalness:.18});
 const bakelite=new THREE.MeshStandardMaterial({color:0x292925,roughness:.34});
-const amber=new THREE.MeshStandardMaterial({color:0xc98638,metalness:.21,roughness:.64});
+const amber=new THREE.MeshStandardMaterial({color:0xb17233,metalness:.33,roughness:.71});
+for(const finish of [metal,faceplate,amber])rubbedMetal(finish);
 
 function part(parent,geometry,mat,x,y,z){
   const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(x,y,z);

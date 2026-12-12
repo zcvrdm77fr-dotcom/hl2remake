@@ -1,9 +1,11 @@
+import { floorReflection } from './FloorReflection.js';
+import { weatherMap } from './Patina.js';
 import * as THREE from 'three';
 import { metreUV } from './IndustrialSurfaces.js';
 
 // Light wells on the upper courses of the west wall. The glass, bars and
 // their projection across the floor use the same metre grid in each hall.
-const wells=[
+export const wells=[
   {x:-16.06,start:-71,bays:3,colour:0xb3edff},
   {x:-16.81,start:-191,bays:4,colour:0xffdeb2},
   {x:-11.82,start:-236,bays:4,colour:0x9beae4}
@@ -54,9 +56,11 @@ export function depotLight(world){
   const floor=world.mats.tile;
   // The station uses a separate material. No extra draw calls on this floor.
   floor.onBeforeCompile=shader=>{
+    floorReflection(shader);
+    shader.uniforms.weather={value:weatherMap()};
     shader.vertexShader='varying vec3 floorPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
       'floorPoint=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-    shader.fragmentShader='varying vec3 floorPoint;\n'+shader.fragmentShader;
+    shader.fragmentShader='uniform sampler2D weather; varying vec3 floorPoint;\n'+shader.fragmentShader;
     const project=wells.map(({x,start,bays,colour})=>{
       const c=new THREE.Color(colour).toArray().join(',');
       return `if(p.y>${start-5}. && p.y<${start+(bays-1)*9+10}.){
@@ -67,7 +71,7 @@ export function depotLight(world){
         float height=d*.293;
         float bounds=(1.-smoothstep(2.69,2.93,abs(z)))*(1.-smoothstep(.51,.73,abs(height-3.54)));
         float bars=smoothstep(.018,.087,abs(mod(z+.35,.7)-.35))*smoothstep(.018,.084,abs(height-3.63));
-        shaft=vec3(${c})*(bounds*(.22+1.3*bars)+.13*exp(-.027*d*d));
+        shaft=vec3(${c})*(bounds*(.38+2.15*bars)+.13*exp(-.027*d*d));
       }`;
     }).join('\n');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
@@ -76,16 +80,23 @@ export function depotLight(world){
       vec3 shaft=vec3(0.);
       ${project}
       // Field of darker maintenance tiles with worn edges and damp seams.
-      vec2 seam=abs(mod(p+.8,1.6)-.8);
-      float rim=smoothstep(.0,.018,min(seam.x,seam.y));
-      float damp=smoothstep(.045,.19,diffuseColor.g+.044*sin(p.x*1.6+p.y*.41));
-      diffuseColor.rgb*=mix(vec3(.48,.57,.60),vec3(.76,.85,.85),damp)*mix(.62,1.,rim);
+      vec2 seam=abs(mod(p+1.6,3.2)-1.6);
+      float rim=smoothstep(.0,.016,min(seam.x,seam.y));
+      vec3 wear=texture2D(weather,p*.223).rgb;
+      float soil=texture2D(weather,p*.053).r;
+      float damp=smoothstep(.56,.72,.51*soil+.34*wear.r+.16*wear.g);
+      float lane=abs(abs(p.x+2.3)-.77);
+      float tread=(1.-smoothstep(.078,.181,lane))*(.2+.65*wear.g);
+      diffuseColor.rgb*=mix(vec3(.86,.95,.97),vec3(.58,.65,.68),damp)*mix(.6,1.,rim);
+      diffuseColor.rgb*=.49+.44*soil+.52*wear.g-.36*tread;
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=mix(.46,roughnessFactor,damp);
+      roughnessFactor=mix(max(roughnessFactor,.55)+.07*wear.r,.28+.17*wear.g,damp);
     `).replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       reflectedLight.indirectDiffuse+=shaft*diffuseColor.rgb;
+      vec3 baseNormal=(vec4(normal,0.)*viewMatrix).xyz;
+      reflectedLight.indirectSpecular+=rim*wetReflection(floorPoint,baseNormal,damp,vec3(0.));
     `);
   };
 
@@ -103,6 +114,15 @@ export function depotLight(world){
     coach(x,2.13,6.49,2.42,1.28,.067,glassPaint);
     coach(x,2.48,6.54,2.44,.05,.033,m.lightSteel);
     coach(x,2.64,6.54,1.35,.034,.05,m.lightGlow);
+  }
+  // Gaskets, centre door and a recessed lower skirt on the trailing end.
+  for(const x of [-4.12,-1.38,1.38,4.12])coach(x,2.15,6.55,.09,1.95,.092,trim);
+  for(const y of [1.435,2.88])coach(0,y,6.53,8.35,.065,.09,trim);
+  coach(0,3.13,6.51,8.86,.153,.29,trim);
+  for(const side of [-1,1]){
+    coach(side*1.39,.924,6.59,.055,1.05,.076,trim);
+    for(const x of [1.65,2.85])coach(side*x,.868,6.62,.041,.59,.056,m.lightSteel);
+    for(let i=0;i<5;i++)coach(side*2.25,.78+i*.069,6.59,.72,.034,.083,trim);
   }
   coach(0,1.22,6.5,8.86,.19,.15,m.amber);
   coach(0,.52,6.55,8.94,.37,.31,trim);

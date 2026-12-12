@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { plate, windows } from '../Crossing.js';
+import { rubbedMetal } from './Patina.js';
 import { metreUV } from './IndustrialSurfaces.js';
 
 const iron=new THREE.MeshStandardMaterial({color:0x303738,metalness:.57,roughness:.55});
-const paint=new THREE.MeshStandardMaterial({color:0xc07e32,metalness:.23,roughness:.69});
+const paint=new THREE.MeshStandardMaterial({color:0x9b622f,metalness:.23,roughness:.69});
 const line=new THREE.MeshStandardMaterial({color:0x979b92,metalness:.64,roughness:.35});
 const dark=new THREE.MeshStandardMaterial({color:0x182628,roughness:.64});
 const bulb=new THREE.MeshStandardMaterial({color:0xffe6c6,emissive:0xffd694,emissiveIntensity:4});
+for(const finish of [iron,paint,line])rubbedMetal(finish);
 function part(parent,x,y,z,geo,material){
   const piece=new THREE.Mesh(geo,material);
   piece.position.set(x,y,z);parent.add(piece);piece.receiveShadow=true;return piece;
@@ -24,6 +26,14 @@ function label(parent,x,y,z,w,h,title,small){
   g.strokeStyle='#c48c4a';g.lineWidth=6;g.strokeRect(4,4,632,192);
   g.textAlign='center';g.fillStyle='#ffcb73';g.font='bold 73px sans-serif';g.fillText(title,320,92,592);
   g.font='bold 38px monospace';g.fillStyle='#d5d9bb';g.fillText(small,320,157,591);
+  for(let i=0;i<940;i++){
+    g.fillStyle=i%2?'#100b082e':'#c3ab812f';
+    g.fillRect(i*89.71%640,(i*i*31.37)%200,1+i%6,1+i%3);
+  }
+  for(const x of [17,623])for(const y of [17,183]){
+    g.fillStyle='#867863';g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();
+    g.fillStyle='#292421';g.fillRect(x-4,y-1,8,2);
+  }
   const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
   return part(parent,x,y,z,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture}));
 }
@@ -38,15 +48,25 @@ function weighbridge(world){
     wheel(g,x+a,3.69,z,.22,.71,line);
     block(g,x+a,3.23,z,.024,1.12,.025,dark);
   }
+  for(const side of [-1,1]){
+    for(const y of [4.31,4.03])block(g,x+side*.89,y,z,.34,.052,5.74,line);
+    for(const offset of [-2,2])block(g,x+side*.89,4.51,z+offset,.12,.43,.17,iron);
+    for(const [r,d,depth,mat] of [[.174,.043,.374,iron],[.117,.05,.403,line],[.056,.053,.445,dark]]){
+      wheel(g,x+side*.89,3.69,z+depth,r,d,mat);
+    }
+    for(let j=0;j<7;j++)block(g,x+side*(.29+j*.058),3.64,z+.24,.029,.185,.021,dark);
+  }
   block(g,x,3.62,z,2.52,.47,.47,paint);
   block(g,x,2.99,z,2.68,.82,.16,iron);
   label(g,x,2.99,z+.084,2.64,.8,'KALLIO','LOAD ONE DRUM');
+  block(g,x,3.41,z+.134,2.76,.062,.243,iron);
+  block(g,x,3.38,z+.185,2.17,.029,.067,bulb);
   const lamp=bulb.clone();
   for(const a of [-1.22,1.22])wheel(g,x+a,3.54,z+.28,.08,.105,lamp);
   const deck=new THREE.Group();
   deck.position.set(x,-.044,z);g.add(deck);
   part(deck,0,0,0,new THREE.CylinderGeometry(radius,radius,.06,72),iron);
-  const band=part(g,x,-.042,z,new THREE.RingGeometry(radius,radius+.18,84),lamp);
+  const band=part(g,x,-.042,z,new THREE.RingGeometry(radius,radius+.07,84),lamp);
   band.rotation.x=-Math.PI/2;
   for(let i=0;i<32;i++){
     const a=2*Math.PI*i/32;
@@ -58,7 +78,7 @@ function weighbridge(world){
   }
   const lampLight=new THREE.PointLight(0xff9f2d,15,7);
   lampLight.position.set(x,2.36,z+.27);g.add(lampLight);
-  const drumPaint=paint.clone();drumPaint.color.setHex(0xffb03d);
+  const drumPaint=paint.clone();drumPaint.color.setHex(0xe6a338);rubbedMetal(drumPaint);
   for(const p of world.physicsProps){
     if(p.kind!=='drum'||p.root.position.z>-153)continue;
     for(const y of [.34,.68]){

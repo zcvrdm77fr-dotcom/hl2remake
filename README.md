@@ -33,6 +33,8 @@ Olli is stuck in the flood cut. His route is optional and independent of the pri
 
 The latch survives a reload. If you miss a signal, the tram keeps moving and the wagon still follows your dispatch decision.
 
+![The service tram and illuminated dispatch cabinets on the canal platform](docs/platform.webp)
+
 ## Controls
 
 | Action | Keyboard and mouse |
@@ -56,13 +58,19 @@ The game saves in this browser at the generator, freight lift, fuse locker and t
 
 ## Graphics
 
-Open the pause menu and choose **Graphics**. **Auto** uses depth-based contact shading, light shafts and bloom on supported desktops. It switches to a lighter rendering path on touchscreens and when dynamic resolution reaches its minimum. **High** keeps the effects enabled when floating-point render targets are available. **Performance** keeps the projected window light, damp floors and prop shadows without the extra screen effects. The browser remembers the setting.
+Open **Graphics** in the pause menu. The browser remembers the setting.
+
+- **Auto** starts with contact shadows, light shafts and bloom on supported desktops. It drops the reflected view first as resolution falls, then the remaining screen effects. Touchscreens start on the lighter path.
+- **High** keeps the effects enabled when floating-point render targets are available. Wet patches in arrivals and freight reflect the room from a second, low-resolution camera. The renderer reuses that view between updates.
+- **Performance** keeps the weathered glass, stained walls, prop shadows and projected window light. It approximates the roof reflection without rendering a second view.
+
+The field of view is 68° vertically on foot. The instrument rests low while walking and rises to show the gauge under load.
 
 ## Run locally
 
 From the repository root, run `python3 -m http.server 8000` and open <http://localhost:8000> in a WebGL-capable browser. The game serves Three.js r187, artwork and models locally. Sound is synthesized with Web Audio. Three.js is distributed under its MIT license in `vendor/three/`.
 
-Pushes to `feature/my-change` deploy the static game to GitHub Pages. The browser smoke test starts a new campaign on desktop and touch, checks the Combine field puzzle and captures representative locations.
+Pushes to `feature/my-change` deploy the static game to GitHub Pages. The browser smoke test starts a new campaign on desktop and touch, checks pillar collisions, aisle clearance, graphics switching and the field puzzle, and captures representative locations.
 
 ### Checks
 

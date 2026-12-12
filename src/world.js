@@ -1,5 +1,5 @@
 import { liftGenerator } from './graphics/LiftGenerator.js';
-import { arrivalsRoof } from './graphics/ArrivalsRoof.js?v=crossing-1';
+import { arrivalsRoof } from './graphics/ArrivalsRoof.js?v=patina-1';
 import { freightCrate, freightDrum } from './graphics/FreightProps.js?v=crossing-1';
 import { stationSign as wallSign } from './graphics/StationSigns.js';
 import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
@@ -115,7 +115,7 @@ function addWallVent(parent,x,y,z,w,h,rotationY,mats) {
 
 export function buildSector(scene) {
   scene.background=new THREE.Color(0x384950);
-  scene.fog=new THREE.FogExp2(0x42545d,.019);
+  scene.fog=new THREE.FogExp2(0x47535b,.017);
   const tex={
     steel:pixelTexture('steel',2,2),brick:pixelTexture('brick',3,3),
     hazard:pixelTexture('hazard',3,1),rubber:pixelTexture('rubber',5,6),
@@ -141,14 +141,16 @@ export function buildSector(scene) {
   const worldGroup=new THREE.Group(); scene.add(worldGroup);
   const colliders=[],interactables=[],lights=[],doors=[];
   const freight={worldGroup,mats,colliders,physicsProps:[]};
-  scene.add(new THREE.HemisphereLight(0xb1ccdb,0x514b44,.84));
-  const keyLight=new THREE.DirectionalLight(0xffdeac,1.08);
-  keyLight.position.set(-9,10,1); keyLight.castShadow=true;
-  keyLight.shadow.mapSize.set(2048,2048); keyLight.shadow.camera.left=-28; keyLight.shadow.camera.right=28;
-  keyLight.shadow.camera.top=29; keyLight.shadow.camera.bottom=-29; keyLight.shadow.bias=-0.00025;
+  scene.add(new THREE.HemisphereLight(0xb6cfdf,0x676059,.95));
+  const keyLight=new THREE.DirectionalLight(0xffedcd,2.7);
+  keyLight.position.set(-16,25,4); keyLight.castShadow=true;
+  keyLight.shadow.mapSize.set(2048,2048); keyLight.shadow.camera.left=-24; keyLight.shadow.camera.right=24;
+  keyLight.shadow.camera.top=21; keyLight.shadow.camera.bottom=-21;
+  keyLight.shadow.camera.far=62;keyLight.shadow.normalBias=.021;
+  keyLight.shadow.radius=2.1;keyLight.shadow.bias=-.00015;
   keyLight.shadow.camera.updateProjectionMatrix();
-  keyLight.target.position.set(1,0,18);scene.add(keyLight,keyLight.target);
-  const coolFill=new THREE.DirectionalLight(0x81accd,.48); coolFill.position.set(18,12,-58); scene.add(coolFill);
+  keyLight.target.position.set(0,0,16);scene.add(keyLight,keyLight.target);
+  const coolFill=new THREE.DirectionalLight(0x91afc3,.29); coolFill.position.set(18,12,-58); scene.add(coolFill);
 
   function wall(x,z,w,d,height=4.8,mat=mats.concrete){
     metreUV(box(worldGroup,x,height/2,z,w,height,d,mat),3.7);
@@ -302,7 +304,7 @@ export function buildSector(scene) {
   redAlarm.visible=false; sideAlarm.visible=false;
 
   return {
-    mats,colliders,interactables,doors:[bulkhead,liftGate],lights,worldGroup,arrivalsFloor,
+    keyLight,mats,colliders,interactables,doors:[bulkhead,liftGate],lights,worldGroup,arrivalsFloor,
     badge,coil,scanner,powerConsole,liftConsole,generator,installedCoil,
     redAlarm,sideAlarm,enemySpawn:new THREE.Vector3(0,0,-47),powerOn:false,
     liftDoor,liftDoorCollider,liftDoorOpening:false,liftDoorProgress:0,physicsProps:freight.physicsProps

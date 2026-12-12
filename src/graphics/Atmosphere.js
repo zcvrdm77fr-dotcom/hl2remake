@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wells } from './DepotLight.js?v=patina-1';
 
 // The same roof projection drives the sun patches on the floor and the
 // illuminated dust above them. Coordinates are in metres, not screen space.
@@ -9,7 +10,7 @@ export const skylight = /* glsl */ `
                    (1. - smoothstep(17.7, 18., abs(pane.y - 16.)));
     float frame = smoothstep(.034, .13, abs(mod(pane.y+2.6, 1.2)-.6));
     float rib = smoothstep(.085, .26, abs(mod(pane.y+5.2, 7.2)-3.6));
-    float seam = smoothstep(.045,.15, abs(mod(pane.x+1.59, 3.18)-1.59));
+    float seam = smoothstep(.045,.15, abs(mod(pane.x+.765, 1.53)-.765));
     // Some wired panes have been plated over.
     float panelMask = smoothstep(.08,.30,abs(pane.x+.7)) *
                   (.34 + .66 * smoothstep(.15,.55,abs(mod(pane.y+.75,7.2)-3.6)));
@@ -43,7 +44,7 @@ const blur = /* glsl */ `
 const composite = /* glsl */ `
   uniform sampler2D source, depthMap, haze;
   uniform vec2 clip, viewScale, pixel;
-  uniform vec3 eye;
+  uniform vec3 eye,well,daylight;
   uniform mat3 basis;
   varying vec2 coord;
   ${skylight}
@@ -81,19 +82,37 @@ const composite = /* glsl */ `
       float lengthInRoom=min(length(ray),26.);
       vec3 stepRay=normalize(ray)*lengthInRoom/32.;
       float jitter=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*4375.5453);
-      vec3 p=eye + (.1+.8*jitter)*stepRay;
+      vec3 p=eye;
       float dust=0.;
       for(int i=0;i<32;i++) {
-        dust+=roofLight(p)*(1.-smoothstep(6.6,8.,p.y))*smoothstep(-2.,-1.6,p.z);
+        vec3 samplePoint=p+stepRay*jitter;
+        dust+=roofLight(samplePoint)*(1.-smoothstep(6.6,8.,samplePoint.y))*smoothstep(-2.,-1.6,samplePoint.z);
+        jitter=fract(jitter+.618034);
         p+=stepRay;
       }
-      color+=vec3(1.,.725,.41)*dust*lengthInRoom*.000119;
+      color+=vec3(1.,.86,.68)*dust*lengthInRoom*.000079;
+    }else if(well.z>0. && length(ray)>1.){
+      // Integrate through the same west openings projected on the floor.
+      float path=min(length(ray),34.);
+      vec3 stride=normalize(ray)*path/20.;
+      vec3 p=eye+seed*stride;
+      float shaft=0.;
+      for(int i=0;i<20;i++){
+        float x=p.x-well.x;
+        float z=p.z-.34*x-well.y;
+        z-=9.*clamp(floor(z/9.+.5),0.,well.z-1.);
+        float h=p.y+.293*x;
+        float area=(1.-smoothstep(2.57,3.,abs(z)))*(1.-smoothstep(.41,.78,abs(h-3.54)));
+        shaft+=area*smoothstep(-.1,.4,x)*(1.-smoothstep(5.,15.,x));
+        p+=stride;
+      }
+      color+=daylight*shaft*path*.00051;
     }
     vec3 scatter=texture2D(haze,coord).rgb;
-    color+=scatter*.30;
+    color+=scatter*.18;
     // Keep blue-grey shadows and amber practicals distinct in the lower halls.
     float lum=dot(color,vec3(.2126,.7152,.0722));
-    color=mix(vec3(lum),color,1.08)*mix(vec3(.83,.99,1.11),vec3(1.055,1.01,.967),smoothstep(.02,.53,lum));
+    color=mix(vec3(lum),color,.88)*mix(vec3(.79,.99,1.10),vec3(1.045,1.01,.961),smoothstep(.02,.53,lum));
     vec2 v=coord-.5;
     color*=1.045-.64*dot(v,v);
     gl_FragColor=vec4(max(vec3(.0),color),1.);
@@ -102,7 +121,7 @@ const composite = /* glsl */ `
   }
 `;
 
-// Render the world once, then use small quarter-size buffers for light spill.
+// Use quarter-size buffers for light spill after rendering the main view.
 // On devices without renderable float colour, retain the direct WebGL path.
 export function atmosphere(renderer,scene,camera) {
   const available=renderer.extensions.has('EXT_color_buffer_float');
@@ -129,6 +148,7 @@ export function atmosphere(renderer,scene,camera) {
   `,{source:{value:null},pixel:{value:new THREE.Vector2()}});
   const soften=pass(blur,{source:{value:null},stepUV:{value:new THREE.Vector2()}});
   const u={
+    well:{value:new THREE.Vector3()},daylight:{value:new THREE.Color()},
     clip:{value:new THREE.Vector2()},viewScale:{value:new THREE.Vector2()},
     basis:{value:new THREE.Matrix3()},eye:{value:camera.position},
     source:{value:null},depthMap:{value:null},haze:{value:null},pixel:extract.uniforms.pixel
@@ -174,6 +194,11 @@ export function atmosphere(renderer,scene,camera) {
     soften.uniforms.source.value=temp.texture;
     soften.uniforms.stepUV.value.set(0,1.55/sh);
     draw(soften,small);
+    u.well.value.z=0;
+    for(const {x,start,bays,colour} of wells){
+      if(camera.position.z<start-12||camera.position.z>start+(bays-1)*9+14)continue;
+      u.well.value.set(x,start,bays);u.daylight.value.setHex(colour);break;
+    }
     u.basis.value.setFromMatrix4(camera.matrixWorld);
     u.clip.value.set(camera.near,camera.far);
     const projection=camera.projectionMatrix.elements;

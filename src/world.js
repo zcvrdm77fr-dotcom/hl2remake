@@ -79,7 +79,7 @@ function makeBadge(parent,x,z,mats,interactables) {
   g.fillStyle='#373c3b';g.font='17px monospace';g.fillText('STAFF PASS',19,83);
   g.font='bold 34px monospace';g.fillText('F. DOYLE',17,137);
   g.strokeStyle='#827d6a';g.strokeRect(17,154,349,1);
-  g.font='21px monospace';g.fillText('NORTH GATE   0138',17,195);
+  g.font='21px monospace';g.fillText('ASHGATE   0138',17,195);
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.155),new THREE.MeshStandardMaterial({map,roughness:.72}));
   face.rotation.x=-Math.PI/2;face.position.y=.0075;root.add(face);

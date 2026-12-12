@@ -54,12 +54,12 @@ function renderPanel(){
   }else if(name==='settings'){
     heading='Settings';html='<div class="row"><span>Sound</span><button id="soundToggle" class="toggle"></button></div><div class="row"><label for="volume">Volume<small id="volumeValue"></small></label><input id="volume" type="range" min="0" max="100" value="'+Number(prefs.volume)+'"></div><div class="row"><label for="sensitivity">Mouse sensitivity<small id="sensValue"></small></label><input id="sensitivity" type="range" min="1" max="100" value="'+Number(prefs.sensitivity)+'"></div><p class="helpfooter">Settings are saved in this browser.</p>';
   }else if(name==='pause'){
-    heading='Paused';html='<p class="fieldlabel">'+(game?.relay?'ECHO SHAFT · RELAY '+(game.relay.reached+1):game?.encounter?'PLATFORM ZERO · WATCHMAKER':game?.yard?'BELL YARD · NIGHT CREW':'GREYWICK · STATION SQUARE')+'</p>'+choice('continue','Resume','Return to the current chapter',true)+choice('pauseControls','Controls','Movement and actions',false,'keys')+choice('pauseSettings','Settings','Sound and mouse sensitivity',false,'gear')+'<button id="toMenu" class="closealt">'+(practice?'End practice':'Save and return to menu')+'</button>';
+    heading='Paused';html='<p class="fieldlabel">'+(game?.relay?'ECHO SHAFT · RELAY '+(game.relay.reached+1):game?.encounter?'PLATFORM ZERO · WATCHMAKER':game?.yard?'BELL YARD · NIGHT CREW':'GREYWICK · CINDER SQUARE')+'</p>'+choice('continue','Resume','Return to the current chapter',true)+choice('pauseControls','Controls','Movement and actions',false,'keys')+choice('pauseSettings','Settings','Sound and mouse sensitivity',false,'gear')+'<button id="toMenu" class="closealt">'+(practice?'End practice':'Save and return to menu')+'</button>';
     if(game.relay?.trial)html+=choice('trialAgain','Restart trial','Return to the start');
     if(!practice)html+='<button id="restartStory" class="closealt">Restart campaign</button>';
   }else if(name==='restartStory'){
     heading='Return to Greywick?';
-    html='<p class="helper">Starting over replaces your save in this browser. You’ll meet the dispatcher on the first platform.</p>'+choice('newGame','Start over','Station Square · Chapter 1',true)+'<button id="cancelRestart" class="closealt">Back to pause menu</button>';
+    html='<p class="helper">Starting over replaces your save in this browser. You’ll meet the dispatcher on the first platform.</p>'+choice('newGame','Start over','Cinder Square · Chapter 1',true)+'<button id="cancelRestart" class="closealt">Back to pause menu</button>';
   }else if(name==='defeat'){
     heading='Time stands still.';
     if(game.yard){
@@ -82,9 +82,9 @@ function renderPanel(){
     if(comparison)html+='<p class="helpfooter">Splits compared with your previous best.</p>';
     html+=choice('trialAgain','Run again','The clock starts when you move',true)+'<button id="toMenu" class="closealt">Main menu</button>';
   }else if(name==='winner'){
-    heading='The clock ticks on.';
+    heading='The Next Minute';
     const seconds=Math.floor(game.elapsed);
-    html='<p class="fieldlabel">THE WATCHMAKER FALLS</p><p class="helper">The last orb breaks the loop. A briefcase hits the platform. As the train clears the points, the dispatcher puts out his lamp.</p>'+row(practice?'Practice time':'Campaign time',[Math.floor(seconds/60)+' min '+seconds%60+' s'])+choice('replay',practice?'Practise again':'New campaign',practice?'Return to phase one':'Return to Station Square',true)+'<button id="toMenu" class="closealt">Main menu</button>';
+    html='<p class="fieldlabel">PLATFORM ZERO · THE LAST DEPARTURE</p><p class="helper">The last orb breaks the loop. A briefcase hits the platform. As the train clears the points, the dispatcher puts out his lamp.</p>'+row(practice?'Practice time':'Campaign time',[Math.floor(seconds/60)+' min '+seconds%60+' s'])+choice('replay',practice?'Practise again':'New campaign',practice?'Return to phase one':'Return to Cinder Square',true)+'<button id="toMenu" class="closealt">Main menu</button>';
   }
   content.innerHTML='<h2 id="panelTitle" tabindex="-1">'+heading+'</h2>'+html;
   const bind=(id,fn)=>{if($(id))$(id).onclick=fn};

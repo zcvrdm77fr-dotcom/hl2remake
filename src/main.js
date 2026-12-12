@@ -3,16 +3,16 @@ import { weatherWalls } from './graphics/Patina.js';
 import { depotLight } from './graphics/DepotLight.js?v=patina-1';
 import { Crossing } from './Crossing.js';
 import { crossingWorks } from './graphics/CrossingWorks.js?v=freight-2';
-import { dispatchScreens } from './graphics/DispatchScreens.js?v=freight-2';
+import { dispatchScreens } from './graphics/DispatchScreens.js?v=works-3';
 import { detailStation } from './graphics/StationDetails.js?v=freight-2';
 import { atmosphere } from './graphics/Atmosphere.js?v=patina-1';
 import { weaponContact, contactChips } from './WeaponContact.js';
 import { suitLight } from './graphics/SuitLamp.js';
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=freight-2';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=works-3';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
 import { buildRailYard } from './graphics/RailYard.js?v=freight-2';
 import { buildNightLine } from './NightLine.js?v=freight-2';
-import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=freight-2';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=works-3';
 import { poolFixtures } from './fixture-lights.js';
 import { dressAnnex } from './annex-art.js?v=freight-2';
 import { buildPulse } from './resonance.js?v=crossing-1';
@@ -20,10 +20,10 @@ import { bindTouchControls } from './touch.js?v=crossing-1';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=crossing-1';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=freight-2';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=works-3';
 import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=freight-2';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=crossing-1';
-import { STORY, OBJECTIVES } from './story.js?v=freight-2';
+import { STORY, OBJECTIVES } from './story.js?v=works-3';
 import { RetroAudio } from './audio/RetroAudio.js?v=crossing-1';
 
 const audio = new RetroAudio();
@@ -156,7 +156,7 @@ let muted = false;
 let transmitted=false, coilMessageDelay=0, heardLobbyRing=false;
 const journal=new Set();
 const saveKey='helix.checkpoint.v1';
-const checkpointNames={4:'Bell Works',5:'West Shaft',7:'Bell Yard',9:'Fen Line'};
+const checkpointNames={4:'Bell Works',5:'Marlow Shaft',7:'Bell Yard',9:'Fen Line'};
 function readCheckpoint(){
   try{
     const c=JSON.parse(localStorage.getItem(saveKey));
@@ -246,7 +246,7 @@ function setObjective() {
   objectiveClock=9;ui.detail.hidden=false;
   const item = OBJECTIVES[Math.max(0, Math.min(OBJECTIVES.length - 1, stage))];
   if(stage===2 && world.checkpointField.active){
-    ui.objective.textContent='North Gate';
+    ui.objective.textContent='Ashgate';
     ui.detail.textContent='Pull the orange plug with the Loadstar.';
   }else{
     ui.objective.textContent=item[0];
@@ -344,7 +344,7 @@ function setWeapon(type) {
   pistol.root.visible=type==='pistol';
   $('touchAttack').textContent=type==='gravity'?(carry.held?'Launch':'Pull'):type==='pistol'?'Fire':'Strike';
   $('touchSwitch').hidden=false;
-  ui.weaponName.textContent=type==='gravity'?'Loadstar':type==='pistol'?'Rook':'Breakiron';
+  ui.weaponName.textContent=type==='gravity'?'Loadstar':type==='pistol'?'Rook':'Railjack';
   ui.ammoReadout.classList.toggle('hidden',type!=='pistol');
   updateAmmo();
 }
@@ -681,7 +681,7 @@ function finishGame(won) {
   ui.hud.classList.remove('active'); ui.weaponLabel.classList.remove('active');
   ui.end.classList.remove('hidden');
   ui.subtitles.classList.remove('visible');ui.prompt.classList.remove('visible');
-  $('endTitle').textContent=won?(transmitted?'Lock Nine':'The Empty Line'):'Signal lost';
+  $('endTitle').textContent=won?(transmitted?'All Twenty-Three':'The Through Train'):'Signal lost';
   $('endDescription').textContent=won
     ? (transmitted?'The freight train leaves wagon six behind. Frank counts twenty-three people off the ladder.':'The tram clears the points. On the other track, wagon six keeps going.')
     : (checkpoint?'Checkpoint available at '+checkpointNames[checkpoint.stage]+'.':'Restart at the station.');

@@ -18,7 +18,7 @@ At Greywick station, find the transit pass on the ticket desk underneath the clo
 
 ![The Loadstar holding a freight case at Greywick station](docs/held.webp)
 
-A skitter folds its legs under its shell before it leaps. It commits to the direction it was facing. Dodge sideways or aim the empty Loadstar at it in midair and click to knock it back. Concrete sheds dust when Breakiron hits it, metal rings, and freight cases splinter. The Rook slide stays back after the last round.
+A skitter folds its legs under its shell before it leaps. It commits to the direction it was facing. Dodge sideways or aim the empty Loadstar at it in midair and click to knock it back. Concrete sheds dust when Railjack hits it, metal rings, and freight cases splinter. The Rook slide stays back after the last round.
 
 The orange phone by the west windows connects to Frank. Answering links the confiscation lab speaker to your suit and gives you a way to draw the hollow away while you restart the freight lift. Carry the spare coil from the workbench to the switchboard by the lift door. The flywheel starts turning when the lift has power.
 
@@ -39,9 +39,11 @@ The latch survives a reload. If you miss a signal, the tram keeps moving and the
 
 ## The Lost Hour
 
-[Play The Lost Hour](https://zcvrdm77fr-dotcom.github.io/hl2remake/lost-hour/) from the title screen. An old signal from dispatcher Arthur Bell leads Jack to Piper and Finch in Bell Yard. Run the three relays in Echo Shaft, then confront the Watchmaker at Platform Zero. The practice modes and timed run are also available directly from the menu.
+[Play The Lost Hour](https://zcvrdm77fr-dotcom.github.io/hl2remake/lost-hour/) from the title screen. An old signal from dispatcher Arthur Bell leads Jack to Grace Piper and Ellis Finch in Bell Yard. Run the three relays in Echo Shaft, then confront the Watchmaker at Platform Zero. The practice modes and timed run are also available directly from the menu.
 
 Both campaigns use English text and retain their existing browser save slots. The Lost Hour has 15 English radio clips synthesised with Flite. To regenerate the reel and its cue sheet after editing the dialogue, run `node scripts/voice-track.mjs` with FFmpeg built with libflite and libmp3lame.
+
+The Lost Hour draws its instruments from ten views of the same workshop models used in Wagon Six. To rebuild the sprite sheet with Playwright and Chromium installed, run `node scripts/bake-instruments.mjs`.
 
 ## Controls
 
@@ -54,8 +56,8 @@ Both campaigns use English text and retain their existing browser save slots. Th
 | Crouch or slide from a sprint | Hold C |
 | Ring the tram bell | E or right mouse |
 | Use an object or drop a held prop | E or right mouse |
-| Pull or launch with Loadstar, swing Breakiron or fire Rook | Left mouse or F |
-| Equip Breakiron / Rook / Loadstar | 1 / 2 / 3 |
+| Pull or launch with Loadstar, swing Railjack or fire Rook | Left mouse or F |
+| Equip Railjack / Rook / Loadstar | 1 / 2 / 3 |
 | Locate the objective and briefly stun nearby creatures | Q |
 | Toggle suit light | L |
 | Pause and read the radio log | Esc |

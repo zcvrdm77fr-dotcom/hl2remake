@@ -30,15 +30,15 @@ export const STORY = {
 };
 
 export const OBJECTIVES = [
-  ['Frank’s Pass','At the ticket desk beneath the clock.'],
-  ['Borrowed Papers','Use the pass at the reader.'],
+  ['A Borrowed Face','At the ticket desk beneath the clock.'],
+  ['Through Ashgate','Use the pass at the reader.'],
   ['Cold Evidence','Find the coolant coil on the low evidence bench.'],
   ['A Spark Below','Fit the coil at the switchboard by the lift door.'],
-  ['Down the Shaft','The call button is past the evidence room.'],
-  ['Bell Yard','Follow the tracks out of the lift.'],
-  ['The East Locker','Find the spare fuse in the east wall locker.'],
+  ['The Marlow Lift','The call button is past the evidence room.'],
+  ['The Night Crew','Follow the tracks out of the lift.'],
+  ['The Spare Fuse','Find the spare fuse in the east wall locker.'],
   ['High Water','Fit the fuse at the pump two desk.'],
-  ['The Sluice','Shut the pressure valve.'],
-  ['The Last Tram','Send both records from dispatch to help Frank, or board now.'],
+  ['Low Tide','Shut the pressure valve.'],
+  ['Last Call for the Fen Line','Send both records from dispatch to help Frank, or board now.'],
   ['Lock Nine','Watch the points at Lock Nine.']
 ];

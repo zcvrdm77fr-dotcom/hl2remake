@@ -14,7 +14,7 @@ const terminalMap = [
 const rifts = [
   {x:14.6,y:8.15},{x:14.2,y:4.55},{x:15.1,y:10.95},{x:17.2,y:7.55}
 ];
-const phaseTitles = ['The Interview','Missing Seconds','The Double'];
+const phaseTitles = ['A Private Appointment','The Stolen Second','False Witness'];
 const clamp = (value,min,max)=>Math.min(max,Math.max(min,value));
 const distanceBetween = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function closestOnSegment(start,end,target){

@@ -1,7 +1,7 @@
 import { rubbedMetal } from './graphics/Patina.js';
 import { looseProp, freightCrate } from './graphics/FreightProps.js?v=crossing-1';
 import * as THREE from 'three';
-import { loadstarModel } from './graphics/Loadstar.js';
+import { loadstarModel } from './graphics/Loadstar.js?v=works-3';
 
 const steel=new THREE.MeshStandardMaterial({color:0x6a6e6c,roughness:.55,metalness:.68});
 const dark=new THREE.MeshStandardMaterial({color:0x292d2c,roughness:.72,metalness:.27});

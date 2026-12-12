@@ -29,13 +29,15 @@ class CityGame {
     this.coarse=matchMedia("(pointer:coarse)");this.pixelBudget=310000;this.frameSample=0;this.sampleFrames=0;
     this.reset();
     gameArt(this);railArt(this);relayArt(this);
+    this.instruments=new Image();
+    this.instruments.src='assets/instruments.webp?v=works-3';
   }
   reset() {
     this.map=this.streetMap;this.relay=null;this.encounter=null;this.yard=null;this.storyStarted=false;this.ui.radio.clear();this.dashTime=0;this.dashCooldown=0;
     this.dashX=0;this.dashY=0;this.walkForward=0;this.walkSide=0;this.footstep=0;
     this.x=3.3;this.y=8.5;this.angle=-.08;this.cameraPitch=0;this.held=-1;this.done=0;this.elapsed=0;
     this.cells=[{x:6.6,y:8.1,type:'cell',inPlace:false},{x:16.8,y:10.3,type:'cell',inPlace:false}];
-    this.completed=false;this.beam=0;this.bob=0;
+    this.completed=false;this.beam=0;this.bob=0;this.instrumentLoad=0;
   }
   value(x,y){return Number(this.map[Math.floor(y)]?.[Math.floor(x)]??1)}
   clear(x,y,r=.19){return !this.value(x-r,y-r)&&!this.value(x+r,y-r)&&!this.value(x-r,y+r)&&!this.value(x+r,y+r)}
@@ -187,7 +189,7 @@ class CityGame {
   }
   updateUI(){
     const e=this.encounter;
-    this.ui.section.textContent=e?'PLATFORM ZERO':this.relay?'ECHO SHAFT':this.yard?'BELL YARD':'STATION SQUARE';
+    this.ui.section.textContent=e?'PLATFORM ZERO':this.relay?'ECHO SHAFT':this.yard?'BELL YARD':'CINDER SQUARE';
     this.ui.arena.classList.toggle('yard',!!this.yard);
     this.ui.arena.classList.toggle('relay',!!this.relay);
     this.ui.kind.textContent=this.relay?(this.relay.trial?'TIME TRIAL':'SIGNAL CHAIN'):this.yard?.armed?'SWITCHBACK':'LOADSTAR';
@@ -238,6 +240,8 @@ class CityGame {
       if(this.clear(this.x+dx/steps,this.y))this.x+=dx/steps;
       if(this.clear(this.x,this.y+dy/steps))this.y+=dy/steps;
     }
+    const weight=this.yard?.armed ? this.yard.ammo/12 : this.encounter?.holding ? 1 : this.held>=0 ? .75 : 0;
+    this.instrumentLoad+=(weight-this.instrumentLoad)*(1-Math.exp(-dt*13));
     this.bob+=Math.min(1,Math.hypot(f,s))*dt*8;this.beam=Math.max(0,this.beam-dt*2.5);
     if(time>this.messageEnd&&this.ui.notice.textContent)this.ui.notice.textContent='';
     this.ui.radio.update(Math.min(.5,interval));
@@ -351,10 +355,11 @@ class CityGame {
       const fog=g.createLinearGradient(0,mid-H*.2,0,mid+H*.13);
       fog.addColorStop(0,'#75a79a00');fog.addColorStop(.64,'#8eb9ac12');fog.addColorStop(1,'#93ac9e00');g.fillStyle=fog;g.fillRect(0,mid-H*.2,W,H*.33);
     }
-    if(this.yard?.armed)drawPulseRifle(this,W,H);else if(!this.relay)this.drawGun(W,H);this.mapOverlay(W,H);this.drawBearing(W,H);
+    if(!this.relay)this.drawInstrument(W,H);
+    this.mapOverlay(W,H);this.drawBearing(W,H);
     if(this.beam>.6&&!this.yard?.armed){
       g.save();g.globalAlpha=(this.beam-.6)*.9;g.strokeStyle=fight?.holding?'#8cfbff':'#ffd398';g.lineWidth=2;
-      g.beginPath();g.moveTo(W*.76,H*.8);g.quadraticCurveTo(W*.66,H*.61,W*.5,H*.5);g.stroke();g.restore();
+      g.beginPath();g.moveTo(this.tipX??W*.76,this.tipY??H*.8);g.quadraticCurveTo(W*.62,H*.59,W*.5,H*.5);g.stroke();g.restore();
     }
     if(fight?.result==='won'){g.fillStyle='rgba(165,224,211,'+(1-clamp(fight.outro/fight.endingLength,0,1))*.45+')';g.fillRect(0,0,W,H)}
   }
@@ -387,6 +392,24 @@ class CityGame {
     const name=e?'WATCHMAKER':this.relay?(obj===this.relay.target?'RELAY 0'+(this.relay.reached+1):'CURTAIN'):this.yard?(this.yard.clear?'GATE':this.yard.armed?'WAVE':'NIGHT CREW'):this.held>=0?'RELAY':this.done===2?'GATE':'CELL';
     const label=(relative<-.65?'◀  ':'')+name+'  '+Math.round(this.distance(obj)*2.3)+' m'+(relative>.65?'  ▶':'');
     if(this.ui.bearing.textContent!==label)this.ui.bearing.textContent=label;
+  }
+  drawInstrument(W,H){
+    const sheet=this.instruments,y=this.yard?.armed?this.yard:null;
+    // Keep the vector drawings available offline or while the atlas loads.
+    if(!sheet.complete||!sheet.naturalWidth){
+      if(y)drawPulseRifle(this,W,H);else this.drawGun(W,H);
+      return;
+    }
+    const frame=Math.round(this.instrumentLoad*4);
+    const portrait=W<H;
+    const width=Math.min(W*(portrait ? .55 : .405),H*.713);
+    const x=portrait ? W*.265 : Math.min(W*.525,W-width*.91-22*Math.min(W/155,H/105,4.3)-27);
+    const bounce=Math.sin(this.bob)*.007;
+    const pulse=y?y.cooldown/.19:this.beam;
+    const settle=y?.reloadTime?Math.sin(Math.PI*y.reloadTime/1.35):0;
+    const top=H-width*(.69-bounce-pulse*.047-settle*.12);
+    this.ctx.drawImage(sheet,frame*480,y?336:0,480,336,x,top,width,width*.7);
+    this.tipX=x+width*.167;this.tipY=top+width*(.171-.014*frame);
   }
   drawGun(W,H){
     const g=this.ctx;g.save();const size=Math.min(W*.44,H*.67),x=W-size*.96,y=H-size*.62+Math.sin(this.bob)*1.5+this.beam*7;g.translate(x,y);g.scale(size/260,size/260);

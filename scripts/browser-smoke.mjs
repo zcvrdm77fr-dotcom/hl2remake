@@ -431,9 +431,11 @@ try {
   await hour.getByRole('heading',{name:'The Lost Hour'}).waitFor();
   await hour.getByRole('button',{name:/Continue campaign/}).tap();
   await hour.waitForFunction(()=>radio.buffer||radio.fallback);
+  await hour.evaluate(()=>game.instruments.decode());
   const english=await hour.evaluate(()=>{
     const clips=Object.keys(dialogue);
-    return document.documentElement.lang==='en' && document.getElementById('sectionName').textContent==='BELL YARD' &&
+    return game.instruments.naturalWidth===2400 && game.instruments.naturalHeight===672 &&
+      document.documentElement.lang==='en' && document.getElementById('sectionName').textContent==='BELL YARD' &&
       document.getElementById('mission').textContent.includes('Piper and Finch') &&
       clips.length===15 && radio.buffer && clips.every(id=>{
         const [start,length]=radioClips[id];
@@ -441,6 +443,8 @@ try {
       });
   });
   if(!english)throw Error('The Lost Hour failed its dialogue or save compatibility check');
+  await hour.evaluate(()=>game.openYard({armed:true,wave:0}));
+  await hour.waitForFunction(()=>game.instrumentLoad>.9 && document.getElementById('weaponKind').textContent==='SWITCHBACK');
   await hour.close();
   if (errors.length || badResponses.length) {
     throw new Error('Browser reported errors or failed resources');

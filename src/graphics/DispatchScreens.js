@@ -56,7 +56,7 @@ function display(root,station,index){
 export function dispatchScreens(world){
   const l=world.lower;
   const entries=[
-    [world.scanner,'NORTH GATE'],[world.powerConsole,'GENERATOR'],[world.liftConsole,'WEST SHAFT'],
+    [world.scanner,'ASHGATE'],[world.powerConsole,'GENERATOR'],[world.liftConsole,'MARLOW SHAFT'],
     [l.shaftRecorder,'DISPATCH'],[l.recorder,'BELL YARD'],[l.pumpConsole,'DRAINAGE'],
     [l.uplink,'LOCK NINE'],[l.tramConsole,'FEN LINE']
   ].map(([node,label],i)=>display(node,label,i));

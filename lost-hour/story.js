@@ -2,8 +2,8 @@
 
 const speakers = {
   arthur: {name:'Arthur Bell', channel:'STATION ARCHIVE', color:'#90e4d9'},
-  piper: {name:'Piper', channel:'NIGHT CREW · 09', color:'#f4ba70'},
-  finch: {name:'Finch', channel:'NIGHT CREW · 09', color:'#bedb94'},
+  piper: {name:'Grace Piper', channel:'NIGHT CREW · 09', color:'#f4ba70'},
+  finch: {name:'Ellis Finch', channel:'NIGHT CREW · 09', color:'#bedb94'},
   control: {name:'Rail Control', channel:'INTERCEPT', color:'#ff9879'},
   watchmaker: {name:'The Watchmaker', channel:'UNLISTED FREQUENCY', color:'#adc4ed'}
 };

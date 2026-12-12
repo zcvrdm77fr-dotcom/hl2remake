@@ -33,7 +33,7 @@ function casting(w,h,d,r){
   return new THREE.ExtrudeGeometry(s,{depth:d,bevelSegments:2,bevelSize:.003,bevelThickness:.003,curveSegments:5}).translate(0,0,-d/2);
 }
 
-function enamelFace(){
+function enamelFace(yard){
   const c=document.createElement('canvas');c.width=c.height=512;
   const g=c.getContext('2d');g.translate(256,256);
   const wash=g.createRadialGradient(0,-64,40,0,0,257);
@@ -47,17 +47,18 @@ function enamelFace(){
     g.save();g.rotate(-a);g.fillRect(major?169:187,-(major?4:2),major?39:19,major?8:4);g.restore();
     if(major){g.font='600 35px monospace';g.fillText(String(i/5),137*Math.cos(a),-137*Math.sin(a))}
   }
-  g.fillStyle='#efe4c1';g.font='bold 34px Arial';g.fillText('LOADSTAR',0,92);
-  g.fillStyle='#a5bba4';g.font='bold 22px monospace';g.fillText('GR   •   042',0,133);
+  g.fillStyle='#efe4c1';g.font='bold 34px Arial';g.fillText(yard?'SWITCHBACK':'LOADSTAR',0,92);
+  g.fillStyle='#a5bba4';g.font='bold 22px monospace';g.fillText(yard?'BY   •   108':'GR   •   042',0,133);
   g.lineWidth=4;g.beginPath();g.arc(0,0,80,Math.PI+.2,Math.PI*2-.2);g.stroke();
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   return new THREE.MeshBasicMaterial({map});
 }
 
-export function loadstarModel(root,mats){
+// The depot has a second, blue-grey rig for work on the points.
+export function loadstarModel(root,mats,yard=false){
   const metal=(color,roughness,metalness)=>rubbedMetal(new THREE.MeshStandardMaterial({color,roughness,metalness}));
   const iron=metal(0x515956,.57,.67),rim=metal(0xb2b1a3,.36,.78),brass=metal(0xb8874a,.39,.69);
-  const enamel=metal(0xb87532,.54,.36);
+  const enamel=metal(yard?0x4e7586:0xa36229,.48,.41);
   // Project wear along the body rather than stretching one chip across
   // an entire side of an extrusion. High spots expose the primer first.
   const steelFinish=enamel.onBeforeCompile;
@@ -69,7 +70,9 @@ export function loadstarModel(root,mats){
       wearUV=(n.x>n.y&&n.x>n.z?position.zy:n.y>n.z?position.xz:position.xy)*5.2;
     `);
     shader.fragmentShader='varying float bevel;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-      float chips=smoothstep(.71,.81,wear.g*.49+wear.r*.33+scuff*.18+.21*bevel);
+      float chips=smoothstep(.68,.77,wear.g*.49+wear.r*.33+scuff*.18+.25*bevel);
+      float grime=smoothstep(.35,.91,wear.b*.59+wear.r*.41);
+      diffuseColor.rgb*=.68+.46*grime;
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.074,.073,.06)+vec3(.22)*bevel,chips);
       #include <roughnessmap_fragment>
     `);
@@ -79,7 +82,7 @@ export function loadstarModel(root,mats){
   const graphite=metal(0x2d393a,.59,.42);
   enamel.normalMap=mats.steel.normalMap;enamel.normalScale.set(.27,.27);
   const liner=new THREE.MeshStandardMaterial({color:0x100f10,roughness:.88});
-  const light=new THREE.MeshStandardMaterial({color:0x65c8c0,emissive:0x51e9db,emissiveIntensity:1.04});
+  const light=new THREE.MeshStandardMaterial({color:0x65c8c0,emissive:yard?0x7dbaff:0x51e9db,emissiveIntensity:1.04});
   const main=batch(root);
   const add=main.add;
   const disc=(x,y,z,r,h,m,sides=40)=>add(new THREE.CylinderGeometry(r,r,h,sides),m,x,y,z,Math.PI/2);
@@ -92,7 +95,17 @@ export function loadstarModel(root,mats){
   add(casting(.326,.249,.042,.055),iron,0,0,.147);
   add(casting(.307,.229,.017,.05),liner,0,0,.175);
   add(casting(.30,.223,.014,.047),enamel,0,0,.183);
-  add(casting(.302,.046,.263,.015),enamel,0,.112,.021);
+  // Recessed, ribbed cover, flanked by two separate lengths of conduit.
+  add(casting(.262,.061,.274,.021),iron,.009,.112,.021);
+  add(casting(.167,.024,.195,.012),liner,.013,.141,.032);
+  for(let i=0;i<11;i++){
+    const z=-.053+i*.017;
+    add(new THREE.BoxGeometry(.152,.012,.008),i===0||i===10?rim:graphite,.013,.154,z,-.27);
+  }
+  for(const s of [-1,1]){
+    add(casting(.037,.035,.267,.015),enamel,s*.111+.01,.145,.021);
+    for(const z of [-.08,.12])add(new THREE.CylinderGeometry(.009,.009,.005,6),brass,s*.111+.01,.166,z);
+  }
   for(const s of [-1,1]){
     add(casting(.032,.176,.22,.011),enamel,s*.158,-.005,.028);
     for(let i=0;i<8;i++){
@@ -105,13 +118,24 @@ export function loadstarModel(root,mats){
       add(new THREE.BoxGeometry(.011,.002,.001),liner,s*.127,y,.2025,0,0,s*.45);
     }
   }
-  // An inset mechanical load meter with a separate moving hand.
+  // The rolled surround projects above the old square chassis. Only
+  // the top part of the collar is exposed, like the hood on a station clock.
   const dx=-.024,dy=.028;
+  disc(dx,dy,.127,.134,.106,graphite);
+  disc(dx,dy,.168,.126,.048,enamel);
+  for(let i=0;i<=12;i++){
+    const a=.31+i*.21;
+    add(new THREE.BoxGeometry(.009,.023,.049),iron,dx+.127*Math.cos(a),dy+.127*Math.sin(a),.164,0,0,a-Math.PI/2);
+  }
+  for(const [radius,depth,z,m] of [[.109,.006,.196,iron],[.106,.002,.202,brass]]){
+    rimAt(dx,dy,z,radius,depth,m);
+  }
+  // An inset mechanical load meter with a separate moving hand.
   disc(dx,dy,.197,.101,.038,graphite);
   rimAt(dx,dy,.217,.092,.008,rim);
   disc(dx,dy,.221,.086,.011,liner);
   rimAt(dx,dy,.228,.081,.003,brass);
-  add(new THREE.CircleGeometry(.078,56),enamelFace(),dx,dy,.228);
+  add(new THREE.CircleGeometry(.078,56),enamelFace(yard),dx,dy,.228);
   const hand=new THREE.Mesh(new THREE.BoxGeometry(.079,.0034,.002).translate(.025,0,0),
     new THREE.MeshBasicMaterial({color:0xff9358}));
   hand.position.set(dx,dy,.231);hand.rotation.z=3.46;root.add(hand);
@@ -131,10 +155,20 @@ export function loadstarModel(root,mats){
     bars.instanceColor.needsUpdate=true;reading=count;
   }
   showLoad(0);root.add(bars);
-  for(let i=0;i<9;i++)add(new THREE.BoxGeometry(.012,.008,.069),iron,-.098+i*.022,.142,.065);
+  // Braided return line, its retaining straps and a bakelite service plate.
+  hose([[-.109,.105,.156],[-.17,.145,.12],[-.194,.126,.033],[-.181,.119,-.128],[-.102,.067,-.245]],.016,graphite);
+  for(const z of [-.072,.013,.073])disc(-.19,.125,z,.021,.014,brass,12);
+  add(casting(.046,.068,.018,.006),liner,.099,-.064,.196);
+  add(casting(.039,.062,.015,.006),brass,.099,-.064,.202);
+  for(let i=0;i<4;i++)add(new THREE.BoxGeometry(i===3?.016:.024,.004,.002),graphite,.099,-.047-i*.01,.212);
+  for(const s of [-1,1]){
+    // The top guard is bent from one length of dark steel.
+    hose([[s*.121,.018,-.22],[s*.165,.081,-.23],[s*.155,.147,-.183],[s*.117,.158,-.119]],.016,iron);
+    disc(s*.112,.152,-.116,.024,.036,brass,8);
+  }
 
   // Return hoses and a worn glove.
-  for(const z of [-.125,-.152,-.179])rimAt(0,0,z,.117,.012,brass);
+
   for(const s of [-1,1]){
     hose([[s*.12,.079,.09],[s*.17,.141,.06],[s*.186,.133,-.092],[s*.12,.051,-.23]],.018,rubber);
     hose([[s*.121,.085,.09],[s*.153,.138,.061],[s*.164,.14,-.082],[s*.113,.058,-.224]],.007,brass);
@@ -154,12 +188,32 @@ export function loadstarModel(root,mats){
     const t=i*.017;
     add(new THREE.TorusGeometry(.074,.008,6,24),i===1?iron:rubber,-.236-t*.26,-.182-t*.42,.041+t,.41,-.19);
   }
+  // Gathered sleeve at the wrist with a double seam and a brass cuff stud.
+  for(const [t,r,m] of [[0,.09,liner],[.012,.094,rubber],[.039,.096,rubber],[.049,.092,iron]]){
+    add(new THREE.TorusGeometry(r,.009,6,32),m,-.269-t*.36,-.24-t*.68,.19+t,.57,-.26);
+  }
+  disc(-.33,-.212,.243,.012,.012,brass,8);
+  for(let i=0;i<5;i++){
+    const z=-.101-i*.022;
+    disc(0,.026,z,.123,.012,i%2===0?brass:graphite,28);
+  }
   // Suspended gyroscope and open crescent frame. The rings precess under load.
   disc(0,0,-.139,.11,.128,liner);
   disc(0,0,-.2,.135,.027,iron);
   rimAt(0,0,-.224,.12,.011,light);
   const centre=new THREE.Group();centre.position.set(0,.118,-.394);root.add(centre);
-  const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.065,2),light);centre.add(orb);
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.044,20,12),light);centre.add(orb);
+  const cage=batch(centre);
+  for(let i=0;i<(yard?6:3);i++){
+    cage.add(new THREE.TorusGeometry(.051,.004,6,28),yard?rim:brass,0,0,0,0,Math.PI*i/(yard?6:3));
+  }
+  cage.finish();
+  if(yard){
+    for(const s of [-1,1]){
+      add(casting(.039,.044,.27,.012),rim,.01+s*.108,.17,.025);
+      for(let i=0;i<4;i++)add(new THREE.BoxGeometry(.027,.005,.02),light,.01+s*.108,.196,-.052+.051*i);
+    }
+  }
   const rings=[];
   for(const [radius,thickness,mat,tilt] of [[.094,.008,brass,.6],[.121,.009,rim,-.57],[.134,.003,light,-.57]]){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,thickness,8,56),mat);
@@ -187,11 +241,19 @@ export function loadstarModel(root,mats){
   }
   main.finish();
   root.traverse(part=>{if(part.isMesh)part.layers.enable(1)});
+  let previous=0,needle=0,velocity=0;
   return {tips,animate(t,load,kick){
     showLoad(load);
-    hand.rotation.z=3.46-3.77*load-.08*kick;
+    // A damped coil lets the needle overshoot briefly when weight changes.
+    const dt=t-previous;previous=t;
+    if(dt<=0||dt>.12){needle=load;velocity=0}
+    else for(let step=0;step<dt;){
+      const h=Math.min(.008,dt-step);step+=h;
+      velocity+=h*(420*(load-needle)-24*velocity);needle+=h*velocity;
+    }
+    hand.rotation.z=3.46-3.77*THREE.MathUtils.clamp(needle,0,1)-.08*kick;
     light.emissiveIntensity=.9+load*1.35+.19*kick;
-    orb.rotation.y=t*.66;
+    centre.rotation.y=.35*Math.sin(t*1.6)+load*.74;
     centre.position.y=.118+.007*Math.sin(t*2.7)+.031*load;
     for(let i=0;i<rings.length;i++){
       const sign=i===0?1:-1;

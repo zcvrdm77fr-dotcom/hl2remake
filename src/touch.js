@@ -2,7 +2,7 @@
 export function bindTouchControls({canvas, isRunning, look, attack, interact, swap, pause}) {
   const pad=document.getElementById('movePad');
   const stick=pad.firstElementChild;
-  const input={forward:0,right:0,jump:false,sprint:false};
+  const input={forward:0,right:0,jump:false,sprint:false,duck:false};
   let moveId=null, lookId=null, lastX=0, lastY=0;
 
   function move(e) {
@@ -32,11 +32,14 @@ export function bindTouchControls({canvas, isRunning, look, attack, interact, sw
     look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY;
   });
   canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===lookId)lookId=null});
+  const duck=document.getElementById('touchCrouch');
+  duck.onpointerdown=e=>{if(isRunning()){duck.setPointerCapture(e.pointerId);input.duck=true}};
+  duck.onlostpointercapture=()=>{input.duck=false};
   const jump=document.getElementById('touchJump');
   jump.onpointerdown=e=>{if(isRunning()){jump.setPointerCapture(e.pointerId);input.jump=true}};
   jump.onlostpointercapture=()=>{input.jump=false};
   for(const [id,act] of Object.entries({touchAttack:attack,touchUse:interact,touchSwitch:swap,touchPause:pause})){
     document.getElementById(id).onclick=()=>{if(isRunning())act()};
   }
-  return {input,clear(){releaseMove();lookId=null;input.jump=false}};
+  return {input,clear(){releaseMove();lookId=null;input.jump=false;input.duck=false}};
 }

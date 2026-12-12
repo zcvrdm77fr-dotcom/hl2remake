@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
 export function stationClock(hall){
-  const rig=new THREE.Group();rig.position.set(9.8,3.25,14.4);rig.rotation.y=-.23;hall.add(rig);
+  const rig=new THREE.Group();rig.position.set(9.8,2.52,14.86);rig.rotation.y=-.23;hall.add(rig);
   const steel=new THREE.MeshStandardMaterial({color:0x535853,roughness:.58,metalness:.48});
   const black=new THREE.MeshStandardMaterial({color:0x272a29,roughness:.78});
   const mount=new THREE.Mesh(new THREE.CylinderGeometry(.033,.033,1.08,12),steel);
-  mount.position.y=.94;rig.add(mount);
+  mount.position.y=.83;rig.add(mount);
   const casework=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.12,64),steel);
   casework.rotation.x=Math.PI/2;rig.add(casework);
   const canvas=document.createElement('canvas');canvas.width=canvas.height=384;

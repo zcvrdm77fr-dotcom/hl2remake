@@ -7,7 +7,7 @@
   <meta name="description" content="An unofficial Half-Life 2 fan campaign. Escape City 17 as Gordon Freeman and help the Resistance intercept a Combine prisoner train.">
   <title>Half-Life 2: Remake — City 17</title>
   <link rel="icon" href="assets/lambda.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=field-kit-1">
+  <link rel="stylesheet" href="style.css?v=crossing-1">
   <script type="importmap">
     {
       "imports": {
@@ -25,9 +25,10 @@
       </div>
       <div class="title-menu">
         <div class="title-copy">
-          <p>City 17 · Freight station</p>
+          <p>City 17 · 07.12</p>
           <h1 id="campaignTitle" aria-label="Half-Life 2: Remake">HALF-LIFE<sup>2</sup><em>Remake</em></h1>
-          <span>An unofficial Half-Life 2 campaign.</span>
+          <span class="campaign-name">Last Crossing</span>
+          <span>The 07.18 carries 23 prisoners. You have one stop to reach them.</span>
         </div>
         <div class="title-actions">
           <button id="startButton" class="menu-start-button" type="button" disabled>Loading City 17…</button>
@@ -35,6 +36,7 @@
           <small class="desktop-guide">WASD move · E use/drop · Click pull/launch</small>
           <small class="touch-guide">Left pad to move · Swipe to look</small>
           <a class="campaign-link" href="aikakatkos/" hreflang="fi" lang="fi">Aikakatkos (suomeksi) <span aria-hidden="true">→</span></a>
+          <small class="credit">An unofficial fan campaign</small>
           <small id="bootMessage" role="status"></small>
         </div>
       </div>
@@ -44,6 +46,7 @@
       <div class="mission-readout">
         <h2 id="objectiveTitle">Barney’s pass</h2>
         <p id="objectiveDetail">At the ticket desk beneath the clock.</p>
+        <p id="crossingHint" hidden></p>
         <div class="signal-line"><span class="pulse-key">Q</span><span id="pulseState">Pulse ready</span></div>
       </div>
       <div id="touchControls" aria-label="Touch controls">
@@ -52,7 +55,7 @@
         <div id="movePad" aria-label="Movement pad"><span></span></div>
         <div class="touch-actions">
           <button id="touchPulse">Pulse</button>
-          <button id="touchSwitch" hidden>Swap</button><button id="touchJump">Jump</button>
+          <button id="touchSwitch" hidden>Swap</button><button id="touchCrouch">Crouch</button><button id="touchJump">Jump</button>
           <button id="touchUse">Use</button><button id="touchAttack">Pull</button>
         </div>
       </div>
@@ -78,13 +81,19 @@
 
     <section id="pauseScreen" class="screen modal-screen hidden">
       <div class="modal-panel">
+        <small id="chapterLabel"></small>
         <h2>Paused</h2>
         <p id="pauseObjective"></p>
         <details id="journal"><summary>Radio log <span id="logCount">0 / 2 records</span></summary><div id="radioLog"></div></details>
+        <label class="setting">Graphics <select id="quality">
+          <option value="auto">Auto</option>
+          <option value="high">High</option>
+          <option value="lean">Performance</option>
+        </select></label>
         <button id="resumeButton" class="primary-button">Resume</button>
         <button id="pauseQuitButton" class="secondary-button">Return to menu</button>
-        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · E use · F attack · L light · Q pulse · 1 crowbar · 2 pistol · 3 gravity gun · Esc resume</div>
-        <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint. Use Swap to select the gravity gun. Pull grabs an object or knocks a leaping headcrab back. Launch throws a held object and Use drops it.</div>
+        <div class="modal-foot desktop-guide">WASD move · Mouse or ← → look · PgUp / PgDn aim<br>Space jump · C crouch or slide while sprinting · E use or ring bell · F attack · L light · Q pulse · 1 crowbar · 2 pistol · 3 gravity gun · Esc resume</div>
+        <div class="modal-foot touch-guide">Swipe to look. Push the pad to its edge to sprint. Hold Crouch while sprinting to slide. Use Swap to select the gravity gun. Tap Bell at a white light on the tram. Pull grabs an object or knocks a leaping headcrab back. Launch throws a held object and Use drops it.</div>
       </div>
     </section>
 
@@ -117,6 +126,6 @@
       };
     })();
   </script>
-  <script type="module" src="src/main.js?v=parasite-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
+  <script type="module" src="src/main.js?v=patina-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
 </body>
 </html>

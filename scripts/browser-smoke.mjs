@@ -19,6 +19,7 @@ try {
 
   const launchOptions = {
     headless: true,
+    executablePath: process.env.CHROMIUM_PATH || undefined,
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
   };
   browser = await chromium.launch(launchOptions);
@@ -42,6 +43,71 @@ try {
         const surfaces = ['concrete','tile','steel','dado','masonry'];
         return models.every(name => names.has(name)) && scene.environment?.image?.width &&
           surfaces.every(name => ['map','normalMap','roughnessMap'].every(channel => world.mats[name][channel]?.image?.width));
+      };
+      window.checkFinishes=()=>{
+        // Force both paths even on machines that have already reduced resolution.
+        const saved=quality.value;
+        const draw=renderer.render;
+        const before=manipulator.root.visible;
+        const views=[];
+        // Count only renders of the game scene. WebGL also uses render targets
+        // for its internal shadow and environment maps in every quality mode.
+        renderer.render=function(object,view){
+          if(object===scene)views.push({view,target:renderer.getRenderTarget()});
+          return draw.call(this,object,view);
+        };
+        function direct(){
+          views.length=0;quality.value='lean';renderFrame();
+          if(views.length!==1||views[0].view!==camera||views[0].target)
+            throw Error('Performance mode must draw the main view directly');
+        }
+        try{
+          camera.position.set(0,1.66,24);camera.lookAt(0,1.66,0);
+          direct();
+          if(optics.available){
+            views.length=0;quality.value='high';renderFrame();
+            if(!views.some(({view,target})=>view!==camera&&view.position.y<0&&target))
+              throw Error('Missing floor reflection');
+            if(manipulator.root.visible!==before||!world.arrivalsFloor.visible||renderer.getRenderTarget())
+              throw Error('Reflection did not restore the main view');
+            direct();
+          }
+        }finally{
+          quality.value=saved;renderer.render=draw;
+        }
+      };
+      window.checkStation = () => {
+        running=true;
+        const aim=(x,z,tx,ty,tz)=>{
+          physics.reset(new THREE.Vector3(x,0,z));camera.lookAt(tx,ty,tz);scene.updateMatrixWorld(true);
+          interact();
+        };
+        for(const [x,z] of [[6.6,12.4],[-6.6,19.6],[-9.65,-175.5],[9.65,-160.8]]){
+          if(!physics.blocked(x,z))throw Error('Missing column collision at '+x+', '+z);
+        }
+        for(const [x,z] of [[0,12.4],[8.3,17.1],[9.87,16.3],[0,-160.8],[5.6,-168.7]]){
+          if(physics.blocked(x,z))throw Error('Blocked aisle at '+x+', '+z);
+        }
+        aim(9.87,16.3,9.87,1.02,14.86);
+        if(stage!==1||!hasBadge)throw Error('Kiosk blocks collection of the transit pass');
+        aim(-5.1,.98,-5.1,1.79,-1.21);
+        if(stage!==2||!world.doors[0].opening)throw Error('Gate reader is unreachable');
+        for(const [x,z] of [[11,-34],[12,-152],[14,-198],[13,-242]]){
+          if(!physics.blocked(x,z))throw Error('Open room boundary at '+z);
+        }
+        const fwd=new THREE.Vector3(0,0,-1);
+        physics.reset(new THREE.Vector3(1,0,20));
+        const move=duck=>physics.update(1/60,fwd,{forward:1,right:0},false,true,duck);
+        for(let i=0;i<20;i++)move(false);
+        if(!move(true).slideStarted||physics.height>1.2)throw Error('Sprint did not enter slide');
+        const z=physics.feet.z;
+        const beam={minX:-1,maxX:3,minZ:z-6,maxZ:z-.5,minY:1.25,maxY:4};
+        world.colliders.push(beam);
+        for(let i=0;i<43;i++)move(false);
+        if(physics.feet.z>z-2||physics.height>=1.25)throw Error('Failed to slide under a low beam');
+        for(let i=0;i<70;i++)move(false);
+        if(physics.height<1.8)throw Error('Failed to stand up beyond beam');
+        world.colliders.pop();running=false;
       };
       window.answerLobbyPhone = () => {
         running=true;
@@ -115,6 +181,27 @@ try {
         closePressureValve(lower,world,true);
         if(lower.drained!==1||lower.gateTravel!==1||physics.blocked(0,-241))throw Error('Tram checkpoint restored a closed sluice');
       };
+      window.checkCrossing=()=>{
+        running=true;stage=6;setWeapon('gravity');
+        physics.reset(new THREE.Vector3(5.6,0,-164));
+        camera.lookAt(5.6,.6,-167);scene.updateMatrixWorld(true);
+        interact();
+        if(carry.held?.kind!=='drum')throw Error('Could not grab the striped drum');
+        physics.reset(new THREE.Vector3(2.1,0,-170.62));
+        camera.lookAt(2.1,1.66,-173);scene.updateMatrixWorld(true);
+        function step(count){
+          for(let i=0;i<count;i++){
+            carry.update(1/60,enemies,damageEnemy);
+            updateCrossing(1/60);
+          }
+        }
+        step(100);
+        if(crossing.latched||crossing.pressure)throw Error('Held prop pressed the scale');
+        interact();step(150);
+        if(!world.lower.bypass||!crossing.latched||!journal.has('scaleSet'))throw Error('Dropped drum did not latch the points');
+        if(!JSON.parse(localStorage.getItem(saveKey)).journal.includes('scaleSet'))throw Error('Lost optional progress');
+        running=false;
+      };
       window.rideCanalTram=rescued=>{
         const lower=world.lower;
         if(rescued){stage=9;transmitted=true}
@@ -125,7 +212,11 @@ try {
         if(getLookedAtInteractable()?.node!==lower.tramConsole)throw Error('Dispatch console cannot be reached');
         interact();
         if(!tramRide||!lower.tramRunning)throw Error('Could not board the service tram');
-        for(let i=0;i<650;i++)animateChapterTwo(lower,1/60,i/60);
+        for(let i=0;i<650;i++){
+          animateChapterTwo(lower,1/60,i/60);updateCrossing(1/60);
+          if(i===140||i===350){interact();interact()}
+        }
+        if(crossing.rescued!==rescued)throw Error('Tram bell response did not match the scale state');
         const door=lower.junction.door.position.x,wagon=lower.junction.car.position.x;
         if(rescued?(door> -2.95||Math.abs(wagon)>.3):(door!==0||wagon<10))throw Error('Wagon six took the wrong siding outcome');
         running=false;
@@ -211,7 +302,7 @@ try {
         camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);
         updateYard(7,camera.position);lightFixtures(1,camera.position);scene.updateMatrixWorld(true);
         ui.subtitles.classList.remove('visible');ui.toast.classList.remove('visible');
-        renderer.render(scene,camera);
+        renderFrame();
         const canvas=renderer.domElement;
         return {jpg:canvas.toDataURL('image/jpeg',.85),png:includePreview?canvas.toDataURL('image/png'):null};
       };
@@ -262,6 +353,7 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#resumeButton').waitFor({state:'visible'});
   await page.waitForFunction(() => window.annexArtReady(), null, { timeout: 45000 });
+  await page.evaluate(()=>window.checkFinishes());
   const views = {
     reception: [0,1.66,24,0,1.88,-1],
     security: [6,1.66,18,11,1.3,14],
@@ -269,7 +361,8 @@ try {
     laboratory: [4,1.66,-44,0,2,-58],
     freight: [-2,1.66,-158,1,1.7,-178],
     pump: [2.4,1.83,-203.8,5.3,.74,-208],
-    platform: [-5,1.66,-246,0,3,-268]
+    platform: [-5,1.66,-246,0,3,-268],
+    scale: [2,1.66,-166,2,1.3,-173]
   };
   for (const [name,view] of Object.entries(views)) {
     const frame=await page.evaluate(([coords,preview])=>window.captureAnnex(coords,preview),[view,name==='reception']);
@@ -277,6 +370,7 @@ try {
     if(frame.png)await writeFile('artifacts/browser-smoke.png',Buffer.from(frame.png.split(',')[1],'base64'));
   }
   await page.evaluate(() => window.answerLobbyPhone());
+  await page.evaluate(() => window.checkStation());
   await page.evaluate(() => window.checkCombineField());
   await page.evaluate(() => window.checkFreightFooting());
   await page.evaluate(() => window.checkScanner());
@@ -289,6 +383,7 @@ try {
   await page.evaluate(()=>window.repairLiftSupply());
   const generator=await page.evaluate(()=>window.captureAnnex([3.9,1.66,-52.7,-.15,1.55,-57.3],false));
   await writeFile('artifacts/lift-generator.jpg',Buffer.from(generator.jpg.split(',')[1],'base64'));
+  await page.evaluate(()=>window.checkCrossing());
   const ride=await page.evaluate(()=>window.rideCanalTram(true));
   const ending=await page.evaluate(coords=>window.captureAnnex(coords,false),ride);
   await writeFile('artifacts/junction.jpg',Buffer.from(ending.jpg.split(',')[1],'base64'));
@@ -296,7 +391,7 @@ try {
   await page.reload({waitUntil:'networkidle'});
   await page.getByRole('button',{name:'Continue · Tram platform'}).click();
   await page.evaluate(()=>window.rideCanalTram(false));
-  console.log('Verified the headcrab dodge and deflection, covered shots, crowbar impacts, lift repair, both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and ten in-game camera positions.');
+  console.log('Verified graphics mode switching, pillar collisions, open aisles, the ticket desk, gate, slide, drum latch, crossing bells, headcrab dodge and deflection, covered shots, crowbar impacts, lift repair, both wagon endings from dispatch, the Combine field, gravity gun, Resistance telephone, freight footing, scanner cover, working sluice, five material sets, eight prop models and eleven in-game camera positions.');
   // The headless GPU gets one game at a time, just as on a player's device.
   await browser.close();
   browser=await chromium.launch(launchOptions);
@@ -314,6 +409,7 @@ try {
   await mobile.locator('#movePad').waitFor({ state: 'visible' });
   await tapControl(mobile.getByRole('button',{name:'Suit light'}));
   await mobile.waitForFunction(()=>document.getElementById('touchLight').getAttribute('aria-pressed')==='false');
+  await tapControl(mobile.locator('#touchCrouch'));
   await tapControl(mobile.locator('#touchPulse'));
   await mobile.waitForFunction(() => document.getElementById('touchPulse').disabled);
   await tapControl(mobile.locator('#touchUse'));

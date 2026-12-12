@@ -1,5 +1,6 @@
+import { weatherMap } from './graphics/Patina.js';
 import { stationSign } from './graphics/StationSigns.js';
-import { stationClock } from './graphics/StationClock.js';
+import { stationClock } from './graphics/StationClock.js?v=crossing-1';
 import * as THREE from 'three';
 
 function panel(parent,position,size,paint){
@@ -112,15 +113,27 @@ export function dressAnnex(world){
     [0,-216,12,16,0x6bbec0],[0,-255,8,12,0xffac69]
   ];
   for(const [x,z,w,d,color] of pools){
-    const light=new THREE.Mesh(floor,new THREE.MeshBasicMaterial({map:pool,color,transparent:true,opacity:.27,depthWrite:false,blending:THREE.AdditiveBlending}));
-    light.rotation.x=-Math.PI/2;light.position.set(x,.004,z);light.scale.set(w,d,1);group.add(light);
+    const light=new THREE.Mesh(floor,new THREE.MeshBasicMaterial({map:pool,color,transparent:true,opacity:.085,depthWrite:false,blending:THREE.AdditiveBlending}));
+    light.rotation.x=-Math.PI/2;light.position.set(x,-.051,z);light.scale.set(w,d,1);group.add(light);
   }
 
   // Inlaid wayfinding strip leads from arrivals to the security desk.
-  const stripe=new THREE.MeshStandardMaterial({color:0xa89462});
+  const stripe=new THREE.MeshStandardMaterial({color:0xa38d5f,roughness:.92});
+  stripe.onBeforeCompile=shader=>{
+    shader.uniforms.weather={value:weatherMap()};
+    shader.vertexShader='varying vec2 lanePoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
+      'lanePoint=(modelMatrix*vec4(transformed,1.)).xz;\n#include <project_vertex>');
+    shader.fragmentShader='varying vec2 lanePoint; uniform sampler2D weather;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 wear=texture2D(weather,lanePoint*.85).rgb;
+        if(wear.r*.57+wear.g*.43<.39)discard;
+        diffuseColor.rgb*=.46+.47*wear.g;
+      `);
+  };
   for(const [x,z,width,depth] of [[2.3,22.4,.13,8.0],[5.3,18.45,6.12,.13],[8.3,17.1,.13,2.8]]){
     const strip=new THREE.Mesh(floor,stripe);strip.position.set(x,-.055,z);
-    strip.rotation.x=-Math.PI/2;strip.scale.set(width,depth,1);group.add(strip);
+    strip.receiveShadow=true;strip.rotation.x=-Math.PI/2;strip.scale.set(width,depth,1);group.add(strip);
   }
   const places=[];
   for(let i=0;i<420;i++){

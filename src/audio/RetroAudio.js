@@ -111,12 +111,20 @@ export class RetroAudio {
       case 'railJoint':
         this.tone(88,.13,'triangle',.065*scale,-29,360,pan);
         this.tone(177,.09,'sine',.032*scale,-47,1200,pan);break;
+      case 'crossingBell':
+        this.tone(681,1.19,'sine',.14*scale,-4,6000,pan);
+        this.tone(1370,.58,'sine',.043*scale,-13,6000,pan);
+        this.tone(2017,.24,'sine',.031*scale,-31);
+        this.noise(.035,.047*scale,3200,1,420);break;
       case 'ringback':
         this.tone(874,.21,'sine',.065*scale,-45,8000,pan);this.tone(1312,.19,'triangle',.043*scale,-75,8000,pan);break;
       case 'relay':
         this.noise(.045,.15*scale,1600,.8,100);this.tone(462,.19,'triangle',.074*scale,-125,4200,pan);break;
       case 'lampSwitch':
         this.noise(.028,.075,2150,1.05,450);break;
+      case 'skid':
+        this.noise(.51,.095,1250,.91,135);
+        this.noise(.15,.077,481,.78,40);break;
       case 'wetStep':
         this.noise(.13,.14*scale,2350,1.15,320);
         this.tone(138,.081,'sine',.055*scale,-70,500);break;

@@ -1,22 +1,30 @@
+import { reflectedHalls } from './graphics/FloorReflection.js';
+import { weatherWalls } from './graphics/Patina.js';
+import { depotLight } from './graphics/DepotLight.js?v=patina-1';
+import { Crossing } from './Crossing.js';
+import { crossingWorks } from './graphics/CrossingWorks.js?v=patina-1';
+import { dispatchScreens } from './graphics/DispatchScreens.js';
+import { detailStation } from './graphics/StationDetails.js?v=patina-1';
+import { atmosphere } from './graphics/Atmosphere.js?v=patina-1';
 import { weaponContact, contactChips } from './WeaponContact.js';
 import { suitLight } from './graphics/SuitLamp.js';
-import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=parasite-1';
+import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=patina-1';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
-import { buildRailYard } from './graphics/RailYard.js?v=junction-1';
-import { buildNightLine } from './NightLine.js?v=station-2';
-import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=junction-1';
+import { buildRailYard } from './graphics/RailYard.js?v=patina-1';
+import { buildNightLine } from './NightLine.js?v=patina-1';
+import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=crossing-1';
 import { poolFixtures } from './fixture-lights.js';
-import { dressAnnex } from './annex-art.js?v=parasite-1';
-import { buildPulse } from './resonance.js?v=station-2';
-import { bindTouchControls } from './touch.js';
+import { dressAnnex } from './annex-art.js?v=patina-1';
+import { buildPulse } from './resonance.js?v=crossing-1';
+import { bindTouchControls } from './touch.js?v=crossing-1';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { SourceMovement } from './physics.js?v=siding-3';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=parasite-1';
-import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=parasite-1';
-import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=parasite-1';
-import { STORY, OBJECTIVES } from './story.js?v=parasite-1';
-import { RetroAudio } from './audio/RetroAudio.js?v=parasite-1';
+import { SourceMovement } from './physics.js?v=crossing-1';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=patina-1';
+import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=patina-1';
+import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=crossing-1';
+import { STORY, OBJECTIVES } from './story.js?v=crossing-1';
+import { RetroAudio } from './audio/RetroAudio.js?v=crossing-1';
 
 const audio = new RetroAudio();
 const coarsePointer=matchMedia('(pointer:coarse)');
@@ -55,7 +63,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
@@ -69,17 +77,46 @@ detailAnnex(world,scene);
 world.checkpointField=installCheckpoint(world);
 const updateYard=buildRailYard(world,scene);
 const nightLine=buildNightLine(world);
+const crossing=new Crossing();
+const animateCrossing=crossingWorks(world);
+animateCrossing(crossing,0);
+const screens=dispatchScreens(world);
+depotLight(world);
+const groundShadows=detailStation(world);
+groundShadows();
 new THREE.TextureLoader().load('assets/surfaces/workshop-light.webp',texture=>{
   texture.mapping=THREE.EquirectangularReflectionMapping;
   texture.colorSpace=THREE.SRGBColorSpace;
   scene.environment=texture;
 });
-scene.environmentIntensity=.58;
+scene.environmentIntensity=.36;
+weatherWalls(world.mats);
 const animateAnnex=dressAnnex(world);
 batchArchitecture(world);
 const pulse=buildPulse(scene,world);
 const lightFixtures=poolFixtures(scene);
-const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 126);
+const walkFov=68;
+const camera = new THREE.PerspectiveCamera(walkFov, window.innerWidth / window.innerHeight, 0.08, 126);
+const optics=atmosphere(renderer,scene,camera);
+const quality=$('quality');
+let economy=false;
+try {
+  const saved=localStorage.getItem('helix.graphics');
+  if(['lean','auto','high'].includes(saved))quality.value=saved;
+}catch{}
+if(!optics.available){quality.value='lean';quality.disabled=true}
+quality.onchange=()=>{
+  try{localStorage.setItem('helix.graphics',quality.value)}catch{}
+};
+function renderFrame(){
+  // Fade the outdoor key into the corridor once the roof is out of sight.
+  world.keyLight.intensity=.82+1.88*THREE.MathUtils.smoothstep(camera.position.z,-10,1);
+  if(resolutionScale<.62) economy=true;
+  else if(resolutionScale>.85) economy=false;
+  const enhanced=quality.value==='high' || (quality.value==='auto' && !touchInput && !economy);
+  reflectFloor(optics.available && enhanced && (quality.value==='high'||resolutionScale>=.85));
+  optics.render(enhanced);
+}
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 const suitLamp=suitLight(camera);
@@ -89,6 +126,8 @@ const physics = new SourceMovement(camera, world.colliders);
 const weapon = makeCrowbar(camera);
 const pistol = makePistol(camera);
 const manipulator=gravityViewmodel(camera,world.mats);
+manipulator.root.scale.setScalar(.72);
+const reflectFloor=reflectedHalls(renderer,scene,camera,world);
 function soundAt(name,position,level,range){
   const distance=position.distanceTo(camera.position);if(distance>=range)return;
   const dx=position.x-camera.position.x,dz=position.z-camera.position.z;
@@ -160,7 +199,9 @@ function restoreCheckpoint(c){
   world.lower.pistolPickup.visible=!hasPistol;
   world.lower.ammoPickups.forEach((item,i)=>{item.visible=c.usedAmmo?.[i]!==true});
   world.lower.medkit.visible=c.usedMedkit!==true;
-  world.lower.recorder.visible=!journal.has('freightLog');world.lower.shaftRecorder.visible=!journal.has('shaftLog');
+  if(journal.has('scaleSet')){
+    crossing.latch();world.lower.bypass=true;animateCrossing(crossing,elapsed);
+  }
   if(lowerChapterStarted)openLiftCar(world);
   if(stage===9){activatePumps(world.lower,world);closePressureValve(world.lower,world,true)}
   animateSector(world,2,elapsed);
@@ -201,6 +242,7 @@ const touch=bindTouchControls({
 });
 
 function setObjective() {
+  screens(stage,journal,transmitted);
   objectiveClock=9;ui.detail.hidden=false;
   const item = OBJECTIVES[Math.max(0, Math.min(OBJECTIVES.length - 1, stage))];
   if(stage===2 && world.checkpointField.active){
@@ -211,6 +253,7 @@ function setObjective() {
     ui.detail.textContent=stage===9 && transmitted?'Barney has the records. Board at dispatch.':item[1];
   }
   $('pauseObjective').textContent=ui.objective.textContent+' — '+ui.detail.textContent;
+  $('chapterLabel').textContent=stage===10?'Canal Junction':stage>=5?'02  /  Goods yard':'01  /  Central station';
 }
 function toast(message, seconds = 2.4) {
   ui.toast.textContent = message; ui.toast.classList.add('visible'); toastClock = seconds;
@@ -244,6 +287,11 @@ function getLookedAtInteractable() {
 }
 
 function updatePrompt() {
+  if(tramRide){
+    ui.prompt.classList.toggle('visible',crossing.ready);
+    if(crossing.ready)ui.promptLabel.textContent='Ring bell '+(crossing.rings+1)+' / 2';
+    return;
+  }
   if(!running){ui.prompt.classList.remove('visible');return}
   const target=getLookedAtInteractable();
   if(!target){
@@ -268,9 +316,9 @@ function updatePrompt() {
   if(target.node.userData.kind==='pump') label=world.lower.pumpOn?'Pump running':hasFuse?'Start pump':'Fuse missing';
   if(target.node.userData.kind==='valve') label=world.lower.valveClosed?'Valve shut':world.lower.pumpOn?'Shut valve':'Pump off';
   if(target.node.userData.kind==='tram') label=world.lower.valveClosed?'Board tram':'Valve open';
-  if(target.node.userData.kind==='recording')label='Copy wagon list';
+  if(target.node.userData.kind==='recording')label=journal.has('freightLog')?'Read wagon list':'Copy wagon list';
   if(target.node.userData.kind==='medkit')label='Use medkit';
-  if(target.node.userData.kind==='shaftRecording') label='Copy order';
+  if(target.node.userData.kind==='shaftRecording') label=journal.has('shaftLog')?'Read order':'Copy order';
   if(target.node.userData.kind==='uplink'){
     const tapes=Number(journal.has('shaftLog'))+Number(journal.has('freightLog'));
     label=transmitted?'Records sent':stage<9?'Power off':tapes<2?'Records: '+tapes+'/2':'Send to Barney';
@@ -287,6 +335,7 @@ function spawnEnemy(factory,x,z) {
 }
 
 function setWeapon(type) {
+  if(tramRide)return;
   if(type==='pistol' && !hasPistol){toast('No pistol.');return}
   if(type!=='gravity')carry.release();
   activeWeapon=type;
@@ -317,7 +366,15 @@ function enterLowerChapter(){
 }
 
 function interact() {
-  if(!running||tramRide) return;
+  if(!running)return;
+  if(tramRide){
+    if(crossing.ring()){
+      audio.play('crossingBell');
+      animateCrossing(crossing,elapsed);
+      updatePrompt();
+    }
+    return;
+  }
   const target=getLookedAtInteractable();
   if(!target){if(activeWeapon==='gravity' && useGravity(false))return;toast('Nothing to use here.');return}
   const node=target.node,kind=node.userData.kind;
@@ -384,10 +441,10 @@ function interact() {
     node.visible=false;setHealth(Math.min(100,health+35));audio.play('pickup');toast('First aid applied');impactSound();return;
   }
   if(kind==='recording') {
-    node.visible=false;say(STORY.freightLog,10.5);saveJournalProgress();return;
+    say(STORY.freightLog,10.5);screens(stage,journal,transmitted);saveJournalProgress();return;
   }
   if(kind==='shaftRecording') {
-    node.visible=false;say(STORY.shaftLog,10.5);saveJournalProgress();return;
+    say(STORY.shaftLog,10.5);screens(stage,journal,transmitted);saveJournalProgress();return;
   }
   if(kind==='pump') {
     if(!hasFuse||stage<7){toast('The pumps need a replacement fuse.');return}
@@ -418,7 +475,17 @@ function interact() {
     stage=10;setObjective();startTram(world.lower,world,transmitted);audio.play('tram');
     carry.release();tramRide=true;tramLastZ=world.lower.tram.position.z;movementKeys.clear();
     camera.rotation.set(0,0,0);physics.reset(new THREE.Vector3(0,0,-273));
-    say(transmitted?STORY.boarding:STORY.tramStarted,5.2);tramEndingClock=12.0;outroSpoken=false;
+    weapon.root.visible=pistol.root.visible=manipulator.root.visible=false;
+    ui.hud.classList.add('aboard');
+    toastClock=0;
+    $('touchUse').textContent='Bell';
+    $('touchUse').hidden=!crossing.latched;
+    if(crossing.latched){
+      ui.detail.textContent='Ring once at each white signal.';
+      $('pauseObjective').textContent='Kallio crossing — '+ui.detail.textContent;
+    }
+    say(crossing.latched?STORY.bellRun:transmitted?STORY.boarding:STORY.tramStarted,4);
+    tramEndingClock=12;outroSpoken=false;
   }
 }
 
@@ -502,7 +569,7 @@ const enemySight=new THREE.Ray(),obstacle=new THREE.Box3(),contact=new THREE.Vec
 function clearToPlayer(creature){
   const pos=creature.root.position;
   enemySight.origin.copy(pos);enemySight.origin.y+=creature.kind==='crawler'?.39:1.28;
-  chest.copy(physics.feet);chest.y+=.86;
+  chest.copy(physics.feet);chest.y+=physics.height*.47;
   const length=chest.distanceTo(enemySight.origin);
   enemySight.direction.subVectors(chest,enemySight.origin).normalize();
   return !world.colliders.some(c=>{
@@ -613,11 +680,14 @@ function finishGame(won) {
   running=false;finished=true;tramRide=false;audio.yardRain(0,0);releaseInputs();
   ui.hud.classList.remove('active'); ui.weaponLabel.classList.remove('active');
   ui.end.classList.remove('hidden');
+  ui.subtitles.classList.remove('visible');ui.prompt.classList.remove('visible');
   $('endTitle').textContent=won?(transmitted?'Canal Junction':'Route Kanal'):'Signal lost';
   $('endDescription').textContent=won
     ? (transmitted?'The freight train leaves wagon six behind. Barney counts twenty-three people off the ladder.':'The tram clears the points. On the other track, wagon six keeps going.')
     : (checkpoint?'Checkpoint available at '+checkpointNames[checkpoint.stage]+'.':'Restart at the station.');
-  if(won && journal.has('nightCall'))$('endDescription').textContent+=' The cab phone rings twice.';
+  if(won && crossing.rescued)$('endDescription').textContent+=' Olli rolls in alongside you. Two bells answer from the yellow cab.';
+  else if(won && crossing.latched)$('endDescription').textContent+=' Olli leaves his trolley and climbs out on foot.';
+  else if(won && (journal.has('nightShift')||journal.has('recognized')))$('endDescription').textContent+=' The night trolley is still in the flood cut.';
   if(won)clearCheckpoint();
   $('retryButton').textContent=won?'Play again':'Back to menu';
   $('endTime').textContent='TIME '+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
@@ -668,7 +738,7 @@ function startGame(useSave=true) {
     restoreCheckpoint(checkpoint);
     say(stage===4?STORY.power:stage===5?STORY.liftStart:stage===7?STORY.fuseFound:transmitted?STORY.broadcast:STORY.valveClosed);
     toast('Resumed at '+checkpointNames[stage]);
-  }else{clearCheckpoint();camera.rotation.y=.27;say(STORY.intro,8)}
+  }else{clearCheckpoint();camera.rotation.y=-.07;say(STORY.intro,8)}
   requestLook();
 }
 
@@ -686,11 +756,55 @@ function toggleSuitLight(){
 }
 $('touchLight').onclick=toggleSuitLight;
 
+let lastSignal=-1,replyBells=0;
+function updateCrossing(dt){
+  const z=physics.feet.z;
+  const inYard=stage>=6 && z<-152 && z>-197;
+  const hint=$('crossingHint');
+  let line='';
+  if(inYard&&!crossing.latched){
+    if(!journal.has('nightShift')&&!journal.has('recognized') && (subtitleClock<=0||z< -163)){
+      say(journal.has('nightCall')?STORY.recognized:STORY.nightShift,7.2);
+      saveJournalProgress();
+    }
+    line=crossing.pressure>0?'Kallio scale · '+Math.floor(100*crossing.pressure)+'%':'Optional · Drop a striped drum on the lit scale.';
+  }
+  if(!crossing.latched && stage>=6 && !tramRide && crossing.weigh(world.physicsProps,dt)){
+    world.lower.bypass=true;
+    audio.play('relay');say(STORY.scaleSet,8);
+    saveJournalProgress();
+    toast('Points locked · Steam diverted',3);
+  }
+  if(crossing.latched && (inYard||stage===9))line='Kallio crossing · Bell circuit ready';
+  if(tramRide){
+    crossing.distance=-273-world.lower.tram.position.z;
+    if(crossing.rescued && replyBells<2 && crossing.distance>=39+replyBells*2.15){
+      audio.play('crossingBell',.52,-.58);replyBells++;
+    }
+    if(crossing.window!==lastSignal){
+      lastSignal=crossing.window;
+      if(crossing.ready)audio.play('lampSwitch');
+    }
+    if(crossing.latched){
+      line=crossing.rescued?'Trolley clear':crossing.missed?'Signal missed':
+        (crossing.ready?'White light':'Wait for white')+' · '+crossing.rings+' / 2 bells';
+      const done=crossing.missed||crossing.rescued;
+      if($('touchUse').hidden!==done)$('touchUse').hidden=done;
+      if((crossing.missed||crossing.rescued) && !journal.has('trolleyClear') && !journal.has('trolleyLate')){
+        say(crossing.rescued?STORY.trolleyClear:STORY.trolleyLate,4);
+        if(crossing.rescued)audio.play('relay',.8,-.4);
+      }
+    }
+  }
+  if(hint.textContent!==line)hint.textContent=line;
+  if(hint.hidden!==(line===''))hint.hidden=!line;
+  animateCrossing(crossing,elapsed);
+}
 function update(dt) {
   elapsed+=dt;
   updateYard(elapsed,physics.feet);
   const scanner=world.checkpointField.scanner;
-  if(scanner.update(dt,elapsed,physics.feet))soundAt('scannerShutter',scanner.rig.position,1,16);
+  if(scanner.update(dt,elapsed,physics.feet,physics.height-.29))soundAt('scannerShutter',scanner.rig.position,1,16);
   if(!heardLobbyRing && stage<=1 && elapsed>9 && subtitleClock<=0 && physics.feet.z>0 && !journal.has('nightCall')){
     heardLobbyRing=true;toast('[Telephone ringing by the west window]',4);
   }
@@ -720,12 +834,14 @@ function update(dt) {
   const direction=camera.getWorldDirection(viewDirection);
   const result=tramRide
     ? {speed:0,grounded:true,verticalSpeed:0,jumpHeight:physics.feet.y}
-    : physics.update(dt,direction,input,touch.input.jump||movementKeys.has('Space'),touch.input.sprint||movementKeys.has('ShiftLeft')||movementKeys.has('ShiftRight'));
+    : physics.update(dt,direction,input,touch.input.jump||movementKeys.has('Space'),touch.input.sprint||movementKeys.has('ShiftLeft')||movementKeys.has('ShiftRight'),touch.input.duck||movementKeys.has('KeyC'));
   if(tramRide){movementKeys.clear();physics.velocity.set(0,0,0)}
   carry.update(dt,enemies,damageEnemy);
   manipulator.update(dt,elapsed,carry.held,physics.viewBob);
   pushPropsFromPlayer(dt);
-  if(result.grounded&&result.speed>1.3){
+  groundShadows();
+  if(result.slideStarted)audio.play('skid');
+  if(result.grounded&&!physics.slideTime&&result.speed>1.3){
     footstepClock-=dt;
     if(footstepClock<=0){footstepClock=result.speed>7.6?.34:.48;footstepSound(result.speed)}
   }else footstepClock=Math.min(footstepClock,.08);
@@ -746,15 +862,18 @@ function update(dt) {
   pistol.root.rotation.x-=pistol.recoil*.11;
 
   updateEnemies(dt);
-  updatePrompt();
   enterFreightHall();
   animateSector(world,dt,elapsed);
   animateChapterTwo(world.lower,dt,elapsed);
   if(tramRide){
     const z=world.lower.tram.position.z;
     physics.feet.z+=z-tramLastZ;tramLastZ=z;physics.syncCamera();
+    const fov=walkFov-(walkFov-56)*THREE.MathUtils.smoothstep(-273-z,28,43);
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   }
-  if(world.lower.pumpOn&&!world.lower.valveClosed){
+  updateCrossing(dt);
+  updatePrompt();
+  if(world.lower.pumpOn&&!world.lower.valveClosed&&!world.lower.bypass){
     steamDamageClock=Math.max(0,steamDamageClock-dt);
     const hot=world.lower.steamZones.some((zone,i)=>ventHeat(elapsed,world.lower.steamClouds[i].phase)>.40&&Math.hypot(physics.feet.x-zone.x,physics.feet.z-zone.z)<zone.radius);
     if(hot&&steamDamageClock<=0){steamDamageClock=1.45;setHealth(health-5);hitFlash=.12;audio.play('steam');toast('Steam burn',.8)}
@@ -762,7 +881,7 @@ function update(dt) {
   if(liftEndingClock>0){liftEndingClock-=dt;if(liftEndingClock<=0&&running)enterLowerChapter()}
   if(tramEndingClock>0){
     tramEndingClock-=dt;
-    if(tramEndingClock<5.6&&!outroSpoken){outroSpoken=true;say(transmitted?STORY.ridgeEnding:STORY.ending,5.8)}
+    if(tramEndingClock<(crossing.latched?3.5:5.6)&&!outroSpoken){outroSpoken=true;say(transmitted?STORY.ridgeEnding:STORY.ending,5.8)}
     if(tramEndingClock<=0&&running)finishGame(true);
   }
 
@@ -789,11 +908,15 @@ function footstepSound(speed){
 
 let previousArtRevision=-1, shadowClock=0, shadowWasMoving=false;
 function adjustRendering(frameTime) {
-  // The lobby is sealed until the card opens the bulkhead. Rooms behind that
-  // solid door never need to reach the GPU, even when viewed down its axis.
+  // Clip distant corridors behind closed doors in coarse steps.
   const z=physics.feet.z;
-  const far=z>=-1.7 && !world.doors[0].opening && camera.getWorldDirection(viewDirection).x>0.85
-    ? Math.ceil(Math.hypot(Math.max(34-z,z+2),31)+4) : 126;
+  const facingWest=camera.getWorldDirection(viewDirection).x<.58;
+  // Leave the whole siding in range when the west windows can be seen.
+  let far=126;
+  if(z>=-1.7&&!world.doors[0].opening)far=facingWest?86:54;
+  else if(z< -13 && z> -80 && !world.doors[1].opening)far=92;
+  else if(z<=-112 && z> -241 && !world.lower.valveClosed)far=104;
+  else if(z<=-241 && !tramRide)far=86;
   if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
 
   // The directional shadow volume surrounds the arrival hall. Redraw for
@@ -832,7 +955,7 @@ function startLoop() {
       const steps=Math.max(1,Math.ceil(elapsedFrame*30));
       for(let i=0;i<steps&&running;i++)update(elapsedFrame/steps);
       adjustRendering(frameTime);
-      renderer.render(scene,camera);
+      renderFrame();
     }
   }
   requestAnimationFrame(frame);
@@ -846,7 +969,7 @@ function onKeyDown(event) {
     return;
   }
   if(!running)return;
-  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Space','ShiftLeft','ShiftRight','KeyE','KeyF','Digit1','Digit2','Digit3'].includes(event.code))event.preventDefault();
+  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Space','KeyC','ShiftLeft','ShiftRight','KeyE','KeyF','Digit1','Digit2','Digit3'].includes(event.code))event.preventDefault();
   movementKeys.add(event.code);
   if(event.code==='KeyQ'&&!event.repeat)usePulse();
   if(event.code==='KeyL'&&!event.repeat)toggleSuitLight();

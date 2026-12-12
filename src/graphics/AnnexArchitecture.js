@@ -188,7 +188,7 @@ export function detailAnnex(world,scene) {
     }
     obstacle(x,z,.53,1.42,3.55);
   }
-  for(const [x,z,color] of [[-9.2,9,0xffc28b],[10.8,14.5,0xffc28b],[-8,-60.2,0xb4e5ee],[9.3,-215,0xa8ced1],[-9,-175,0xf1a05c],[10,-182,0xf1a05c]]){
+  for(const [x,z,color] of [[-9.2,9,0xffc28b],[11.93,16.3,0xffc28b],[-8,-60.2,0xb4e5ee],[9.3,-215,0xa8ced1],[-9,-175,0xf1a05c],[10,-182,0xf1a05c]]){
     placeProp(group,'pendant',x,3.04,z,[.76,1.64,.76]);
     const bulb=new THREE.PointLight(color,18,11,2);bulb.position.set(x,3.04,z);scene.add(bulb);
   }

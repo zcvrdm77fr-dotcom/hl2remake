@@ -9,8 +9,7 @@ export class SourceMovement {
     this.feet = spawn.clone();
     this.velocity = new THREE.Vector3();
     this.radius = 0.34;
-    this.height = 1.82;
-    this.eyeHeight = 1.66;
+    this.resetStance();
     this.gravity = 19.6;
     this.jumpSpeed = 7.25;
     this.jumpBufferDuration = 0.14;
@@ -39,6 +38,7 @@ export class SourceMovement {
 
   reset(spawn = new THREE.Vector3(0, 0, 24)) {
     this.feet.copy(spawn);
+    this.resetStance();
     this.velocity.set(0, 0, 0);
     this.grounded = true;
     this.bobTime = 0;
@@ -50,11 +50,44 @@ export class SourceMovement {
     this.syncCamera();
   }
 
+  resetStance(){
+    this.height=1.82;
+    this.eyeHeight=1.66;
+    this.slideTime=0;
+    this.slideDelay=0;
+    this.duckHeld=false;
+  }
+
+  updateStance(dt,duck){
+    const speed=Math.hypot(this.velocity.x,this.velocity.z);
+    const start=duck&&!this.duckHeld&&this.grounded&&speed>=7.7&&this.slideDelay===0;
+    this.duckHeld=duck;
+    this.slideDelay=Math.max(0,this.slideDelay-dt);
+    this.slideTime=Math.max(0,this.slideTime-dt);
+    if(start){
+      this.slideTime=.62;
+      this.slideDelay=1.1;
+    }
+    if(speed<2.1||!this.grounded)this.slideTime=0;
+    const {x,y,z}=this.feet;
+    // Keep the short collision capsule until the lintel is behind us.
+    const overhead=this.height<1.82&&this.colliders.some(c=>
+      c.maxY>y+.001 && c.minY<y+1.82 && this.overlaps(c,x,z));
+    this.height=duck||this.slideTime>0||overhead?1.09:1.82;
+    this.eyeHeight=THREE.MathUtils.damp(this.eyeHeight,this.height-.16,19,dt);
+    return start;
+  }
+
   applyFriction(dt) {
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
     if (speed < 0.0001) {
       this.velocity.x = 0;
       this.velocity.z = 0;
+      return;
+    }
+    if(this.slideTime>0){
+      const drag=Math.exp(-1.07*dt);
+      this.velocity.x*=drag;this.velocity.z*=drag;
       return;
     }
     const control = Math.max(speed, this.stopSpeed);
@@ -111,7 +144,7 @@ export class SourceMovement {
     }
   }
 
-  update(dt, cameraDirection, input, jumpHeld, sprintHeld) {
+  update(dt, cameraDirection, input, jumpHeld, sprintHeld, duckHeld=false) {
     dt = Math.min(dt, 1 / 30);
     this.forward.set(cameraDirection.x, 0, cameraDirection.z);
     if (this.forward.lengthSq() < 0.0001) this.forward.set(0, 0, -1);
@@ -119,6 +152,7 @@ export class SourceMovement {
     this.right.crossVectors(this.forward, this.up).normalize();
 
     if(this.grounded && this.feet.y>0 && this.supportBelow(this.feet.y)<this.feet.y-.002)this.grounded=false;
+    const slideStarted=this.updateStance(dt,duckHeld);
     this.wish.set(0, 0, 0);
     if (this.grounded) {
       // Ground movement uses the full WASD input.
@@ -133,7 +167,8 @@ export class SourceMovement {
 
     const inputLength = Math.min(1, this.wish.length());
     if (this.wish.lengthSq() > 0.0001) this.wish.normalize();
-    const wishSpeed = (sprintHeld ? this.sprintSpeed : this.groundSpeed) * inputLength;
+    const walkSpeed=this.height<1.82?3.2:sprintHeld?this.sprintSpeed:this.groundSpeed;
+    const wishSpeed = walkSpeed * inputLength;
 
     // A short jump buffer makes a landing-frame bunnyhop reliable, while
     // coyote time forgives the tiny gap between a ledge and the next physics tick.
@@ -146,6 +181,7 @@ export class SourceMovement {
     // No landing-frame friction when a buffered jump fires: bhop speed survives.
     const canJump = this.jumpBufferTimer > 0 && (this.grounded || this.coyoteTimer > 0);
     if (canJump) {
+      this.slideTime=0;
       this.grounded = false;
       this.velocity.y = this.jumpSpeed;
       this.jumpBufferTimer = 0;
@@ -156,7 +192,7 @@ export class SourceMovement {
     }
 
     if (inputLength > 0.001) {
-      if (this.grounded) this.accelerate(this.wish, wishSpeed, this.groundAcceleration, dt);
+      if (this.grounded) this.accelerate(this.wish, wishSpeed, this.slideTime>0?1.4:this.groundAcceleration, dt);
       else this.accelerate(this.wish, Math.min(wishSpeed, this.airWishSpeed), this.airAcceleration, dt);
     }
 
@@ -200,10 +236,10 @@ export class SourceMovement {
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
     if (this.grounded && speed > 0.4) this.bobTime += dt * (speed > 7.5 ? 15 : 11);
     this.landPunch = Math.max(0, this.landPunch - dt * 3.8);
-    this.viewBob = this.grounded ? Math.sin(this.bobTime) * Math.min(0.035, speed * 0.0032) : 0;
+    this.viewBob = this.grounded && !this.slideTime ? Math.sin(this.bobTime) * Math.min(0.035, speed * 0.0032) : 0;
     this.syncCamera();
 
-    return { speed, grounded: this.grounded, verticalSpeed: this.velocity.y, jumpHeight: this.feet.y };
+    return { speed, slideStarted, grounded: this.grounded, verticalSpeed: this.velocity.y, jumpHeight: this.feet.y };
   }
 
   syncCamera() {

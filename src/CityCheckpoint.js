@@ -1,10 +1,11 @@
-import { looseProp, freightCrate } from './graphics/FreightProps.js';
+import { rubbedMetal } from './graphics/Patina.js';
+import { looseProp, freightCrate } from './graphics/FreightProps.js?v=crossing-1';
 import * as THREE from 'three';
 import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=art-2';
 
-const steel=new THREE.MeshStandardMaterial({color:0x566879,roughness:.48,metalness:.65});
-const dark=new THREE.MeshStandardMaterial({color:0x222b33,roughness:.72,metalness:.27});
-const copper=new THREE.MeshStandardMaterial({color:0x965738,roughness:.43,metalness:.73});
+const steel=new THREE.MeshStandardMaterial({color:0x6a6e6c,roughness:.55,metalness:.68});
+const dark=new THREE.MeshStandardMaterial({color:0x292d2c,roughness:.72,metalness:.27});
+const copper=new THREE.MeshStandardMaterial({color:0x845d43,roughness:.53,metalness:.73});
 const orange=new THREE.MeshStandardMaterial({color:0xffa944,emissive:0xff6419,emissiveIntensity:1.55});
 const blue=new THREE.MeshBasicMaterial({color:0x85e6ff});
 
@@ -20,13 +21,13 @@ function tube(parent,points,r,m){
 }
 
 export function gravityViewmodel(camera,materials){
-  const shell=steel.clone();shell.map=materials.steel.map;shell.color.setHex(0xa6b0ae);shell.roughnessMap=materials.steel.roughnessMap;
+  const shell=steel.clone();shell.map=materials.steel.map;shell.color.setHex(0x9a9e99);shell.roughnessMap=materials.steel.roughnessMap;
   shell.normalMap=materials.steel.normalMap;shell.normalScale.set(.27,.27);
   const woundCopper=copper.clone();woundCopper.roughnessMap=materials.steel.roughnessMap;
   const core=orange.clone();core.emissiveIntensity=.9;
   const tips=orange.clone();tips.emissiveIntensity=.7;
   const root=new THREE.Group();root.name='Zero Point Energy Field Manipulator';camera.add(root);
-  root.position.set(.34,-.28,-.72);root.rotation.set(.035,.23,-.055);
+  root.position.set(.355,-.444,-.77);root.rotation.set(-.31,.24,-.14);
   const chamber=(z,r,length,mat)=>{
     const part=mesh(root,new THREE.CylinderGeometry(r,r,length,24),mat,0,0,z);
     part.rotation.x=Math.PI/2;return part;
@@ -42,7 +43,8 @@ export function gravityViewmodel(camera,materials){
   block(root,0,-.12,.13,.14,.12,.19,dark).rotation.x=.20;
   const glove=new THREE.MeshStandardMaterial({map:makeGoldSrcTexture('leather',1,1,4),color:0xab9987,roughness:.88});
   const housing=new THREE.MeshStandardMaterial({map:materials.steel.map,normalMap:materials.steel.normalMap,
-    normalScale:new THREE.Vector2(.29,.29),color:0xe2984d,roughnessMap:materials.steel.roughnessMap,roughness:.72,metalness:.32});
+    normalScale:new THREE.Vector2(.29,.29),color:0xafa290,roughnessMap:materials.steel.roughnessMap,roughness:.72,metalness:.32});
+  for(const m of [steel,dark,copper,shell,woundCopper,housing])rubbedMetal(m);
   // The welded side handle sits between the user's supporting hand and the hot coil.
   tube(root,[[-.085,-.055,-.13],[-.18,-.055,-.13],[-.18,-.005,.055],[-.095,.035,.075]],.021,steel);
   const palm=mesh(root,new THREE.SphereGeometry(1,16,12),glove,-.178,-.057,-.014);
@@ -110,16 +112,18 @@ export function gravityViewmodel(camera,materials){
   }));
   arcs.frustumCulled=false;arcs.visible=false;root.add(arcs);
   const tip=new THREE.Vector3(),end=new THREE.Vector3(),sample=new THREE.Vector3();
-  let kick=0,load=0,previousYaw=camera.rotation.y,sway=0;
+  let kick=0,load=0,lift=0,previousYaw=camera.rotation.y,sway=0;
   return {root,fire(){kick=1},update(dt,t,held,bob){
     const yaw=camera.rotation.y-previousYaw;previousYaw=camera.rotation.y;
-    if(!root.visible){arcs.visible=false;load=0;kick=0;sway=0;return}
+    if(!root.visible){arcs.visible=false;load=0;kick=0;sway=0;lift=0;return}
     const smooth=1-Math.exp(-dt*12);
     sway+=smooth*(THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw))/Math.max(.001,dt),-2,2)-sway);
     load+=smooth*((held?Math.min(1,.4+.38*held.mass):0)-load);
     kick=Math.max(0,kick-dt*4);
-    root.position.set(.34-sway*.009,-.28+bob*.33-load*.008,-.72+kick*.08);
-    root.rotation.z=-.055-sway*.027;
+    // Lower the instrument while walking. Bring the dial up into view under load.
+    lift=THREE.MathUtils.damp(lift,held||kick>0?1:0,held||kick>0?14:4,dt);
+    root.position.set(.355-sway*.009,-.444+.192*lift+bob*.33-load*.008,-.77+kick*.08+.055*lift);
+    root.rotation.set(-.31+.35*lift,.24,-.14+.09*lift-sway*.027);
     needle.rotation.z=2.8-2.36*load-.22*kick;
     core.emissiveIntensity=.75+load*.85+kick*.65;
     tips.emissiveIntensity=.6+load*1.6;
@@ -173,13 +177,13 @@ function patrolScanner(world){
       return sight.intersectBox(bounds,hit)&&hit.distanceToSquared(rig.position)<distance*distance;
     });
   }
-  return {rig,blind(){disabled=3.2;focus=0;flash=0},update(dt,t,feet){
+  return {rig,blind(){disabled=3.2;focus=0;flash=0},update(dt,t,feet,eyeHeight=1.53){
     disabled=Math.max(0,disabled-dt);retreat=Math.max(0,retreat-dt);flash=Math.max(0,flash-dt);
     rig.visible=feet.z>-9;
     if(!rig.visible){focus=0;return false}
     const away=Math.sin(Math.PI*retreat/8);
     rig.position.set(-1.6+Math.sin(t*.23)*2.65-away*3.1,2.52+.17*Math.sin(t*1.6)+away*.86,9.2+Math.cos(t*.17)*1.4-away*3.3);
-    face.copy(feet);face.y+=1.53;
+    face.copy(feet);face.y+=eyeHeight;
     const distance=face.distanceTo(rig.position);
     const watching=!disabled&&!retreat&&canSee(distance);
     const heading=watching?Math.atan2(face.x-rig.position.x,face.z-rig.position.z):.55+1.25*Math.sin(t*.53);

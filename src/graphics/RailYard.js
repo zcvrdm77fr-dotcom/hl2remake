@@ -1,4 +1,4 @@
-import { lightArrivalsFloor } from './WindowLight.js';
+import { lightArrivalsFloor } from './WindowLight.js?v=crossing-1';
 import * as THREE from 'three';
 import { metreUV } from './IndustrialSurfaces.js';
 

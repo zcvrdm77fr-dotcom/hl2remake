@@ -1,25 +1,31 @@
 export const STORY = {
-  intro: {speaker:'Alyx',line:"Gordon? Barney left his pass on the desk under the clock. I can see the freight lift from here."},
-  warning: {speaker:'Barney',line:"Hey, that's my good pass. I want that one back."},
+  intro: {speaker:'Alyx',line:"Gordon, the 07.18 is carrying prisoners. Find Barney’s pass under the clock. We’ve got one stop to get them off."},
+  warning: {speaker:'Barney',line:"That photo cost me half a day’s pay. Try to look like me at the gate."},
   card: {speaker:'Alyx',line:"See that cable on the right? The orange plug comes out. Give it a pull."},
   fieldDown: {speaker:'Alyx',line:"There you go. The coil's on the low bench in evidence."},
-  nightCall: {speaker:'Barney · station phone',line:"Listen. I've got the speaker in the lab wired to your suit. Give me a pulse near it and I'll make some noise."},
+  nightCall: {speaker:'Barney · station phone',line:"I wired the lab speaker to your pulse. Give it a try. And if you hear two bells, that’s Olli on the night trolley."},
   coilRouted: {speaker:'Alyx',line:"It's gone for the speaker. Now, Gordon."},
   breach: {speaker:'Overwatch',line:"Evidence room. Door contact. All units hold the exits."},
   coil: {speaker:'Alyx',line:"I heard that. Switchboard’s by the lift door, Gordon. I’ll hold it here."},
   power: {speaker:'Alyx',line:"I can see the train now. They've welded one of the doors shut. Barney, are you at the points?"},
   liftStart: {speaker:'Barney',line:"Yeah. Tell me which wagon they're in. I can't see the numbers from down here."},
-  freightArrival: {speaker:'Alyx',line:"Try the freight desk for the wagon list. The transfer order should still be back by the lift."},
+  freightArrival: {speaker:'Alyx',line:"West desk for the wagon list. You’ll need the order from the lift, too. Hang on, somebody’s on the yard line."},
+  nightShift: {speaker:'Olli · yard line',line:"Can you hear me? The points locked my trolley in the flood cut. Put a striped drum on the Kallio scale. That’ll free the switch."},
+  recognized: {speaker:'Olli · yard line',line:"Barney said you’d be here. I’m stuck in the flood cut. Drop a striped drum on the Kallio scale and I can get my trolley out."},
+  scaleSet: {speaker:'Olli · yard line',line:"I felt the points move! You’ve cut the steam, too. Ring once at each white light on the tram. I’ll follow the second bell."},
+  bellRun: {speaker:'Olli · channel 2',line:"One ring at each white light. I’ll listen for both."},
+  trolleyClear: {speaker:'Olli · channel 2',line:"There you are. See the little yellow cab? I owe you a dry pair of boots."},
+  trolleyLate: {speaker:'Olli · channel 2',line:"I lost the signal. I’ll take the ladder. Tell the morning shift to bring a rope."},
   fuseFound: {speaker:'Alyx',line:"Take that down to the pump desk. The track's under water again."},
   pumpStarted: {speaker:'Overwatch',line:"Drainage control. Identify the operator on pump two."},
   valveClosed: {speaker:'Barney',line:"Your tram's here. If you found the paperwork, send it over before you go."},
   pistolFound: {speaker:'Barney',line:"Check the magazine. They used to leave those things empty."},
   shaftLog: {speaker:'Transfer order 61',line:"Canal Junction. Hold the 07.18 at the west points for inspection."},
-  freightLog: {speaker:'Freight clerk’s copy',line:"Wagon 6. Detainees boarded: 23. One door welded shut."},
+  freightLog: {speaker:'Freight clerk’s copy',line:"Wagon 6. Count corrected by hand from 22 to 23. Someone’s written “under the bench” in the margin."},
   tramStarted: {speaker:'Overwatch',line:"Canal Junction, confirm movement on the service track."},
   broadcast: {speaker:'Barney',line:"Six. I see it. Alyx, bring the ladder round."},
   boarding: {speaker:'Alyx',line:"We're alongside them. Take the tram, Gordon. We've got it from here."},
-  ridgeEnding: {speaker:'Barney',line:"Twenty-two. Hang on, there's a kid under the bench. Okay. Twenty-three."},
+  ridgeEnding: {speaker:'Barney',line:"Twenty-two… Wait. Under the bench. There you are, kid. That’s all twenty-three."},
   ending: {speaker:'Alyx',line:"There goes the last wagon. Barney, can you see where they're taking it?"}
 };
 
@@ -34,5 +40,5 @@ export const OBJECTIVES = [
   ['Pump two','Fit the fuse at the pump desk.'],
   ['Flood door','Shut the pressure valve.'],
   ['Canal tram','Send both records from dispatch to help Barney, or board now.'],
-  ['Canal Junction','Stay aboard.']
+  ['Canal Junction','Watch the junction ahead.']
 ];

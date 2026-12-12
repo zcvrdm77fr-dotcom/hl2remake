@@ -1,4 +1,4 @@
-import { looseProp, freightCrate } from './graphics/FreightProps.js';
+import { looseProp, freightCrate } from './graphics/FreightProps.js?v=crossing-1';
 import * as THREE from 'three';
 import { makeGoldSrcTexture } from './graphics/GoldSrcSurface.js?v=art-2';
 
@@ -173,13 +173,13 @@ function patrolScanner(world){
       return sight.intersectBox(bounds,hit)&&hit.distanceToSquared(rig.position)<distance*distance;
     });
   }
-  return {rig,blind(){disabled=3.2;focus=0;flash=0},update(dt,t,feet){
+  return {rig,blind(){disabled=3.2;focus=0;flash=0},update(dt,t,feet,eyeHeight=1.53){
     disabled=Math.max(0,disabled-dt);retreat=Math.max(0,retreat-dt);flash=Math.max(0,flash-dt);
     rig.visible=feet.z>-9;
     if(!rig.visible){focus=0;return false}
     const away=Math.sin(Math.PI*retreat/8);
     rig.position.set(-1.6+Math.sin(t*.23)*2.65-away*3.1,2.52+.17*Math.sin(t*1.6)+away*.86,9.2+Math.cos(t*.17)*1.4-away*3.3);
-    face.copy(feet);face.y+=1.53;
+    face.copy(feet);face.y+=eyeHeight;
     const distance=face.distanceTo(rig.position);
     const watching=!disabled&&!retreat&&canSee(distance);
     const heading=watching?Math.atan2(face.x-rig.position.x,face.z-rig.position.z):.55+1.25*Math.sin(t*.53);

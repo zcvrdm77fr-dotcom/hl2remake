@@ -1,6 +1,6 @@
 import { liftGenerator } from './graphics/LiftGenerator.js';
-import { arrivalsRoof } from './graphics/ArrivalsRoof.js';
-import { freightCrate, freightDrum } from './graphics/FreightProps.js';
+import { arrivalsRoof } from './graphics/ArrivalsRoof.js?v=crossing-1';
+import { freightCrate, freightDrum } from './graphics/FreightProps.js?v=crossing-1';
 import { stationSign as wallSign } from './graphics/StationSigns.js';
 import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
 import { placeProp } from './graphics/SurveyProps.js?v=survey-3';
@@ -115,7 +115,7 @@ function addWallVent(parent,x,y,z,w,h,rotationY,mats) {
 
 export function buildSector(scene) {
   scene.background=new THREE.Color(0x384950);
-  scene.fog=new THREE.FogExp2(0x4a5961,.014);
+  scene.fog=new THREE.FogExp2(0x42545d,.019);
   const tex={
     steel:pixelTexture('steel',2,2),brick:pixelTexture('brick',3,3),
     hazard:pixelTexture('hazard',3,1),rubber:pixelTexture('rubber',5,6),
@@ -134,21 +134,21 @@ export function buildSector(scene) {
     cyan:new THREE.MeshLambertMaterial({color:0x65c9c2,emissive:0x1b6965,emissiveIntensity:1.0}),
     redGlow:new THREE.MeshLambertMaterial({color:0xff624b,emissive:0x9c211a,emissiveIntensity:1.45}),
     cyanGlow:new THREE.MeshLambertMaterial({color:0x8af3d0,emissive:0x248c72,emissiveIntensity:1.3}),
-    lightGlow:new THREE.MeshLambertMaterial({color:0xffefc9,emissive:0xa97843,emissiveIntensity:1.8}),
+    lightGlow:new THREE.MeshLambertMaterial({color:0xffefc9,emissive:0xffcd86,emissiveIntensity:1.8}),
     lightSteel:new THREE.MeshLambertMaterial({map:tex.steel,color:0xb7b7a4}),
     hazard:new THREE.MeshLambertMaterial({map:tex.hazard})
   };
   const worldGroup=new THREE.Group(); scene.add(worldGroup);
   const colliders=[],interactables=[],lights=[],doors=[];
   const freight={worldGroup,mats,colliders,physicsProps:[]};
-  scene.add(new THREE.HemisphereLight(0xc5dbe6,0x5e6265,1.15));
-  const keyLight=new THREE.DirectionalLight(0xe4d5b2,1.32);
+  scene.add(new THREE.HemisphereLight(0xb1ccdb,0x514b44,.84));
+  const keyLight=new THREE.DirectionalLight(0xffdeac,1.08);
   keyLight.position.set(-9,10,1); keyLight.castShadow=true;
   keyLight.shadow.mapSize.set(2048,2048); keyLight.shadow.camera.left=-28; keyLight.shadow.camera.right=28;
   keyLight.shadow.camera.top=29; keyLight.shadow.camera.bottom=-29; keyLight.shadow.bias=-0.00025;
   keyLight.shadow.camera.updateProjectionMatrix();
   keyLight.target.position.set(1,0,18);scene.add(keyLight,keyLight.target);
-  const coolFill=new THREE.DirectionalLight(0x97b8d2,.40); coolFill.position.set(18,12,-58); scene.add(coolFill);
+  const coolFill=new THREE.DirectionalLight(0x81accd,.48); coolFill.position.set(18,12,-58); scene.add(coolFill);
 
   function wall(x,z,w,d,height=4.8,mat=mats.concrete){
     metreUV(box(worldGroup,x,height/2,z,w,height,d,mat),3.7);
@@ -165,7 +165,7 @@ export function buildSector(scene) {
   const arrivalsFloor=shell(0,16,31,36,false);
   arrivalsRoof(worldGroup,mats);
   wallSign(worldGroup,-15.34,3.28,29.3,2.9,1.12,Math.PI/2,"City 17 Central","Passenger entrance");
-  wallSign(worldGroup,15.34,3.28,18.2,2.9,1.12,-Math.PI/2,"Pass office","Staff entrance","#c36e48");
+  wallSign(worldGroup,15.34,3.28,20.2,2.9,1.12,-Math.PI/2,"Pass office","Staff entrance","#c36e48");
   addWallVent(worldGroup,-15.34,2.05,1.4,1.8,1.05,Math.PI/2,mats);
   addWallVent(worldGroup,15.34,2.05,5.5,1.8,1.05,-Math.PI/2,mats);
   // The glazed west wall keeps a full collision boundary around the siding.
@@ -191,8 +191,7 @@ export function buildSector(scene) {
     placeProp(worldGroup,'bench',-5.85,-.075,z,[2.52,1.1,.9],-.015);
     colliders.push(collider(-7.2,z,5.25,.9,0,1.54));
   }
-  wallSign(worldGroup,7.8,3.55,14.4,3.2,.9,0,"Tickets","Present pass at gate","#d3ae6e");
-  for(const x of [6.8,8.8]) cylinder(worldGroup,x,4.3,14.4,.024,.024,.9,mats.lightSteel,6);
+
   addPoint(scene,0x88bfdf,36,19,-9.6,2.7,.45);
   addPoint(scene,0xffdebc,13,12,10.1,2.77,14.7);
   placeProp(worldGroup,'radio',11.77,1.01,14.4,[.70,.47,.42],-.14);
@@ -294,9 +293,9 @@ export function buildSector(scene) {
 
   const bulkhead=makeDoor(scene,worldGroup,colliders,'security',-2,8.5,mats);
   const liftGate=makeDoor(scene,worldGroup,colliders,'lift',-80,12,mats);
-  const scanner=addTerminal(worldGroup,-5.1,-1.55,mats,'scanner');
-  scanner.rotation.y=Math.PI; scanner.userData.label='USE SECURITY CARD';
-  interactables.push(scanner);
+  const scanner=addTerminal(worldGroup,-5.1,-1.21,mats,'scanner');
+  scanner.rotation.y=0; scanner.userData.label='USE SECURITY CARD';
+  interactables.push(scanner);colliders.push(collider(-5.1,-1.21,1.42,.78,0,2.14));
 
   const redAlarm=addPoint(scene,0xff392a,2.1,18,0,3.7,-50);
   const sideAlarm=addPoint(scene,0xff392a,1.4,12,-15,3.8,-60);

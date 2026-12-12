@@ -18,6 +18,7 @@ export function freightDrum(world,x,z){
   const profile=[[0,0],[.41,0],[.435,.022],[.43,.045],[.417,.069],[.417,.211],[.439,.222],[.441,.246],[.418,.26],
     [.418,.77],[.44,.786],[.44,.810],[.418,.824],[.417,1.04],[.44,1.056],[.44,height],[.412,height],[.408,1.066],[0,1.066]];
   const shell=new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),36),world.mats.steel);
+  shell.scale.y=(height+.075)/height;shell.position.y=-.075;
   shell.castShadow=shell.receiveShadow=true;root.add(shell);
   for(const zOff of [-.24,.24]){
     const cap=new THREE.Mesh(new THREE.CylinderGeometry(zOff>0?.047:.031,zOff>0?.05:.034,.015,8),bungMetal);
@@ -32,7 +33,7 @@ export function freightCrate(world,x,z,large=false){
   const root=new THREE.Group();root.position.set(x,0,z);
   const width=large?1.13:.83,depth=large?1.06:.75,height=large?.83:.62;
   const fallback=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),world.mats.wood);
-  fallback.position.y=height/2;fallback.castShadow=fallback.receiveShadow=true;root.add(fallback);
-  placeProp(root,'case',0,0,0,[width,height,depth],0,fallback);
+  fallback.position.y=height/2-.075;fallback.castShadow=fallback.receiveShadow=true;root.add(fallback);
+  placeProp(root,'case',0,-.075,0,[width,height+.075,depth],0,fallback);
   return looseProp(world,root,Math.max(width,depth)/2,height,'crate',large?1.6:1);
 }

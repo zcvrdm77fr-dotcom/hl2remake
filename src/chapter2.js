@@ -1,7 +1,7 @@
 import { freightWater } from './graphics/FreightWater.js';
 import { buildCanalJunction } from './graphics/CanalJunction.js';
 import { buildPumpSump, pressureDial } from './graphics/PumpSump.js';
-import { freightDrum } from './graphics/FreightProps.js';
+import { freightDrum } from './graphics/FreightProps.js?v=crossing-1';
 import { stationSign as sign } from './graphics/StationSigns.js';
 import { metreUV } from './graphics/IndustrialSurfaces.js';
 import * as THREE from 'three';
@@ -55,7 +55,7 @@ function terminal(world,x,z,kind,title){
   const m=world.mats;
   box(root,0,1.05,0,.94,2.1,.62,m.dark);
   box(root,0,1.83,-.34,.78,.53,.06,m.steel,false);
-  const screen=box(root,0,1.84,-.38,.64,.35,.035,m.screen,false,false);
+  box(root,0,1.84,-.38,.64,.35,.035,m.lightSteel,false,false);
   const status=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),m.redGlow);
   status.position.set(.32,1.28,-.36);root.add(status);
   box(root,0,2.14,-.36,.74,.04,.045,m.amber,false,false);
@@ -174,9 +174,9 @@ function buildTram(world){
   box(root,0,.62,-6.45,8.65,.91,.26,m.steel);
   box(root,0,1.04,-3.0,2.4,.15,.78,m.dark);
   box(root,.36,1.14,-3.0,.76,.045,.36,m.screen,false);
-  for(const x of [-3.95,0,3.95])box(root,x,2.05,-6.45,.12,2.02,.16,m.lightSteel);
-  box(root,0,3.27,0,8.6,.12,14.8,m.lightSteel);
-  box(root,0,.18,0,8.45,.25,14.7,m.steel);
+  for(const x of [-3.95,3.95])box(root,x,2.05,-6.45,.12,2.02,.16,m.lightSteel);
+  metreUV(box(root,0,3.27,0,8.6,.12,14.8,m.ceiling),2.6);
+  metreUV(box(root,0,.18,0,8.45,.25,14.7,m.steel),2.6);
   for(const x of [-3.15,3.15]){
     box(root,x,1.95,-.12,1.65,1.45,12.2,m.steel);
     for(let z=-5;z<=5;z+=2.5){
@@ -338,7 +338,7 @@ export function buildChapterTwo(world,scene){
   const red=new THREE.PointLight(0xff4937,0,13);red.position.set(0,3.8,-258);scene.add(red);
   const green=new THREE.PointLight(0x80c6a2,.2,8);green.position.set(0,2.6,-276);scene.add(green);
   const lower={uplink,fuse,pistolPickup,ammoPickups,medkit,recorder,shaftRecorder,steamClouds,steamZones,pumpConsole,valve,tramConsole,tram,tramCollider,junction,sluice,sluiceCollider,exitGate,exitCollider,
-    spills,sump,setPressure,drained:0,gateTravel:0,pressure:0,pumpOn:false,valveClosed:false,tramRunning:false,red,green,elapsed:0};
+    spills,sump,setPressure,drained:0,gateTravel:0,pressure:0,pumpOn:false,valveClosed:false,bypass:false,tramRunning:false,red,green,elapsed:0};
   return lower;
 }
 
@@ -380,7 +380,7 @@ export function animateChapterTwo(lower,dt,elapsed){
     lower.setPressure(lower.pressure);
     if(lower.valveClosed&&lower.gateTravel<1)setSluiceTravel(lower,Math.min(1,lower.gateTravel+dt/3.5));
   }
-  lower.sump.update(elapsed,lower.drained,lower.pumpOn&&!lower.valveClosed);
+  lower.sump.update(elapsed,lower.drained,lower.pumpOn&&!lower.valveClosed&&!lower.bypass);
   lower.red.intensity=lower.pumpOn?(0.3+Math.max(0,Math.sin(elapsed*6))*.7):0.05;
   lower.green.intensity=.22+Math.sin(elapsed*2.1)*.08;
   for(const cloud of lower.steamClouds){
@@ -388,7 +388,7 @@ export function animateChapterTwo(lower,dt,elapsed){
       const t=(elapsed*.72+cloud.phase+i*.19)%2.8;
       puff.position.y=.45+t;
       puff.position.x=Math.sin(elapsed*1.4+cloud.phase+i)*.34;
-      puff.material.opacity=lower.pumpOn&&!lower.valveClosed ? (.05+.36*ventHeat(elapsed,cloud.phase))*(1-t/2.8) : 0;
+      puff.material.opacity=lower.pumpOn&&!lower.valveClosed&&!lower.bypass ? (.05+.36*ventHeat(elapsed,cloud.phase))*(1-t/2.8) : 0;
       puff.material.rotation=i*2.4+t*.32;
       puff.scale.set(.46+t*.57,.57+t*.66,1);
     });

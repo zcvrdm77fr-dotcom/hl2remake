@@ -228,9 +228,35 @@ button{font:inherit;color:inherit;cursor:pointer}
 .touch-input #touchJump{grid-column:2;grid-row:1}
 .touch-input #touchUse{grid-column:1;grid-row:2}
 .touch-input #touchAttack{grid-column:2;grid-row:2}
-.touch-input #touchSwitch{grid-column:1/-1;grid-row:3}
+.touch-input #touchSwitch{grid-column:1;grid-row:3}
 .touch-input #touchPulse:disabled{opacity:.55}
 .touch-input .hud .subtitles{bottom:188px}
 @media(max-height:520px){
 .touch-input .hud .subtitles{bottom:23px;width:calc(100% - 280px)}
 }
+.setting{display:inline-flex;align-items:center;gap:12px;color:#dfdcce;font-size:14px;margin:3px 0 7px}
+.setting select{background:#151e22;color:#e8c486;border:1px solid #948269;padding:5px 9px;font:inherit}
+.modal-screen{overflow:auto;align-items:safe center;padding-block:12px}
+.mission-readout #crossingHint{color:#ffd297;margin-top:6px;line-height:1.35}
+.hud.aboard :is(.signal-line,.hud-bottom,.crosshair,#movePad,#touchAttack,#touchSwitch,#touchPulse,#touchJump,#touchLight){display:none}
+.hud.aboard .interaction-prompt{bottom:27%;padding:7px 12px;color:#edffff;background:#071720c9;font-weight:600}
+.touch-input .hud.aboard .touch-actions{display:block;bottom:65px}
+.touch-input .hud.aboard #touchUse{min-width:76px;min-height:60px}
+.touch-input #touchCrouch{grid-column:2;grid-row:3;padding:1px}
+.touch-input .aboard #touchCrouch{display:none}
+
+.title-copy span{display:block;max-width:min(420px,78vw)}
+.title-copy .campaign-name{font:600 clamp(18px,2.1vw,30px)/1.2 Arial,sans-serif;color:#f8e9cf;margin:18px 0 5px}
+.title-actions .credit,#chapterLabel{font:11px/1.35 monospace;letter-spacing:.13em;text-transform:uppercase;color:#b9b4a9}
+#chapterLabel{color:#f2bf7e}
+@media(min-height:521px) and (min-width:761px){
+  .title-menu{gap:20px}
+  .title-actions{width:274px}
+}
+@media(max-height:520px){
+  .title-copy .campaign-name{font-size:17px;margin:6px 0 2px}
+  .title-actions .credit{display:none}
+}
+@media(max-height:365px){.title-copy span:not(.campaign-name){display:none}}
+@media(min-width:761px){.subtitles{max-width:min(670px,calc(100% - 316px))}}
+@media(max-width:760px){.touch-input .mission-readout{max-width:calc(100% - 150px)}}

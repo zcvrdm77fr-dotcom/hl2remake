@@ -1,5 +1,5 @@
 import { stationSign } from './graphics/StationSigns.js';
-import { stationClock } from './graphics/StationClock.js';
+import { stationClock } from './graphics/StationClock.js?v=crossing-1';
 import * as THREE from 'three';
 
 function panel(parent,position,size,paint){

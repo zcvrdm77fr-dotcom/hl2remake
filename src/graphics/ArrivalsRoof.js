@@ -8,8 +8,8 @@ export function arrivalsRoof(group,m){
   const front=34,back=-2;
   const iron=m.steel.clone();iron.color.setHex(0x747c78);iron.roughness=.69;
   const glass=new THREE.MeshPhysicalMaterial({
-    color:0xb8c3ba,roughness:.48,metalness:.06,clearcoat:.4,
-    transparent:true,opacity:.37,side:THREE.DoubleSide,depthWrite:false,
+    color:0xcad3cf,emissive:0xffe6bd,emissiveIntensity:1.84,roughness:.48,metalness:.06,clearcoat:.4,
+    transparent:true,opacity:.51,side:THREE.DoubleSide,depthWrite:false,
     roughnessMap:m.steel.roughnessMap
   });
   const girder=[],battens=[];

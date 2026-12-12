@@ -4,17 +4,18 @@ import { skylight } from './Atmosphere.js?v=patina-1';
 
 // Project the west windows onto the photographed floor. The tanker shadow uses
 // the same wagon offset as the mesh, including the wrap at one coupling pitch.
-export function lightArrivalsFloor(floor){
+export function lightArrivalsFloor(floor,impact){
   const wagonZ={value:0};
   const mat=floor.material.clone();floor.material=mat;
   mat.onBeforeCompile=shader=>{
     floorReflection(shader);
     shader.uniforms.weather={value:weatherMap()};
     shader.uniforms.wagonZ=wagonZ;
+    shader.uniforms.impact={value:impact};
     shader.vertexShader='varying vec3 stationPosition;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
       'stationPosition=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-    shader.fragmentShader='uniform sampler2D weather; varying vec3 stationPosition;uniform float wagonZ;\n'+skylight+shader.fragmentShader;
+    shader.fragmentShader='uniform vec3 impact[3]; uniform sampler2D weather; varying vec3 stationPosition;uniform float wagonZ;\n'+skylight+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 floorXZ=stationPosition.xz;
@@ -57,6 +58,21 @@ export function lightArrivalsFloor(floor){
       // Project the glazed ridge analytically outside the capture or in lean mode.
       vec3 incident=normalize(stationPosition-cameraPosition);
       vec3 baseNormal=(vec4(normal,0.)*viewMatrix).xyz;
+      // A packet of short waves bends both the live reflection and the
+      // fallback skylight. Fade it before its wavelength falls below a pixel.
+      vec2 slope=vec2(0.);
+      if(dot(drip,drip)<1.&&wet>.01){
+        for(int i=0;i<3;i++){
+          vec2 offset=floorXZ-impact[i].xy;
+          float d=length(offset),t=impact[i].z;
+          float wave=d-.76*t;
+          float envelope=(1.-smoothstep(.0,.14,abs(wave)))*(1.-smoothstep(.21,1.12,t));
+          slope+=offset/max(.025,d)*sin(86.*wave)*envelope;
+        }
+        slope*=wet*(1.-smoothstep(.016,.052,max(pixel.x,pixel.y)));
+        baseNormal.xz+=slope*.36;
+        reflectedLight.indirectSpecular+=vec3(.05,.07,.08)*abs(slope.y);
+      }
       vec3 wn=normalize(vec3(0.,1.,0.)+mix(.72,.15,wet)*baseNormal);
       vec3 r=reflect(incident,wn);
       vec2 pane=floorXZ+r.xz*(7.5/max(.01,r.y));

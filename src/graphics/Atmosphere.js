@@ -109,15 +109,22 @@ const composite = /* glsl */ `
       color+=daylight*shaft*path*.00051;
     }
     vec3 scatter=texture2D(haze,coord).rgb;
-    color+=scatter*.18;
+    // Let the brightest practical lights scatter into the haze. Keep dark
+    // corners readable and preserve the white point on the ticket desk.
+    color+=scatter*vec3(.19,.178,.165);
+    float depth=length(view);
+    float mist=.115*smoothstep(4.,38.,depth);
+    color=mix(color,vec3(.112,.147,.175),mist);
     // Keep blue-grey shadows and amber practicals distinct in the lower halls.
     float lum=dot(color,vec3(.2126,.7152,.0722));
-    color=mix(vec3(lum),color,.88)*mix(vec3(.79,.99,1.10),vec3(1.045,1.01,.961),smoothstep(.02,.53,lum));
+    color=mix(vec3(lum),color,.88)*mix(vec3(.87,.971,1.09),vec3(1.075,1.007,.929),smoothstep(.02,.53,lum));
     vec2 v=coord-.5;
     color*=1.045-.64*dot(v,v);
     gl_FragColor=vec4(max(vec3(.0),color),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    // Sub-LSB dither prevents banding in the deep gradients in the shafts.
+    gl_FragColor.rgb+=(seed-.5)/255.;
   }
 `;
 

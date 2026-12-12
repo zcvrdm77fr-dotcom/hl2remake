@@ -5,6 +5,7 @@ export class RetroAudio {
     this.ambience = null;
     this.unlocked = false;
     this.muted = false;
+    this.volume = .72;
     this.noiseBuffer = null;
   }
   unlock() {
@@ -15,7 +16,7 @@ export class RetroAudio {
       if (!this.context) {
         this.context = new AudioCtor();
         this.master = this.context.createGain();
-        this.master.gain.value = 0.72;
+        this.master.gain.value = this.volume;
         const compressor = this.context.createDynamicsCompressor();
         compressor.threshold.value = -23; compressor.knee.value = 17;
         compressor.ratio.value = 3.4; compressor.attack.value = 0.004; compressor.release.value = 0.24;
@@ -94,6 +95,11 @@ export class RetroAudio {
     if (!this.unlocked || this.muted || !this.context) return;
     const scale = Math.max(0.15, Math.min(1.8, intensity));
     switch (name) {
+      case 'drip': {
+        const pitch=720+Math.random()*245;
+        this.tone(pitch,.069,'sine',.032*scale,pitch*.68,2950,pan);
+        this.noise(.035,.058*scale,4600,.8,1700);break;
+      }
       case 'scannerShutter':
         this.tone(1380,.065,'triangle',.043*scale,-690,3700,pan);
         this.noise(.045,.1*scale,3200,1.3,630);break;

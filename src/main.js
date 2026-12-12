@@ -5,12 +5,12 @@ import { Crossing } from './Crossing.js';
 import { crossingWorks } from './graphics/CrossingWorks.js?v=freight-2';
 import { dispatchScreens } from './graphics/DispatchScreens.js?v=works-3';
 import { detailStation } from './graphics/StationDetails.js?v=freight-2';
-import { atmosphere } from './graphics/Atmosphere.js?v=patina-1';
+import { atmosphere } from './graphics/Atmosphere.js?v=dawn-1';
 import { weaponContact, contactChips } from './WeaponContact.js';
 import { suitLight } from './graphics/SuitLamp.js';
 import { gravityViewmodel, installCheckpoint } from './CityCheckpoint.js?v=works-3';
 import { gravityCarry } from './GravityCarry.js?v=siding-3';
-import { buildRailYard } from './graphics/RailYard.js?v=freight-2';
+import { buildRailYard } from './graphics/RailYard.js?v=dawn-1';
 import { buildNightLine } from './NightLine.js?v=freight-2';
 import { detailAnnex, batchArchitecture } from './graphics/AnnexArchitecture.js?v=works-3';
 import { poolFixtures } from './fixture-lights.js';
@@ -20,11 +20,11 @@ import { bindTouchControls } from './touch.js?v=crossing-1';
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { SourceMovement } from './physics.js?v=crossing-1';
-import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=works-3';
+import { buildSector, openDoor, openLiftCar, animateSector } from './world.js?v=dawn-1';
 import { buildChapterTwo, activatePumps, closePressureValve, startTram, animateChapterTwo, ventHeat } from './chapter2.js?v=freight-2';
 import { makeHeadcrabZombie, makeHeadcrab, makeCrowbar, makePistol } from './entities.js?v=crossing-1';
 import { STORY, OBJECTIVES } from './story.js?v=works-3';
-import { RetroAudio } from './audio/RetroAudio.js?v=crossing-1';
+import { RetroAudio } from './audio/RetroAudio.js?v=dawn-1';
 
 const audio = new RetroAudio();
 const coarsePointer=matchMedia('(pointer:coarse)');
@@ -75,7 +75,7 @@ const world = buildSector(scene);
 world.lower = buildChapterTwo(world, scene);
 detailAnnex(world,scene);
 world.checkpointField=installCheckpoint(world);
-const updateYard=buildRailYard(world,scene);
+const updateYard=buildRailYard(world,scene,soundAt);
 const nightLine=buildNightLine(world);
 const crossing=new Crossing();
 const animateCrossing=crossingWorks(world);
@@ -121,7 +121,7 @@ camera.rotation.order = 'YXZ';
 scene.add(camera);
 const suitLamp=suitLight(camera);
 const controls = new PointerLockControls(camera, renderer.domElement);
-controls.pointerSpeed = 0.82;
+
 const physics = new SourceMovement(camera, world.colliders);
 const weapon = makeCrowbar(camera);
 const pistol = makePistol(camera);
@@ -153,6 +153,48 @@ let health = 100, elapsed = 0, previousTime = performance.now();
 let attackCooldown = 0, invulnerability = 0, hitFlash = 0, footstepClock = 0;
 let subtitleClock = 0, toastClock = 0, objectiveClock = 0;
 let muted = false;
+const startQuality=$('startQuality');
+startQuality.disabled=quality.disabled;
+startQuality.value=quality.value;
+startQuality.onchange=()=>{
+  quality.value=startQuality.value;
+  quality.dispatchEvent(new Event('change'));
+};
+const volume=$('volume'),sensitivity=$('sensitivity');
+function saveSetting(key,value){
+  try{localStorage.setItem('greywick.'+key,value)}catch{}
+}
+function readSetting(key,fallback){
+  try{return localStorage.getItem('greywick.'+key)??fallback}catch{return fallback}
+}
+volume.value=readSetting('volume',72);
+sensitivity.value=readSetting('sensitivity',100);
+muted=readSetting('muted','false')==='true';
+let lookScale=1;
+function updatePreferences(){
+  lookScale=Number(sensitivity.value)/100;
+  controls.pointerSpeed=.82*lookScale;
+  const audible=!muted&&Number(volume.value)>0;
+  audio.muted=!audible;
+  audio.volume=Number(volume.value)/100;
+  if(audio.master)audio.master.gain.setTargetAtTime(audible?audio.volume:0,audio.context.currentTime,.025);
+  $('soundIcon').setAttribute('href',audible?'#sound':'#mute');
+  $('soundBtn').setAttribute('aria-pressed',String(audible));
+  $('soundName').textContent=$('soundBtn').title=audible?'Sound on':'Sound off';
+  $('volumeNumber').value=audible?volume.value+'%':'Off';
+  $('sensitivityNumber').value=sensitivity.value+'%';
+}
+$('soundBtn').onclick=()=>{
+  muted=!audio.muted;
+  if(!muted&&volume.value==='0'){volume.value='72';saveSetting('volume',volume.value)}
+  saveSetting('muted',muted);updatePreferences();
+};
+volume.oninput=()=>{
+  muted=false;saveSetting('muted',false);saveSetting('volume',volume.value);updatePreferences();
+};
+sensitivity.oninput=()=>{saveSetting('sensitivity',sensitivity.value);updatePreferences()};
+updatePreferences();
+
 let transmitted=false, coilMessageDelay=0, heardLobbyRing=false;
 const journal=new Set();
 const saveKey='helix.checkpoint.v1';
@@ -237,7 +279,7 @@ function turn(yaw,pitch){
 }
 const touch=bindTouchControls({
   canvas:renderer.domElement,isRunning:()=>running,
-  look:(dx,dy)=>turn(-dx*.005,-dy*.005),
+  look:(dx,dy)=>turn(-dx*.005*lookScale,-dy*.005*lookScale),
   attack,interact,pause:openPause,swap:()=>{const slots=hasPistol?['gravity','crowbar','pistol']:['gravity','crowbar'];setWeapon(slots[(slots.indexOf(activeWeapon)+1)%slots.length])}
 });
 

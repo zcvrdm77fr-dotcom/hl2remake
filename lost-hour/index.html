@@ -4,9 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101416"><title>Night Freight · The Lost Hour</title>
 <meta name="description" content="Follow an old station broadcast through Bell Yard and break the Watchmaker’s time loop.">
-<link rel="icon" href="../assets/signal.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=works-3">
-<link rel="preload" as="image" href="assets/greywick.webp">
+<link rel="icon" href="../assets/signal.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=dawn-1">
+
 <link rel="preload" as="image" href="assets/instruments.webp?v=works-3">
+<link rel="preload" href="../assets/fonts/Oswald-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../platform.css?v=dawn-1">
+  <script defer src="../platform.js?v=dawn-1"></script>
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -24,21 +28,49 @@
 <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
 </defs></svg>
-<main id="home">
-<div class="backdrop"></div><div class="shade"></div><div class="film"></div>
-<header class="top"><div class="brand"><svg><use href="#railway"/></svg><b>GREYWICK</b><span class="brand-divider"></span><span class="brand-sub">RAILWAY</span></div>
-<div class="tools"><a class="campaign-back" href="../" lang="en">← Wagon Six</a><button class="soundtool" id="soundBtn" aria-pressed="false"><svg class="icon"><use id="soundIcon" href="#mute"/></svg><span id="soundName">Sound off</span></button><button class="fulltool" id="fullBtn" aria-label="Fullscreen" title="Fullscreen"><svg class="icon"><use id="fullIcon" href="#full"/></svg></button></div></header>
-<section class="hero" aria-label="Main menu"><div class="menu"><div class="eyebrow"><i></i>GREYWICK <span class="slash">//</span> NIGHT SHIFT</div>
-<h1 aria-label="Night Freight"><span aria-hidden="true" class="wordmark">NIGHT <b>FREIGHT</b></span></h1>
-<h2 class="campaignTitle">The Lost Hour</h2><p class="intro">A train that never left is due at Greywick.<br>Follow the last dispatch through Bell Yard and break the loop.</p>
-<nav aria-label="Campaign menu">
-<button class="start navitem" id="playBtn"><svg class="icon"><use href="#play"/></svg><span id="playText">Start campaign</span><span class="enter-tag">ENTER <svg><use href="#enter"/></svg></span></button>
-<button class="subitem navitem" id="controlsBtn"><svg class="icon"><use href="#keys"/></svg>Controls</button>
-<button class="subitem navitem" id="settingsBtn"><svg class="icon"><use href="#gear"/></svg>Settings</button>
-<button class="original-link navitem" id="originalBtn">Original release</button></nav></div>
-<aside class="casefile" aria-label="Chapter practice"><button id="trialBtn" type="button"><canvas id="courseChart" width="520" height="160" aria-hidden="true"></canvas><span class="trialCopy"><span class="micro">TIME TRIAL</span><strong>Echo Shaft</strong><small id="trialBest">Three relays · Race the clock</small></span><svg class="icon"><use href="#play"/></svg></button><div class="file-intro"><span class="micro">NIGHT CREW</span><span class="record-mark" aria-hidden="true"></span></div><div class="file-body"><div class="file-photo contacts" aria-hidden="true"><img src="assets/piper.webp" alt=""><img src="assets/finch.webp" alt=""></div><div class="file-copy"><span class="micro">BELL YARD</span><strong>Piper &amp; Finch</strong><span>Night shift signal crew</span></div></div><button id="yardBtn"><svg class="icon"><use href="#play"/></svg>Yard practice</button><button id="practiceBtn"><svg class="icon"><use href="#target"/></svg>Face the Watchmaker</button></aside></section>
-<footer><div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Select</span></div><span class="edition"><i></i> GREYWICK RAILWAY</span></footer>
+<main id="home" class="front lost" aria-labelledby="campaignTitle">
+        <div class="title-landscape" aria-hidden="true">
+          <img src="assets/greywick-clock.webp" alt="" fetchpriority="high" draggable="false" onerror="this.onerror=null;this.src='assets/greywick.webp'">
+          <canvas class="weather"></canvas>
+        </div>
+        <div class="dispatch">
+          <div class="press">
+            <h1 id="campaignTitle" aria-label="Night Freight"><span>Night</span> <span>Freight</span></h1>
+            <h2 class="chapter">The Lost Hour</h2>
+          </div>
+          <nav class="service" aria-label="Main menu">
+            <button id="playBtn" type="button" class="chosen"><span id="playText">Start campaign</span></button>
+            <button type="button" data-open="extras">Practice &amp; extras</button>
+            <button id="controlsBtn" type="button">Controls</button>
+            <button id="settingsBtn" type="button">Settings</button>
+            <a href="../">Back to Wagon Six</a>
+          </nav>
+
+        </div>
+        <div class="location-bar">
+          <div class="stamp">
+            <svg viewBox="0 0 64 32" aria-hidden="true">
+              <path d="M0 5h21l-2.7 4H4zm6 7h11l-2.6 4H10zm58-7H43l2.7 4H60zm-6 7H47l2.6 4H54z"/>
+              <path fill-rule="evenodd" d="M31.8 1 50 28h-8l-3.1-5H25l-3 5h-8zm.1 8.8L27 19h9.8z"/>
+            </svg>
+            Greywick Central <time>07:00</time>
+          </div>
+          <div class="station-tools">
+            <button class="utility" id="soundBtn" type="button" title="Sound" aria-pressed="true">
+              <svg aria-hidden="true"><use id="soundIcon" href="#sound"/></svg><span id="soundName">Sound on</span>
+            </button>
+            <button class="utility" id="fullBtn" type="button" title="Fullscreen" aria-label="Fullscreen">
+              <svg aria-hidden="true"><use id="fullIcon" href="#full"/></svg>
+            </button>
+          </div>
+        </div>
 </main>
+<dialog id="extras" class="rail-panel" aria-labelledby="extrasTitle">
+  <h2 id="extrasTitle">Practice &amp; extras</h2>
+  <aside class="casefile" aria-label="Chapter practice"><button id="trialBtn" type="button"><canvas id="courseChart" width="520" height="160" aria-hidden="true"></canvas><span class="trialCopy"><span class="micro">TIME TRIAL</span><strong>Echo Shaft</strong><small id="trialBest">Three relays · Race the clock</small></span><svg class="icon"><use href="#play"/></svg></button><div class="file-intro"><span class="micro">NIGHT CREW</span><span class="record-mark" aria-hidden="true"></span></div><div class="file-body"><div class="file-photo contacts" aria-hidden="true"><img src="assets/piper.webp" alt=""><img src="assets/finch.webp" alt=""></div><div class="file-copy"><span class="micro">BELL YARD</span><strong>Piper &amp; Finch</strong><span>Night shift signal crew</span></div></div><button id="yardBtn"><svg class="icon"><use href="#play"/></svg>Yard practice</button><button id="practiceBtn"><svg class="icon"><use href="#target"/></svg>Face the Watchmaker</button></aside>
+  <button class="original-link" id="originalBtn">Original release</button>
+  <form method="dialog"><button class="back">← Back</button></form>
+</dialog>
 <section id="arena" hidden aria-label="Greywick station">
 <canvas id="world" tabindex="0" aria-label="Move with WASD. Turn with the arrow keys."></canvas>
 <div class="game-header"><div class="objective"><b id="sectionName">CINDER SQUARE</b><span id="mission"></span></div><button id="pauseBtn" class="iconButton" aria-label="Pause"><svg class="icon"><use href="#pause"/></svg></button></div>
@@ -51,5 +83,5 @@
 </section>
 <dialog id="panel" aria-labelledby="panelTitle"><div class="dialog-top"><span class="dialog-brand"><svg><use href="#railway"/></svg> GREYWICK RAILWAY</span><button id="closePanel" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div><div id="panelContent"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="radio-clips.js?v=works-3" defer></script><script src="story.js?v=works-3" defer></script><script src="yard.js?v=works-3" defer></script><script src="yard-art.js?v=works-3" defer></script><script src="encounter.js?v=works-3" defer></script><script src="art.js?v=works-3" defer></script><script src="relay-run.js?v=works-3" defer></script><script src="game.js?v=works-3" defer></script><script src="app.js?v=works-3" defer></script>
+<script src="radio-clips.js?v=works-3" defer></script><script src="story.js?v=works-3" defer></script><script src="yard.js?v=works-3" defer></script><script src="yard-art.js?v=works-3" defer></script><script src="encounter.js?v=works-3" defer></script><script src="art.js?v=works-3" defer></script><script src="relay-run.js?v=works-3" defer></script><script src="game.js?v=works-3" defer></script><script src="app.js?v=dawn-1" defer></script>
 </body></html>

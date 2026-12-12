@@ -52,7 +52,7 @@ function renderPanel(){
   }else if(name==='controls'){
     heading='Controls';html='<p class="fieldlabel">THE LOST HOUR</p>'+row('Move',['W','A','S','D'])+row('Look around',['Mouse'])+row('Turn',['←','→'])+row('Sprint',['Shift'])+row('Pick up, release or interact',['E','Left click'])+row('Fire Switchback',['Left click','F'])+row('Reload',['R'])+row('Dash and dodge',['Space'])+row('Pause',['Esc'])+'<p class="helpfooter">Use the left pad to move and swipe to look. Tap the diamond to interact or catch an orb. In the yard, hold the action button. Dash in the direction you are moving.</p>';
   }else if(name==='settings'){
-    heading='Settings';html='<div class="row"><span>Sound</span><button id="soundToggle" class="toggle"></button></div><div class="row"><label for="volume">Volume<small id="volumeValue"></small></label><input id="volume" type="range" min="0" max="100" value="'+Number(prefs.volume)+'"></div><div class="row"><label for="sensitivity">Mouse sensitivity<small id="sensValue"></small></label><input id="sensitivity" type="range" min="1" max="100" value="'+Number(prefs.sensitivity)+'"></div><p class="helpfooter">Settings are saved in this browser.</p>';
+    heading='Settings';html='<div class="row"><span>Sound</span><button id="soundToggle" class="toggle"></button></div><div class="row"><label for="volume">Volume<small id="volumeValue"></small></label><input id="volume" type="range" min="0" max="100" value="'+Number(prefs.volume)+'"></div><div class="row"><label for="sensitivity">Look sensitivity<small id="sensValue"></small></label><input id="sensitivity" type="range" min="1" max="100" value="'+Number(prefs.sensitivity)+'"></div><p class="helpfooter">Settings are saved in this browser.</p>';
   }else if(name==='pause'){
     heading='Paused';html='<p class="fieldlabel">'+(game?.relay?'ECHO SHAFT · RELAY '+(game.relay.reached+1):game?.encounter?'PLATFORM ZERO · WATCHMAKER':game?.yard?'BELL YARD · NIGHT CREW':'GREYWICK · CINDER SQUARE')+'</p>'+choice('continue','Resume','Return to the current chapter',true)+choice('pauseControls','Controls','Movement and actions',false,'keys')+choice('pauseSettings','Settings','Sound and mouse sensitivity',false,'gear')+'<button id="toMenu" class="closealt">'+(practice?'End practice':'Save and return to menu')+'</button>';
     if(game.relay?.trial)html+=choice('trialAgain','Restart trial','Return to the start');
@@ -153,6 +153,9 @@ function pause(){if(!game?.running)return;game.stop();drag=null;releasePad();che
 function resume(){closePanel();game.start();$('world').focus();soundInit();lock()}
 function mainMenu(){radio.clear();if(game?.running)game.stop();if(inGame&&!game.completed)checkpoint();inGame=false;unlock();arena.hidden=true;home.hidden=false;closePanel();practice=false;updatePlayLabel();$('playBtn').focus()}
 function win(){if(!practice){progress=null;write('lambda.progress',null)}tone(540);unlock();openPanel('winner')}
+$('extras').addEventListener('click',event=>{
+  if(event.target.closest('button'))$('extras').close();
+},true);
 $('playBtn').onclick=()=>begin();$('trialBtn').onclick=()=>begin('trial');$('yardBtn').onclick=()=>begin('yardPractice');$('practiceBtn').onclick=()=>begin('practice');$('originalBtn').onclick=()=>openPanel('original');$('settingsBtn').onclick=()=>{parentView='home';openPanel('settings')};$('controlsBtn').onclick=()=>{parentView='home';openPanel('controls')};$('soundBtn').onclick=toggleSound;$('closePanel').onclick=back;$('pauseBtn').onclick=pause;
 panel.addEventListener('cancel',e=>{e.preventDefault();back()});
 panel.addEventListener('click',e=>{if(e.target!==panel)return;const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)back()});
@@ -164,9 +167,6 @@ document.addEventListener('keydown',e=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Escape','KeyE','KeyF','KeyR','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
     if(e.code==='Escape'){pause();return}if(e.code==='Space'&&!e.repeat){game.dash();return}if(e.code==='KeyR'&&!e.repeat){game.yard?.reload();return}if(e.code==='KeyF'&&!e.repeat){game.yard?.fire()}if(e.code==='KeyE'&&!e.repeat){game.action();return}game.keys.add(e.code);return;
   }
-  const nav=[...document.querySelectorAll('.navitem,#trialBtn,#yardBtn,#practiceBtn')],i=nav.indexOf(document.activeElement);
-  if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();nav[(i<0?(e.code==='ArrowDown'?0:nav.length-1):(i+(e.code==='ArrowDown'?1:-1)+nav.length)%nav.length)].focus()}
-  if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();$('playBtn').click()}
 });
 document.addEventListener('keyup',e=>game?.keys.delete(e.code));
 function look(dx,dy){if(!game?.running)return;const sense=.00055+prefs.sensitivity*.00004;game.angle+=dx*sense;game.cameraPitch=Math.min(.29,Math.max(-.29,game.cameraPitch-dy*sense*.5))}

@@ -4,11 +4,15 @@ Two connected railway campaigns for the browser. Play as Jack Mercer in Greywick
 
 [Play the campaign on GitHub Pages](https://zcvrdm77fr-dotcom.github.io/hl2remake/)
 
-![Skylight reflected on the arrivals floor, with the ticket kiosk on the right](docs/entry.webp)
+![Night Freight title screen at Greywick Central](docs/title.webp)
+
+Use the arrow keys and Enter, click or tap to choose a menu item. The sound and fullscreen controls sit in the bottom right. The title screens respect the device’s reduced motion setting.
 
 ## Wagon Six
 
 The station clock reads 07.12. Somewhere on the freight line, a clerk has changed a head count in pencil. The correction matters when the last wagon reaches the points.
+
+![Skylight reflected on the arrivals floor, with the ticket kiosk on the right](docs/entry.webp)
 
 Follow the window light to the ticket office. The illuminated gate reader shows when the pass is ready. In the lower halls, the screens keep their last message so you can check which records you copied.
 
@@ -39,7 +43,7 @@ The latch survives a reload. If you miss a signal, the tram keeps moving and the
 
 ## The Lost Hour
 
-[Play The Lost Hour](https://zcvrdm77fr-dotcom.github.io/hl2remake/lost-hour/) from the title screen. An old signal from dispatcher Arthur Bell leads Jack to Grace Piper and Ellis Finch in Bell Yard. Run the three relays in Echo Shaft, then confront the Watchmaker at Platform Zero. The practice modes and timed run are also available directly from the menu.
+[Play The Lost Hour](https://zcvrdm77fr-dotcom.github.io/hl2remake/lost-hour/) from the title screen. An old signal from dispatcher Arthur Bell leads Jack to Grace Piper and Ellis Finch in Bell Yard. Run the three relays in Echo Shaft, then confront the Watchmaker at Platform Zero. Open **Practice & extras** for the timed run, yard practice and Watchmaker encounter.
 
 Both campaigns use English text and retain their existing browser save slots. The Lost Hour has 15 English radio clips synthesised with Flite. To regenerate the reel and its cue sheet after editing the dialogue, run `node scripts/voice-track.mjs` with FFmpeg built with libflite and libmp3lame.
 
@@ -68,7 +72,7 @@ The game saves in this browser at the generator, freight lift, fuse locker and t
 
 ## Graphics
 
-Open **Graphics** in the pause menu. The browser remembers the setting.
+Choose **Settings** on the title screen to adjust graphics, volume and look sensitivity. Graphics quality can also be changed while paused. The browser remembers these settings.
 
 - **Auto** starts with contact shadows, light shafts and bloom on supported desktops. It drops the reflected view first as resolution falls, then the remaining screen effects. Touchscreens start on the lighter path.
 - **High** keeps the effects enabled when floating-point render targets are available. Wet patches in arrivals and freight reflect the room from a second, low-resolution camera. The renderer reuses that view between updates.
@@ -103,6 +107,8 @@ Poly Haven supplies the source photography and models under [CC0](https://polyha
 - Service equipment uses [Old Military Compressor](https://polyhaven.com/a/old_military_compressor), [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart), [Old Military Crate](https://polyhaven.com/a/old_military_crate) and [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01).
 - The indoor reflections use [Abandoned Workshop](https://polyhaven.com/a/abandoned_workshop).
 
-The menu uses Sergej Majboroda’s on-location photograph DSC_0303 from [Freight Station](https://polyhaven.com/a/freight_station). The sky beyond the modelled rail yard uses the panorama from the same shoot. Track ballast uses colour and normal maps from [Gravel Stones](https://polyhaven.com/a/gravel_stones). Both sources are CC0.
+The two title illustrations were generated for Night Freight. If the platform image fails to load, the first campaign falls back to Sergej Majboroda’s on-location photograph DSC_0303 from [Freight Station](https://polyhaven.com/a/freight_station). The sky beyond the modelled rail yard uses the panorama from the same shoot. Track ballast uses colour and normal maps from [Gravel Stones](https://polyhaven.com/a/gravel_stones). Both sources are CC0.
+
+The menus and enamel signs use Oswald and IBM Plex Sans, bundled under the [Oswald](assets/fonts/oswald-OFL.txt) and [IBM Plex](assets/fonts/ibm-plex-sans-OFL.txt) SIL Open Font Licenses.
 
 Half-Life and its characters belong to Valve. This fan project is unaffiliated with Valve.

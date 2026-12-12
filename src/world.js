@@ -1,7 +1,7 @@
 import { liftGenerator } from './graphics/LiftGenerator.js';
 import { arrivalsRoof } from './graphics/ArrivalsRoof.js?v=patina-1';
 import { freightCrate, freightDrum } from './graphics/FreightProps.js?v=crossing-1';
-import { stationSign as wallSign } from './graphics/StationSigns.js';
+import { stationSign as wallSign } from './graphics/StationSigns.js?v=dawn-1';
 import { industrialSurfaces, metreUV } from './graphics/IndustrialSurfaces.js';
 import { placeProp } from './graphics/SurveyProps.js?v=survey-3';
 import * as THREE from 'three';

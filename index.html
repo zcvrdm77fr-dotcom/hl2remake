@@ -7,7 +7,7 @@
   <meta name="description" content="Race the 07.18 out of Greywick. Help the night crew stop a prisoner train and uncover a lost hour on the Fen Line.">
   <title>Night Freight — Wagon Six</title>
   <link rel="icon" href="assets/signal.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=works-3">
+  <link rel="stylesheet" href="style.css?v=dawn-1">
   <script type="importmap">
     {
       "imports": {
@@ -16,35 +16,95 @@
       }
     }
   </script>
+<link rel="preload" href="assets/fonts/Oswald-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="platform.css?v=dawn-1">
+  <script defer src="platform.js?v=dawn-1"></script>
 </head>
 <body>
   <main id="gameRoot">
-    <section id="startScreen" class="screen start-screen" aria-labelledby="campaignTitle">
-      <div class="title-landscape" aria-hidden="true">
-        <img src="assets/freight-station.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='assets/yard-horizon.webp'">
-      </div>
-      <div class="title-menu">
-        <div class="title-copy">
-          <p>Greywick · 07.12</p>
-          <h1 id="campaignTitle" aria-label="Night Freight">NIGHT <b>FREIGHT</b></h1>
-          <span class="campaign-name">Wagon Six</span>
-          <span>The 07.18 carries 23 prisoners. You have one stop to reach them.</span>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l6 6m0-6-6 6"/></symbol>
+      <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></symbol>
+    </svg>
+    <section id="startScreen" class="screen front" aria-labelledby="campaignTitle">
+        <div class="title-landscape" aria-hidden="true">
+          <img src="assets/greywick-dawn.webp" alt="" fetchpriority="high" draggable="false" onerror="this.onerror=null;this.src='assets/freight-station.webp'">
+          <canvas class="weather"></canvas>
         </div>
-        <div class="title-actions">
-          <button id="startButton" class="menu-start-button" type="button" disabled>Loading Greywick…</button>
-          <button id="newCampaign" class="secondary-button" type="button" hidden>Start a new campaign</button>
-          <small class="desktop-guide">WASD move · E use/drop · Click pull/launch</small>
-          <small class="touch-guide">Left pad to move · Swipe to look</small>
-          <a class="campaign-link" href="lost-hour/" hreflang="en">Play The Lost Hour <span aria-hidden="true">→</span></a>
-          <small class="credit">Greywick Railway · Night shift</small>
+        <div class="dispatch">
+          <div class="press">
+            <h1 id="campaignTitle" aria-label="Night Freight"><span>Night</span> <span>Freight</span></h1>
+            <h2 class="chapter">Wagon Six</h2>
+          </div>
+          <nav class="service" aria-label="Main menu">
+            <button id="startButton" class="chosen" type="button" disabled>Loading Greywick…</button>
+            <button id="newCampaign" type="button" hidden>Start a new campaign</button>
+            <a class="campaign-link" href="lost-hour/" hreflang="en">The Lost Hour</a>
+            <button type="button" data-open="bindings">Controls</button>
+            <button type="button" data-open="options">Settings</button>
+          </nav>
           <small id="bootMessage" role="status"></small>
         </div>
-      </div>
+        <div class="location-bar">
+          <div class="stamp">
+            <svg viewBox="0 0 64 32" aria-hidden="true">
+              <path d="M0 5h21l-2.7 4H4zm6 7h11l-2.6 4H10zm58-7H43l2.7 4H60zm-6 7H47l2.6 4H54z"/>
+              <path fill-rule="evenodd" d="M31.8 1 50 28h-8l-3.1-5H25l-3 5h-8zm.1 8.8L27 19h9.8z"/>
+            </svg>
+            Greywick Central <time>07:12</time>
+          </div>
+          <div class="station-tools">
+            <button class="utility" id="soundBtn" type="button" title="Sound" aria-pressed="true">
+              <svg aria-hidden="true"><use id="soundIcon" href="#sound"/></svg><span id="soundName">Sound on</span>
+            </button>
+            <button class="utility" id="fullBtn" type="button" title="Fullscreen" aria-label="Fullscreen">
+              <svg aria-hidden="true"><use id="fullIcon" href="#full"/></svg>
+            </button>
+          </div>
+        </div>
     </section>
-
+    <dialog id="bindings" class="rail-panel" aria-labelledby="controlsTitle">
+      <h2 id="controlsTitle">Controls</h2>
+      <div class="desktop-guide">
+        <div class="binding">Move <kbd>W A S D</kbd></div>
+        <div class="binding">Look <kbd>Mouse / Arrows</kbd></div>
+        <div class="binding">Look up or down <kbd>PgUp / PgDn</kbd></div>
+        <div class="binding">Interact or drop <kbd>E</kbd></div>
+        <div class="binding">Use equipment <kbd>Click / F</kbd></div>
+        <div class="binding">Switch equipment <kbd>1 / 2 / 3</kbd></div>
+        <div class="binding">Sprint · Jump · Crouch <kbd>Shift · Space · C</kbd></div>
+        <div class="binding">Light · Pulse · Pause <kbd>L · Q · Esc</kbd></div>
+      </div>
+      <div class="touch-guide">
+        <p>Drag the left pad to move. Push it to the edge to sprint. Swipe the right side to look around.</p>
+        <p>Tap Use to interact or put something down. Swap changes your equipment. Pull lifts objects with the Loadstar.</p>
+        <p>Tap the pause icon for the radio log. Use Light in the tunnels and Pulse to find a way through.</p>
+      </div>
+      <form method="dialog"><button class="back">← Back</button></form>
+    </dialog>
+    <dialog id="options" class="rail-panel" aria-labelledby="settingsTitle">
+      <h2 id="settingsTitle">Settings</h2>
+      <label>Graphics
+        <select id="startQuality" disabled>
+          <option value="auto">Auto</option>
+          <option value="high">High</option>
+          <option value="lean">Performance</option>
+        </select>
+      </label>
+      <label>Volume <output id="volumeNumber" for="volume">72%</output>
+        <input type="range" id="volume" min="0" max="100" value="72" aria-label="Volume">
+      </label>
+      <label>Look sensitivity <output id="sensitivityNumber" for="sensitivity">100%</output>
+        <input type="range" id="sensitivity" min="25" max="200" value="100" aria-label="Look sensitivity">
+      </label>
+      <form method="dialog"><button class="back">← Back</button></form>
+    </dialog>
     <section id="hud" class="hud">
       <div class="mission-readout">
-        <h2 id="objectiveTitle">Frank’s Pass</h2>
+        <h2 id="objectiveTitle">A Borrowed Face</h2>
         <p id="objectiveDetail">At the ticket desk beneath the clock.</p>
         <p id="crossingHint" hidden></p>
         <div class="signal-line"><span class="pulse-key">Q</span><span id="pulseState">Pulse ready</span></div>
@@ -126,6 +186,6 @@
       };
     })();
   </script>
-  <script type="module" src="src/main.js?v=works-3" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
+  <script type="module" src="src/main.js?v=dawn-1" onerror="window.__bootError = window.__bootError || 'src/main.js or one of its modules failed to load'; window.__showBootError()"></script>
 </body>
 </html>

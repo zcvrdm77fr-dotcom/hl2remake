@@ -313,7 +313,39 @@ try {
   if (!response || !response.ok()) throw new Error('Index did not load successfully');
   await page.waitForFunction(() => typeof window.__startGame === 'function', null, { timeout: 15000 });
   await page.getByRole('heading', { name: 'Night Freight' }).waitFor();
-  await page.waitForFunction(()=>document.querySelector('.title-landscape img').naturalWidth===1800);
+  async function checkMenu(tab,art){
+    const valid=await tab.evaluate(async expected=>{
+      const menu=document.querySelector('.front');
+      const photo=menu.querySelector('img');
+      await photo.decode();
+      await document.fonts.ready;
+      return photo.src.endsWith(expected) && photo.naturalWidth>=1500 &&
+        document.fonts.check('700 84px Oswald') && document.fonts.check('16px "IBM Plex Sans"') &&
+        menu.scrollWidth<=menu.clientWidth+1 && menu.scrollHeight<=menu.clientHeight+1;
+    },art);
+    if(!valid)throw Error('Missing artwork or clipped platform menu: '+art);
+  }
+  await checkMenu(page,'greywick-dawn.webp');
+  await mkdir('artifacts',{recursive:true});
+  await page.screenshot({path:'artifacts/menu.jpg'});
+  await page.keyboard.press('ArrowDown');
+  if(!await page.locator('.campaign-link:focus').count())throw Error('Keyboard campaign selection failed');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.locator('#bindings[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Settings'}).click();
+  await page.locator('#sensitivity').fill('120');
+  await page.locator('#volume').fill('60');
+  if(await page.locator('#startQuality').isEnabled()){
+    await page.locator('#startQuality').selectOption('lean');
+    if(await page.locator('#quality').inputValue()!=='lean')throw Error('Graphics menus out of sync');
+    await page.locator('#startQuality').selectOption('auto');
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('#soundBtn').click();
+  if(await page.locator('#soundBtn').getAttribute('aria-pressed')!=='false')throw Error('Mute failed');
+  await page.locator('#soundBtn').click();
   const boot = await page.evaluate(() => ({
     startType: typeof window.__startGame,
     canvasCount: document.querySelectorAll('canvas').length,
@@ -405,6 +437,7 @@ try {
     if(!rect)throw Error('Touch control has no visible hit area');
     await mobile.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
   }
+  await checkMenu(mobile,'greywick-dawn.webp');
   await tapControl(mobile.getByRole('button', { name: 'Start campaign' }));
   await mobile.waitForFunction(() => document.getElementById('hud').classList.contains('active'));
   await mobile.locator('#movePad').waitFor({ state: 'visible' });
@@ -429,6 +462,10 @@ try {
   await hour.goto('http://127.0.0.1:4173/aikakatkos/',{waitUntil:'commit'});
   await hour.waitForURL('**/lost-hour/');
   await hour.getByRole('heading',{name:'The Lost Hour'}).waitFor();
+  await checkMenu(hour,'greywick-clock.webp');
+  await hour.getByRole('button',{name:'Practice & extras'}).tap();
+  await hour.locator('#trialBtn').waitFor();
+  await hour.locator('#extras .back').tap();
   await hour.getByRole('button',{name:/Continue campaign/}).tap();
   await hour.waitForFunction(()=>radio.buffer||radio.fallback);
   await hour.evaluate(()=>game.instruments.decode());

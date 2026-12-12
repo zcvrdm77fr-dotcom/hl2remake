@@ -1,4 +1,4 @@
-import { lightArrivalsFloor } from './WindowLight.js?v=patina-1';
+import { lightArrivalsFloor } from './WindowLight.js?v=dawn-1';
 import * as THREE from 'three';
 import { metreUV } from './IndustrialSurfaces.js';
 
@@ -35,9 +35,41 @@ function glassMap(){
   map.wrapS=THREE.RepeatWrapping;map.repeat.x=4;return map;
 }
 
-export function buildRailYard(world,scene){
-  const windowWagons=lightArrivalsFloor(world.arrivalsFloor);
+// Drops accelerate from the split seam in the glazing. The streak, sound
+// and surface normal all use the same impact time in game seconds.
+function roofLeak(yard,impact,soundAt){
+  const paths=[[-.84,20.56,1.93,.36],[-.65,20.51,2.77,1.25],[-1.28,20.56,3.83,.81]];
+  const geometry=new THREE.BufferGeometry();
+  const ends=new THREE.BufferAttribute(new Float32Array(paths.length*6),3);
+  ends.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute('position',ends);
+  const stream=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({
+    color:0xb4c7cf,opacity:.43,transparent:true,depthWrite:false
+  }));
+  stream.frustumCulled=false;yard.add(stream);
+  const points=paths.map(([x,z])=>new THREE.Vector3(x,-.08,z));
+  const fallTime=Math.sqrt(2*8.01/9.81);
+  let previous=-1;
+  return (time,feet)=>{
+    stream.visible=Math.abs(feet.z-20.56)<16;
+    paths.forEach(([x,z,period,offset],i)=>{
+      const age=(time+offset)%period;
+      impact[i].set(x,z,age);
+      if(!stream.visible)return;
+      if(age<time-previous&&previous>=0&&time-previous<.2)soundAt?.('drip',points[i],.67,7);
+      const t=Math.max(0,age-period+fallTime);
+      const y=7.93-4.905*t*t;
+      ends.setXYZ(i*2,x,y,z);
+      ends.setXYZ(i*2+1,x,y+.015+9.81*t/110,z);
+    });
+    ends.needsUpdate=stream.visible;previous=time;
+  };
+}
+
+export function buildRailYard(world,scene,soundAt){
+  const impact=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+  const windowWagons=lightArrivalsFloor(world.arrivalsFloor,impact);
   const yard=new THREE.Group();yard.name='west-siding';scene.add(yard);
+  const fall=roofLeak(yard,impact,soundAt);
   const loader=new THREE.TextureLoader();
   const skyMap=loader.load('assets/yard-horizon.webp');skyMap.colorSpace=THREE.SRGBColorSpace;
   const sky=new THREE.Mesh(new THREE.SphereGeometry(98,40,20),
@@ -59,9 +91,30 @@ export function buildRailYard(world,scene){
   for(let z=paneStart;z<=paneEnd+.1;z+=2.75)bars.push([-15.40,2.52,z,.23,2.75,.075]);
   for(const y of [1.32,3.14,3.92])bars.push([-15.40,y,14,.26,.085,22.1]);
   batch(yard,cube,steel,bars);
+  const rainTime={value:0};
   const pane=new THREE.Mesh(new THREE.PlaneGeometry(22,2.58),new THREE.MeshBasicMaterial({
     map:glassMap(),transparent:true,opacity:.68,depthWrite:false,side:THREE.DoubleSide
   }));
+  // Condensation around the putty, with clear tracks cut by running beads.
+  pane.material.onBeforeCompile=shader=>{
+    shader.uniforms.rainTime=rainTime;
+    shader.fragmentShader='uniform float rainTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      vec2 glass=vMapUv*vec2(5.5,2.58);
+      float col=floor(glass.x*8.);
+      float seed=fract(sin(col*38.3)*437.4);
+      float stream=fract(glass.y*.27+rainTime*(.037+.052*seed)+seed);
+      float across=fract(glass.x*8.)-.22-.56*seed+.046*sin(glass.y*12.+seed*21.);
+      vec2 rim=.5-abs(fract(glass/vec2(2.75,2.58))-.5);
+      float fogged=(1.-smoothstep(.0,.115,min(rim.x,rim.y)))*.135;
+      float aa=max(.02,fwidth(glass.x)*4.);
+      float trail=(1.-smoothstep(.0,.023+aa,abs(across)))*(1.-smoothstep(.0,.092,stream));
+      float lens=1.-smoothstep(.0,.044+aa,length(vec2(across,stream*12.)));
+      float alpha=fogged+.18*trail+.47*lens;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.46,.49),clamp(alpha*5.,0.,1.));
+      diffuseColor.a+=alpha;
+    `);
+  };
   pane.rotation.y=Math.PI/2;pane.position.set(-15.53,2.62,14);yard.add(pane);
 
   const stones=loader.load('assets/surfaces/ballast-color.webp'),relief=loader.load('assets/surfaces/ballast-normal.webp');
@@ -173,7 +226,6 @@ export function buildRailYard(world,scene){
   const rainGeometry=new THREE.BufferGeometry();
   rainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(drops,3));
   rainGeometry.setAttribute('dropHeight',new THREE.Float32BufferAttribute(startHeights,1));
-  const rainTime={value:0};
   const rainMaterial=new THREE.LineBasicMaterial({color:0xafcbd3,transparent:true,opacity:.28,depthWrite:false});
   rainMaterial.onBeforeCompile=shader=>{
     shader.uniforms.rainTime=rainTime;
@@ -189,5 +241,6 @@ export function buildRailYard(world,scene){
     wagons.position.z=10+(time*.95)%9.4;
     windowWagons.value=wagons.position.z;
     rainTime.value=time;
+    fall(time,feet);
   };
 }
